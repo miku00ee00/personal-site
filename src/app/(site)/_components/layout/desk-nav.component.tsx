@@ -19,8 +19,11 @@ import { shell } from "./desk-shell.style";
 import { navigation } from "./navigation.const";
 
 const styles = stylex.create({
-  root: { position: "relative" },
+  root: { display: "contents" },
   trigger: {
+    gridColumn: "2",
+    gridRow: "1",
+    justifySelf: "end",
     display: { default: "none", [media.phone]: "inline-flex" },
     alignItems: "center",
     gap: space.xs,
@@ -44,13 +47,15 @@ const styles = stylex.create({
     borderRadius: shape.round,
   },
   links: {
-    position: { default: "static", [media.phone]: "absolute" },
-    top: "100%",
-    right: 0,
+    display: "flex",
+    gridColumn: { default: "2", [media.phone]: "1 / 3" },
+    gridRow: { default: "1", [media.phone]: "2" },
+    justifySelf: "end",
+    alignSelf: "stretch",
+    minHeight: 0,
     flexDirection: { default: "row", [media.phone]: "column" },
     alignItems: { default: "center", [media.phone]: "flex-end" },
     gap: { default: space.xl, [media.phone]: space.xs },
-    paddingTop: { default: 0, [media.phone]: space.sm },
     visibility: { default: "visible", [media.phone]: "hidden" },
     opacity: { default: 1, [media.phone]: 0 },
     pointerEvents: { default: "auto", [media.phone]: "none" },
@@ -101,7 +106,7 @@ export function DeskNav({
       <nav
         id="desk-navigation"
         inert={menu.hidden}
-        {...stylex.props(shell.nav, styles.links, menu.open && styles.open)}
+        {...stylex.props(styles.links, menu.open && styles.open)}
         aria-label="Main navigation"
       >
         {navigation

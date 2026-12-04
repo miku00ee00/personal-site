@@ -75,16 +75,18 @@ function DeskShellContent({ children }: Readonly<{ children: ReactNode }>) {
                 onPointerEnter={menu.cancelClose}
                 onPointerLeave={menu.leave}
                 onBlur={menu.blur}
-                {...stylex.props(
-                  shell.header,
-                  scroll.scrolled && shell.headerScrolled,
-                  menu.open && shell.headerMenu,
-                )}
+                {...stylex.props(shell.header)}
               >
-                <HomeSignature current={pathname === "/"} />
-                <div {...stylex.props(shell.headerActions)}>
+                <div
+                  {...stylex.props(
+                    shell.headerSurface,
+                    scroll.scrolled && shell.headerScrolled,
+                    menu.open && shell.headerMenu,
+                  )}
+                >
+                  <HomeSignature current={pathname === "/"} />
                   <DeskNav pathname={pathname} menu={menu} />
-                  <ThemeToggle />
+                  <ThemeToggle xstyle={shell.themeToggle} />
                 </div>
               </header>
               <motion.main
