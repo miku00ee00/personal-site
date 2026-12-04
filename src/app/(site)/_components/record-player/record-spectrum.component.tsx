@@ -6,10 +6,15 @@ import { sampleSpectrum } from "#lib/shared/audio/spectrum.helper";
 
 import { useRecordSpectrum } from "./use-record-spectrum.hook";
 
-const spokes = Array.from({ length: 96 }, (_, index) => {
-  const angle = (index / 96) * Math.PI * 2;
-  return { x: Math.cos(angle), y: Math.sin(angle) };
-});
+function makeSpokes(count: number) {
+  return Array.from({ length: count }, (_, index) => {
+    const angle = (index / count) * Math.PI * 2;
+    const frequency = Math.min(index, count - index) / (count / 2);
+    return { x: Math.cos(angle), y: Math.sin(angle), frequency };
+  });
+}
+const platterSpokes = makeSpokes(96);
+const iconSpokes = makeSpokes(24);
 const styles = stylex.create({
   root: {
     position: "absolute",
@@ -21,6 +26,7 @@ const styles = stylex.create({
     color: color.accent,
     display: { default: "block", [media.reduce]: "none" },
   },
+  compactWave: { strokeWidth: 9 },
   wave: {
     fill: "none",
     stroke: "currentColor",
@@ -34,9 +40,11 @@ export function RecordSpectrum({
   audioRef,
   playing,
   src,
+  compact = false,
 }: Readonly<{
   audioRef: RefObject<HTMLAudioElement | null>;
   playing: boolean;
+  compact?: boolean;
   src: string | null;
 }>) {
   const data = useRecordSpectrum(src);
@@ -64,17 +72,17 @@ export function RecordSpectrum({
       );
       const volume = Math.sqrt(audioRef.current?.volume ?? 0);
       const bass = Math.max(...frequencies.slice(0, 9));
-      const segments = spokes.map(({ x, y }, index) => {
+      const spokes = compact ? iconSpokes : platterSpokes;
+      const segments = spokes.map(({ x, y, frequency }) => {
         // Mirror the audible frequency range around the platter; silence draws no spokes.
-        const bin = Math.round(
-          (Math.min(index, 96 - index) / 48) * (data.bands - 1),
-        );
+        const bin = Math.round(frequency * (data.bands - 1));
         const amplitude = Math.min(
           1,
           (bass * 0.3 + (frequencies[bin] ?? 0) * 0.9) * volume * 1.5,
         );
         if (amplitude < 0.035) return "";
-        const outer = 123 + amplitude ** 1.5 * 34;
+        const outer =
+          123 + (compact ? Math.sqrt(amplitude) * 52 : amplitude ** 1.5 * 34);
         return `M${150 + x * 123},${150 + y * 123}L${150 + x * outer},${150 + y * outer}`;
       });
       path.setAttribute("d", segments.join(""));
@@ -93,14 +101,17 @@ export function RecordSpectrum({
       preference.removeEventListener("change", restart);
       document.removeEventListener("visibilitychange", restart);
     };
-  }, [audioRef, playing, data]);
+  }, [audioRef, playing, data, compact]);
   return (
     <svg
       viewBox="0 0 300 300"
       aria-hidden="true"
       {...stylex.props(styles.root)}
     >
-      <path ref={pathRef} {...stylex.props(styles.wave)} />
+      <path
+        ref={pathRef}
+        {...stylex.props(styles.wave, compact && styles.compactWave)}
+      />
     </svg>
   );
 }

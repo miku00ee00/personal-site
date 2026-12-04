@@ -15,7 +15,6 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
   const tracks = useRef(playlist);
   tracks.current = playlist;
   const playbackMode = useAtomValue(playbackModeAtom);
-  const audioElements = useRef(new Map<string, HTMLAudioElement>());
   const audioRef = useRef<HTMLAudioElement>(null);
   const intent = useRef<Intent>("idle");
   const request = useRef(0);
@@ -97,9 +96,8 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
       setDuration(selected.duration);
       setPendingPosition(time);
       setReady(true);
-      audioRef.current = audioElements.current.get(selected.id) ?? audio;
-      audioRef.current.src = selected.src;
-      audioRef.current.load();
+      audio.src = selected.src;
+      audio.load();
     };
     // Native storage subscriptions also reconcile changes from other tabs without autoplay.
     const unsubscribe = subscribeSession(() => {
@@ -112,9 +110,8 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pagehide", stop);
     return () => {
-      // The active element is retained separately from React callback refs for cleanup.
-      audioRef.current?.pause();
-      capture();
+      audio.pause();
+      capture(audio);
       stop();
       setReady(false);
       unsubscribe();
@@ -154,7 +151,6 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
     setPosition(time);
     setDuration(selected.duration);
     setPendingPosition(time);
-    audioRef.current = audioElements.current.get(selected.id) ?? null;
     if (audioRef.current) {
       audioRef.current.src = selected.src;
       audioRef.current.load();
@@ -173,7 +169,7 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
     stop,
   ]);
 
-  const select = (direction: -1 | 1, fromEnd = false) => {
+  const select = (direction: -1 | 1) => {
     if (!isReady() || !audioRef.current) return;
     const nextIntent = intent.current;
     stop();
@@ -184,18 +180,15 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
       direction,
       Math.random(),
     );
-    const time = fromEnd ? 0 : (getSession().positions[selected.id] ?? 0);
     setSession({
       ...getSession(),
       trackId: selected.id,
-      positions: { ...getSession().positions, [selected.id]: time },
+      positions: { ...getSession().positions, [selected.id]: 0 },
     });
     setTrackId(selected.id);
-    setPosition(time);
+    setPosition(0);
     setDuration(selected.duration);
-    setPendingPosition(time);
-    audioRef.current =
-      audioElements.current.get(selected.id) ?? audioRef.current;
+    setPendingPosition(0);
     audioRef.current.src = selected.src;
     audioRef.current.load();
     persist();
@@ -219,14 +212,6 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
   };
   return {
     audioRef,
-    bindAudio: (id: string, element: HTMLAudioElement | null) => {
-      if (element) {
-        audioElements.current.set(id, element);
-        if (id === getSession().trackId) audioRef.current = element;
-      } else {
-        audioElements.current.delete(id);
-      }
-    },
     state,
     active,
     track,
@@ -270,7 +255,7 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
       setPosition(0);
       persist();
       if (playbackMode === "repeat-one") void play();
-      else select(1, true);
+      else select(1);
     },
     onPause: () => {
       const audio = audioRef.current;

@@ -5,14 +5,8 @@ import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
 
 import { foundation } from "../../_design/foundation.style";
 import { styles } from "./record-controls.style";
-import {
-  cyclePlaybackMode,
-  playbackModeLabels,
-} from "./record-playback.helper";
-import {
-  playbackModeAtom,
-  recordControlsPinnedAtom,
-} from "./record-preferences.atom";
+import { RecordMode } from "./record-mode.component";
+import { recordControlsPinnedAtom } from "./record-preferences.atom";
 import { RecordSeek } from "./record-seek.component";
 
 export function RecordControls({
@@ -34,7 +28,6 @@ export function RecordControls({
   next: () => void;
   seek: (position: number) => void;
 }>) {
-  const [mode, setMode] = useAtom(playbackModeAtom);
   const [pinned, setPinned] = useAtom(recordControlsPinnedAtom);
   return (
     <fieldset
@@ -110,34 +103,15 @@ export function RecordControls({
           <path d={active ? "M6 5h4v14H6zM14 5h4v14h-4z" : "M8 4v16l12-8z"} />
         </svg>
       </button>
-      <button
-        type="button"
-        aria-label={`Playback mode: ${playbackModeLabels[mode]}. Switch to ${playbackModeLabels[cyclePlaybackMode(mode)]}`}
-        title={playbackModeLabels[mode]}
-        onClick={() => setMode(cyclePlaybackMode)}
-        {...stylex.props(
+      <RecordMode
+        xstyle={[
           styles.button,
           styles.mode,
-          foundation.focus,
           styles.interactive,
           pinned && styles.pinnedInteractive,
-        )}
-      >
-        <svg
-          viewBox="0 0 20 20"
-          aria-hidden="true"
-          {...stylex.props(styles.pinIcon)}
-        >
-          {mode === "shuffle" ? (
-            <path d="M3 5h2c4 0 6 10 10 10h2m-3-3 3 3-3 3M3 15h2c1.6 0 3-1.5 4.3-3.5M11 8c1.4-2 2.6-3 4-3h2m-3-3 3 3-3 3" />
-          ) : (
-            <>
-              <path d="M3 9V7a3 3 0 0 1 3-3h10l-3-3m3 3-3 3M17 11v2a3 3 0 0 1-3 3H4l3 3m-3-3 3-3" />
-              {mode === "repeat-one" && <path d="m9 9 1-1v5m-1 0h2" />}
-            </>
-          )}
-        </svg>
-      </button>
+        ]}
+        iconStyle={styles.pinIcon}
+      />
       <button
         type="button"
         aria-label="Next track"

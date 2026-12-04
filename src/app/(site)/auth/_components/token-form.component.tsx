@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import Button from "#components/ui/button.component";
 import Input from "#components/ui/input.component";
 import { color, space } from "#design/tokens.stylex";
+// oxlint-disable-next-line no-restricted-imports -- The sign-in form submits to the existing server-only login action.
 import { login } from "#lib/server/auth/auth.actions";
 const styles = stylex.create({
   form: { display: "flex", flexDirection: "column", gap: space.md },

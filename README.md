@@ -67,6 +67,15 @@ exist only in page memory. Audio processing runs independently: browser uploads
 must finish before leaving, but server jobs continue. Playlist edits publish on
 save; removing an entry does not delete its recording.
 
+The public layout has a minimum width of 375px. The homepage fits the viewport height. At 1200px and above it shows the full desk.
+Smaller screens show the introduction. The desk lamp and its lighting control are available at every homepage width. The guestbook lives on the wide desk display. The public shell
+keeps a single audio player across navigation, including sign-in. Selecting the
+previous or next track starts it from the beginning. Its controls
+appear on the desk on wide homepages and in the header elsewhere. The header
+uses an outlined record icon with a waveform during playback. Hover or activate
+the icon to open the controls. Dashboard pages
+have their own shell.
+
 On the public desk, only the posts and thoughts links show object labels. The
 front note sheet and coffee cup move on hover, respecting reduced-motion settings.
 

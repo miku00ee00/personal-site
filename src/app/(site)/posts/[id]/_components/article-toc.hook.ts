@@ -204,6 +204,12 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
   const leave = (event: ReactPointerEvent) => {
     if (event.pointerType !== "mouse") return;
     clearClose();
+    // The drawer meets the viewport edge. Only leaving toward the article dismisses it.
+    if (
+      open &&
+      event.clientX >= event.currentTarget.getBoundingClientRect().left
+    )
+      return;
     if (!navigation.current?.querySelector(":focus-visible"))
       closeTimer.current = setTimeout(() => close(), 160);
   };

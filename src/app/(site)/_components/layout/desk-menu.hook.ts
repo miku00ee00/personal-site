@@ -8,25 +8,31 @@ import {
   type PointerEvent,
 } from "react";
 
-const queryString = "(max-width: 600px)";
+import { media } from "#design/tokens.stylex";
+
+const queryString = media.phone.replace("@media ", "");
+
+type Panel = "navigation" | "music";
 
 export function useDeskMenu(pathname: string) {
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const open = panel === "navigation";
+  const musicTrigger = useRef<HTMLButtonElement>(null);
   const [phone, setPhone] = useState(false);
-  const focusFirst = useRef(false);
-  const openedByHover = useRef(false);
+  const focusFirst = useRef<Panel | null>(null);
+  const openedByHover = useRef<Panel | null>(null);
   const root = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancelClose = () => clearTimeout(timer.current);
   const close = () => {
     cancelClose();
-    openedByHover.current = false;
-    setOpen(false);
+    openedByHover.current = null;
+    setPanel(null);
   };
 
   useEffect(() => {
-    setOpen(false);
+    setPanel(null);
     clearTimeout(timer.current);
   }, [pathname]);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -34,30 +40,44 @@ export function useDeskMenu(pathname: string) {
     const query = matchMedia(queryString);
     const update = () => {
       setPhone(query.matches);
-      if (!query.matches) setOpen(false);
+      setPanel(null);
     };
     update();
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
   useEffect(() => {
-    if (!open || !focusFirst.current) return;
-    focusFirst.current = false;
-    const frame = requestAnimationFrame(() =>
-      root.current?.querySelector<HTMLAnchorElement>("nav a")?.focus(),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [open]);
+    if (pathname !== "/") return;
+    const wide = matchMedia(media.deskWide.replace("@media ", ""));
+    const closeOnWide = () => {
+      if (wide.matches) setPanel(null);
+    };
+    wide.addEventListener("change", closeOnWide);
+    return () => wide.removeEventListener("change", closeOnWide);
+  }, [pathname]);
+  const focusControl = (target: Panel) => {
+    const selector =
+      target === "navigation"
+        ? "#desk-navigation a"
+        : "#nav-record-panel button";
+    root.current?.querySelector<HTMLElement>(selector)?.focus();
+  };
   useEffect(() => {
-    if (!open) return;
+    if (!panel || focusFirst.current !== panel) return;
+    focusFirst.current = null;
+    const frame = requestAnimationFrame(() => focusControl(panel));
+    return () => cancelAnimationFrame(frame);
+  }, [panel]);
+  useEffect(() => {
+    if (!panel) return;
     const outside = (event: globalThis.PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target))
-        setOpen(false);
+        setPanel(null);
     };
     const escape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      setOpen(false);
-      trigger.current?.focus();
+      setPanel(null);
+      (panel === "music" ? musicTrigger : trigger).current?.focus();
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
@@ -65,37 +85,55 @@ export function useDeskMenu(pathname: string) {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
-  }, [open]);
+  }, [panel]);
 
-  const enter = (event: PointerEvent<HTMLDivElement>) => {
+  const enter = (target: Panel, event: PointerEvent<HTMLElement>) => {
     cancelClose();
-    if (
-      event.pointerType === "mouse" &&
-      matchMedia(`${queryString} and (hover: hover)`).matches
-    ) {
-      openedByHover.current = !open;
-      setOpen(true);
+    if (event.pointerType !== "mouse" || !matchMedia("(hover: hover)").matches)
+      return;
+    if (target === "navigation" && !phone) {
+      setPanel(null);
+      return;
+    }
+    if (target !== panel) {
+      openedByHover.current = target;
+      setPanel(target);
     }
   };
   const leave = () => {
     cancelClose();
-    if (!root.current?.contains(document.activeElement))
-      timer.current = setTimeout(() => setOpen(false), 160);
+    if (panel && !root.current?.querySelector(":focus-visible"))
+      timer.current = setTimeout(() => setPanel(null), 160);
   };
   const blur = (event: FocusEvent<HTMLElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget)) close();
   };
-  const keyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const keyDown = (target: Panel, event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "ArrowDown") return;
     event.preventDefault();
-    if (open) root.current?.querySelector<HTMLAnchorElement>("nav a")?.focus();
+    if (panel === target) focusControl(target);
     else {
-      focusFirst.current = true;
-      setOpen(true);
+      focusFirst.current = target;
+      setPanel(target);
     }
+  };
+  const toggle = (target: Panel, event: MouseEvent<HTMLButtonElement>) => {
+    cancelClose();
+    // A click immediately following hover keeps the newly opened controls available.
+    if (
+      event.detail > 0 &&
+      openedByHover.current === target &&
+      panel === target
+    )
+      setPanel(target);
+    else setPanel(panel === target ? null : target);
+    openedByHover.current = null;
   };
   return {
     open,
+    musicOpen: panel === "music",
+    musicTrigger,
+    toggle,
     hidden: phone && !open,
     root,
     trigger,
@@ -105,12 +143,5 @@ export function useDeskMenu(pathname: string) {
     keyDown,
     close,
     cancelClose,
-    toggle: (event: MouseEvent<HTMLButtonElement>) => {
-      cancelClose();
-      // The first mouse click follows pointer-enter; keep that newly opened menu visible.
-      if (event.detail > 0 && openedByHover.current) setOpen(true);
-      else setOpen((value) => !value);
-      openedByHover.current = false;
-    },
   };
 }

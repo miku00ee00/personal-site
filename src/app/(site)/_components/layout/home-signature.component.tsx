@@ -27,7 +27,7 @@ const styles = stylex.create({
     fontFamily: font.mono,
     fontSize: {
       default: font.navigation,
-      [media.phone]: "clamp(12px, 3.85vw, 15px)",
+      [media.phone]: `min(15px, calc(max(100vw, ${shape.publicMinWidth}) * 0.0385))`,
     },
     color: color.text,
     whiteSpace: "nowrap",

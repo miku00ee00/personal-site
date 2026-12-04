@@ -11,8 +11,11 @@ import {
 } from "#design/tokens.stylex";
 
 import { objectMarker } from "../../_design/object-feedback.stylex";
+const texture = `radial-gradient(${color.texture} 0.6px, transparent 0.6px)`;
+
 export const shell = stylex.create({
   root: {
+    minWidth: shape.publicMinWidth,
     "::selection": { backgroundColor: color.selection, color: color.text },
     backgroundColor: color.canvas,
     color: color.text,
@@ -21,7 +24,7 @@ export const shell = stylex.create({
     overflowX: "clip",
     display: "flex",
     flexDirection: "column",
-    backgroundImage: `radial-gradient(${color.texture} 0.6px, transparent 0.6px)`,
+    backgroundImage: texture,
     backgroundSize: "5px 5px",
   },
   progress: {
@@ -36,13 +39,13 @@ export const shell = stylex.create({
     zIndex: 90,
   },
   home: {
-    height: { default: null, [media.deskWide]: "100dvh" },
-    minHeight: { default: null, [media.deskWide]: 0 },
-    overflow: { default: null, [media.deskWide]: "clip" },
+    height: "100dvh",
+    minHeight: 0,
+    overflow: "clip",
   },
   homeContent: {
-    height: { default: null, [media.deskWide]: "100%" },
-    minHeight: { default: null, [media.deskWide]: 0 },
+    height: "100%",
+    minHeight: 0,
   },
   header: {
     position: "sticky",
@@ -55,11 +58,11 @@ export const shell = stylex.create({
     position: "relative",
     isolation: "isolate",
     display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr) auto auto",
-    gridTemplateRows: { default: "auto", [media.phone]: "max-content 0fr" },
+    gridTemplateColumns: "minmax(0, 1fr) auto auto auto",
+    gridTemplateRows: "max-content 0fr",
     alignItems: "center",
     justifyItems: "start",
-    columnGap: space.md,
+    columnGap: { default: space.md, [media.phone]: space.xs },
     paddingBlock: space.md,
     paddingInline: { default: space.xl, [media.phone]: space.md },
     transitionProperty: "grid-template-rows",
@@ -81,15 +84,24 @@ export const shell = stylex.create({
       transitionTimingFunction: motionToken.ease,
     },
   },
+  homeHeader: {
+    gridTemplateColumns: {
+      default: "minmax(0, 1fr) auto auto auto",
+      [media.deskWide]: "minmax(0, 1fr) auto auto",
+    },
+  },
   headerScrolled: { "::before": { opacity: 1 } },
   headerMenu: {
-    gridTemplateRows: { default: "auto", [media.phone]: "max-content 1fr" },
+    gridTemplateRows: "max-content 1fr",
     "::before": {
-      opacity: { default: null, [media.phone]: 1 },
+      opacity: 1,
       transitionDelay: "0s",
     },
   },
-  themeToggle: { gridColumn: "3", gridRow: "1" },
+  themeToggle: {
+    gridColumn: "-2",
+    gridRow: "1",
+  },
   link: {
     marginTop: {
       default: 0,

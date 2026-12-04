@@ -98,7 +98,6 @@ export const styles = stylex.create({
     fontSize: {
       default: "clamp(22px, 3.56dvh, 32px)",
       [media.deskShort]: "22px",
-      [media.deskCompact]: "32px",
     },
     fontWeight: font.regular,
     lineHeight: 1.05,

@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import { SocialIcon } from "#components/shared/social-icon.component";
 import { Magnetic } from "#components/ui/magnetic.component";
-import { color, motionToken, shape, space } from "#design/tokens.stylex";
+import { color, media, motionToken, shape, space } from "#design/tokens.stylex";
 import type { IntroConfig } from "#lib/shared/desk/desk-configuration.schema";
 
 import { foundation } from "../../_design/foundation.style";
@@ -12,7 +12,7 @@ const styles = stylex.create({
     display: "flex",
     justifyContent: "center",
     gap: space.md,
-    marginTop: space.md,
+    marginTop: { default: space.md, [media.compactShort]: 0 },
   },
   link: {
     display: "grid",

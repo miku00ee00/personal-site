@@ -21,7 +21,7 @@ import { navigation } from "./navigation.const";
 const styles = stylex.create({
   root: { display: "contents" },
   trigger: {
-    gridColumn: "2",
+    gridColumn: "3",
     gridRow: "1",
     justifySelf: "end",
     display: { default: "none", [media.phone]: "inline-flex" },
@@ -48,7 +48,7 @@ const styles = stylex.create({
   },
   links: {
     display: "flex",
-    gridColumn: { default: "2", [media.phone]: "1 / 3" },
+    gridColumn: { default: "-3", [media.phone]: "1 / -2" },
     gridRow: { default: "1", [media.phone]: "2" },
     justifySelf: "end",
     alignSelf: "stretch",
@@ -75,6 +75,7 @@ const styles = stylex.create({
     },
     transitionTimingFunction: motionToken.ease,
   },
+  musicOpen: { display: { default: "flex", [media.phone]: "none" } },
   open: {
     visibility: "visible",
     opacity: 1,
@@ -88,15 +89,18 @@ export function DeskNav({
   menu,
 }: Readonly<{ pathname: string; menu: ReturnType<typeof useDeskMenu> }>) {
   return (
-    <div {...stylex.props(styles.root)} onPointerEnter={menu.enter}>
+    <div
+      {...stylex.props(styles.root)}
+      onPointerEnter={(event) => menu.enter("navigation", event)}
+    >
       <button
         ref={menu.trigger}
         type="button"
         {...stylex.props(styles.trigger, foundation.focus)}
         aria-expanded={menu.open}
         aria-controls="desk-navigation"
-        onClick={menu.toggle}
-        onKeyDown={menu.keyDown}
+        onClick={(event) => menu.toggle("navigation", event)}
+        onKeyDown={(event) => menu.keyDown("navigation", event)}
       >
         <Magnetic>
           <span {...stylex.props(styles.marker)} aria-hidden="true" />
@@ -106,7 +110,11 @@ export function DeskNav({
       <nav
         id="desk-navigation"
         inert={menu.hidden}
-        {...stylex.props(styles.links, menu.open && styles.open)}
+        {...stylex.props(
+          styles.links,
+          menu.musicOpen && styles.musicOpen,
+          menu.open && styles.open,
+        )}
         aria-label="Main navigation"
       >
         {navigation

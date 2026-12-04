@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-import { resolveTracks, type AudioAsset } from "#lib/shared/audio/audio.schema";
 import type { DeskItem } from "#lib/shared/desk/desk-configuration.schema";
 
 import { DisplayTerminal } from "../display/display-terminal.component";
@@ -14,7 +13,6 @@ import { Letter } from "./letter.component";
 import { Pencil } from "./pencil.component";
 
 type DeskServices = Readonly<{
-  audioAssets: readonly AudioAsset[];
   stats: ReactNode;
   guestbook: ReactNode;
   lampOn: boolean;
@@ -40,14 +38,8 @@ export function renderDeskItem(
       return <Intro config={item.config} />;
     case "lamp":
       return <DeskLamp on={services.lampOn} toggle={services.toggleLamp} />;
-    case "record": {
-      return (
-        <RecordPlayer
-          name={item.name}
-          tracks={resolveTracks(item.config.tracks, services.audioAssets)}
-        />
-      );
-    }
+    case "record":
+      return <RecordPlayer name={item.name} />;
     case "books":
       return <BookStack name={item.name} config={item.config} />;
     case "letter":

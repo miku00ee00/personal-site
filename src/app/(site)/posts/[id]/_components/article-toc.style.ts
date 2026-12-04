@@ -40,7 +40,7 @@ export const tocStyles = stylex.create({
     transformOrigin: "0 0",
     zIndex: -1,
   },
-  surfaceExpanded: { opacity: 1, insetBlock: 0 },
+  surfaceExpanded: { opacity: 1, insetBlock: 0, right: 0 },
   height: (count: number) => ({
     "--toc-compact-row-height": `min(18px, calc(${availableHeight} / ${count}))`,
     height: {
@@ -49,6 +49,7 @@ export const tocStyles = stylex.create({
     },
   }),
   expanded: {
+    right: 0,
     top: 0,
     height: "100dvh",
     maxHeight: "100dvh",

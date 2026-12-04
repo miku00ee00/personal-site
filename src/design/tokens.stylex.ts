@@ -166,6 +166,7 @@ export const shape = stylex.defineVars({
   round: "50%",
   touch: "44px",
   header: "76px",
+  publicMinWidth: "375px",
   progress: "3px",
   content: "1440px",
   reading: "768px",
@@ -187,8 +188,7 @@ export const lightShadowTheme = stylex.createTheme(shadow, lightShadows);
 export const media = stylex.defineConsts({
   deskWide: "@media (min-width: 1200px)",
   deskShort: "@media (min-width: 1200px) and (max-height: 700px)",
-  deskPhone: "@container desk (max-width: 767px)",
-  deskTablet: "@container desk (min-width: 768px) and (max-width: 1199px)",
+  compactShort: "@media (width < 1200px) and (max-height: 480px)",
   deskCompact: "@container desk (max-width: 1199px)",
   displayNarrow: "@container desk-display (max-width: 359px)",
   tocWide: "@media (min-width: 1280px)",

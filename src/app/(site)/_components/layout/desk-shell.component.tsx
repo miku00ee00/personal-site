@@ -7,8 +7,11 @@ import { useState, type ReactNode } from "react";
 import ThemeSync from "#components/shared/theme-sync.component";
 import ThemeToggle from "#components/shared/theme-toggle.component";
 import { ImageViewer } from "#components/ui/image-viewer.component";
+import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 
 import { foundation } from "../../_design/foundation.style";
+import { NavRecord } from "../record-player/nav-record.component";
+import { PlaybackProvider } from "../record-player/playback-provider.component";
 import { DeskCurtain } from "./desk-curtain.component";
 import { useDeskMenu } from "./desk-menu.hook";
 import { DeskNav } from "./desk-nav.component";
@@ -22,13 +25,18 @@ import { useRoutePrefetch } from "./route-prefetch.hook";
 import { RouteReadinessContext } from "./route-readiness.hook";
 import { useDeskScroll } from "./use-desk-scroll.hook";
 import { ViewportOverlayContext } from "./viewport-overlay.component";
-export function DeskShell({ children }: Readonly<{ children: ReactNode }>) {
+export function DeskShell({
+  children,
+  tracks,
+}: Readonly<{ children: ReactNode; tracks: readonly AudioTrack[] }>) {
   return (
     <Provider>
       <ThemeSync />
       <RingCursor />
       <ImageViewer>
-        <DeskShellContent>{children}</DeskShellContent>
+        <PlaybackProvider tracks={tracks}>
+          <DeskShellContent>{children}</DeskShellContent>
+        </PlaybackProvider>
       </ImageViewer>
     </Provider>
   );
@@ -80,11 +88,13 @@ function DeskShellContent({ children }: Readonly<{ children: ReactNode }>) {
                 <div
                   {...stylex.props(
                     shell.headerSurface,
+                    pathname === "/" && shell.homeHeader,
                     scroll.scrolled && shell.headerScrolled,
-                    menu.open && shell.headerMenu,
+                    (menu.open || menu.musicOpen) && shell.headerMenu,
                   )}
                 >
                   <HomeSignature current={pathname === "/"} />
+                  <NavRecord home={pathname === "/"} menu={menu} />
                   <DeskNav pathname={pathname} menu={menu} />
                   <ThemeToggle xstyle={shell.themeToggle} />
                 </div>

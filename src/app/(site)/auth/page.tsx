@@ -1,18 +1,16 @@
 import * as stylex from "@stylexjs/stylex";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import ThemeToggle from "#components/shared/theme-toggle.component";
-import { Magnetic } from "#components/ui/magnetic.component";
 import { color, font, shape, space } from "#design/tokens.stylex";
+// oxlint-disable-next-line no-restricted-imports -- Sign-in checks the existing admin session before displaying the form.
 import { hasAdminSession } from "#lib/server/auth/session.service";
 
+import { RouteReady } from "../_components/layout/route-ready.component";
 import TokenForm from "./_components/token-form.component";
 const styles = stylex.create({
   page: {
-    minHeight: "100dvh",
+    minHeight: `calc(100dvh - ${shape.header})`,
     display: "grid",
     placeItems: "center",
     padding: space.lg,
@@ -32,44 +30,27 @@ const styles = stylex.create({
     flexDirection: "column",
     gap: space.lg,
   },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
   title: { fontSize: font.heading, fontWeight: font.semibold },
-  backContent: { display: "inline-flex", alignItems: "center", gap: space.xs },
-  back: {
-    color: { default: color.secondary, ":hover": color.text },
-    textDecoration: "none",
-    outline: { default: "none", ":focus-visible": `2px solid ${color.focus}` },
-    outlineOffset: "4px",
-  },
 });
 async function AuthContent() {
   if (await hasAdminSession()) redirect("/dashboard/posts");
-  return <TokenForm />;
+  return (
+    <RouteReady href="/auth">
+      <TokenForm />
+    </RouteReady>
+  );
 }
 export default function AuthPage() {
   return (
-    <main {...stylex.props(styles.page)}>
+    <div {...stylex.props(styles.page)}>
       <section {...stylex.props(styles.card)}>
-        <div {...stylex.props(styles.header)}>
-          <Link href="/" {...stylex.props(styles.back)}>
-            <Magnetic>
-              <span {...stylex.props(styles.backContent)}>
-                <ArrowLeft size={16} aria-hidden />
-                Back to site
-              </span>
-            </Magnetic>
-          </Link>
-          <ThemeToggle />
-        </div>
-        <h1 {...stylex.props(styles.title)}>Welcome back</h1>
+        <h1 tabIndex={-1} {...stylex.props(styles.title)}>
+          Welcome back
+        </h1>
         <Suspense fallback={<p>Loading…</p>}>
           <AuthContent />
         </Suspense>
       </section>
-    </main>
+    </div>
   );
 }
