@@ -70,6 +70,12 @@ export const defaultDictionary = {
   },
   meta: {
     siteTitle: "The Little Nest",
+    publicDescription:
+      "A personal site with essays and short notes on technology and everyday life.",
+    postsDescription:
+      "Essays on technology and everyday life, arranged by publication year.",
+    thoughtsDescription:
+      "A journal of short observations and everyday moments, newest first.",
     siteDescription: "A place where technology and life intersect.",
   },
   common: {

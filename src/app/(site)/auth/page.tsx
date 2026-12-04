@@ -8,6 +8,8 @@ import { hasAdminSession } from "#lib/server/auth/session.service";
 
 import { RouteReady } from "../_components/layout/route-ready.component";
 import TokenForm from "./_components/token-form.component";
+export const metadata = { robots: { index: false } };
+
 const styles = stylex.create({
   page: {
     minHeight: `calc(100dvh - ${shape.header})`,

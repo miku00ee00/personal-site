@@ -5,6 +5,11 @@ import { Suspense, type ReactNode } from "react";
 import ThemeScript from "#components/shared/theme-script.component";
 import { lightThemeClasses } from "#design/theme.helper";
 import { readPublicPlaylist } from "#lib/server/audio/audio-assets.service";
+import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+import {
+  feedAlternates,
+  siteOrigin,
+} from "#lib/shared/routes/site-metadata.helper";
 
 import { DeskShell } from "./_components/layout/desk-shell.component";
 import { Playback } from "./_components/record-player/playback.component";
@@ -14,14 +19,13 @@ import "./reset.css";
 import "#design/stylex.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
   title: {
-    default: "The Little Nest",
+    default: defaultDictionary.meta.siteTitle,
     template: "The Little Nest - %s",
   },
-  description: "A small corner for words, ideas, and everyday wonders.",
-  alternates: {
-    types: { "application/rss+xml": "/rss.xml" },
-  },
+  description: defaultDictionary.meta.publicDescription,
+  alternates: feedAlternates,
   icons: {
     icon: { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
   },

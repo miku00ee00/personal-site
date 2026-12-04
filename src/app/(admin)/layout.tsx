@@ -25,6 +25,7 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: defaultDictionary.meta.siteTitle,
+  robots: { index: false },
   description: defaultDictionary.meta.siteDescription,
   icons: {
     icon: [{ url: "/icon.svg", type: "image/svg+xml" }],

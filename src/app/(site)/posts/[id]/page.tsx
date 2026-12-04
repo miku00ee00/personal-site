@@ -6,6 +6,8 @@ import DocumentView from "#components/ui/blocknote/document-view.component";
 import { renderCachedArticle } from "#lib/server/content/document-cache.service";
 import { readPublicPost } from "#lib/server/content/public-content.service";
 import { documentText } from "#lib/shared/content/document.helper";
+import { ROUTES } from "#lib/shared/routes/routes.const";
+import { pageAlternates } from "#lib/shared/routes/site-metadata.helper";
 import { formatTime } from "#lib/shared/utils/date.helper";
 
 import { ContentShell } from "../../_components/layout/content-shell.component";
@@ -22,6 +24,7 @@ export async function generateMetadata({ params }: Props) {
   if (!post) return { title: "Post not found" };
   return {
     title: post.title,
+    alternates: pageAlternates(ROUTES.POST(post.id)),
     description: documentText(post.content).slice(0, 160),
   };
 }

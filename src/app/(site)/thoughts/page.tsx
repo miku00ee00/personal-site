@@ -5,6 +5,9 @@ import DocumentView from "#components/ui/blocknote/document-view.component";
 import { ThoughtsFeed } from "#components/ui/content/thoughts-feed.component";
 import { renderCachedDocument } from "#lib/server/content/document-cache.service";
 import { listPublicContent } from "#lib/server/content/public-content.service";
+import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+import { ROUTES } from "#lib/shared/routes/routes.const";
+import { pageAlternates } from "#lib/shared/routes/site-metadata.helper";
 
 import { ContentShell } from "../_components/layout/content-shell.component";
 import { contentStyles as styles } from "../_components/layout/public-content.style";
@@ -13,7 +16,11 @@ import {
   RoutePending,
 } from "../_components/layout/route-ready.component";
 
-export const metadata = { title: "Thoughts" };
+export const metadata = {
+  title: "Thoughts",
+  description: defaultDictionary.meta.thoughtsDescription,
+  alternates: pageAlternates(ROUTES.THOUGHTS),
+};
 
 async function Thoughts() {
   const items = await listPublicContent("thoughts");
