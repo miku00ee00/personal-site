@@ -1,7 +1,9 @@
-import { Suspense, type ReactNode } from "react";
+import * as stylex from "@stylexjs/stylex";
+import { Suspense } from "react";
 import { z } from "zod";
 
 import DocumentView from "#components/ui/blocknote/document-view.component";
+import { feedStyles } from "#components/ui/content/content-feed.style";
 import Loading from "#components/ui/loading.component";
 import { requireAdminPage } from "#lib/server/auth/session.service";
 import { listContent } from "#lib/server/content/content.service";
@@ -23,22 +25,35 @@ async function ContentPageData({ kind, searchParams }: Props) {
     .max(100000)
     .catch(0)
     .parse((await searchParams).page ?? 0);
-  const data = await listContent(kind, page);
-  const documents = Object.fromEntries(
-    await Promise.all(
-      data.items.map(async (item): Promise<readonly [string, ReactNode]> => [
-        item.id,
-        item.document ? (
-          <DocumentView
-            key={item.id}
-            html={await renderCachedDocument(item.document)}
-          />
-        ) : null,
-      ]),
-    ),
+  const { items, hasMore } = await listContent(kind, page);
+  if (kind === "posts") {
+    const summaries = items.map(({ id, published_at, status, title }) => ({
+      id,
+      published_at,
+      status,
+      title,
+    }));
+    return (
+      <ContentList
+        kind={kind}
+        items={summaries}
+        page={page}
+        hasMore={hasMore}
+      />
+    );
+  }
+  const thoughts = await Promise.all(
+    items.map(async ({ content, ...summary }) => ({
+      ...summary,
+      body: (
+        <div {...stylex.props(feedStyles.body)}>
+          <DocumentView html={await renderCachedDocument(content)} />
+        </div>
+      ),
+    })),
   );
   return (
-    <ContentList kind={kind} {...data} page={page} documents={documents} />
+    <ContentList kind={kind} items={thoughts} page={page} hasMore={hasMore} />
   );
 }
 

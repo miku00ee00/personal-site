@@ -161,7 +161,9 @@ Uploads and public HTTP(S) imports support at most 50 MiB and 15 minutes.
 Each private `audio.asset.<id>` config owns its metadata and processing state,
 separate from the desk draft. Service-role `update_audio_asset` atomically merges
 updates only for the matching `run_id`; `read_desk_audio` exposes selected, ready
-recordings. Desk saves invalidate public audio selection. Reopen the library to
+recordings in playlist order with the saved title and artist. Apply the current
+`04_rpc.sql` before deploying this reader. The public shell streams playback
+independently of page content. Desk saves invalidate public audio selection. Reopen the library to
 select completed recordings or retry expired/failed jobs; spectrum failure retains
 playable audio.
 

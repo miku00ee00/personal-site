@@ -190,7 +190,6 @@ export const media = stylex.defineConsts({
   deskShort: "@media (min-width: 1200px) and (max-height: 700px)",
   compactShort: "@media (width < 1200px) and (max-height: 480px)",
   deskCompact: "@container desk (max-width: 1199px)",
-  displayNarrow: "@container desk-display (max-width: 359px)",
   tocWide: "@media (min-width: 1280px)",
   touch: "@media (hover: none)",
   hover: "@media (hover: hover) and (pointer: fine)",

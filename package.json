@@ -83,12 +83,6 @@
     "supabase",
     "unrs-resolver"
   ],
-  "imports": {
-    "#dictionary": {
-      "react-server": "./src/lib/server/dictionary/dictionary.service.ts",
-      "default": "./src/lib/client/dictionary/dictionary-provider.component.tsx"
-    }
-  },
   "license": "GPL-3.0-only",
   "patchedDependencies": {
     "@blocknote/server-util@0.54.2": "patches/@blocknote%2Fserver-util@0.54.2.patch"

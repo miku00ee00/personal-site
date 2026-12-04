@@ -43,11 +43,7 @@ const styles = stylex.create({
   },
   screen: {
     position: "relative",
-    height: {
-      default: "280px",
-      [media.displayNarrow]: "430px",
-      [media.deskWide]: "clamp(200px, 30dvh, 280px)",
-    },
+    height: "clamp(200px, 30dvh, 280px)",
     borderRadius: "5px",
     paddingInline: space.md,
     paddingTop: space.md,

@@ -32,8 +32,6 @@ export const itemStyles = stylex.create({
     transform: "rotate(-9deg)",
   },
   display: {
-    containerType: "inline-size",
-    containerName: "desk-display",
     left: "5%",
     bottom: { default: "12%", [media.deskShort]: "5%" },
     width: "clamp(360px, 27cqw, 390px)",

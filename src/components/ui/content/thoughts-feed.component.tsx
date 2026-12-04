@@ -3,14 +3,13 @@ import * as stylex from "@stylexjs/stylex";
 import { formatTime } from "#lib/shared/utils/date.helper";
 
 import { feedStyles as styles } from "./content-feed.style";
-import type { ContentFeedProps } from "./content-feed.type";
-export function ThoughtsFeed({
+import type { ContentFeedProps, ThoughtFeedItem } from "./content-feed.type";
+export function ThoughtsFeed<Item extends ThoughtFeedItem>({
   items,
   page = 0,
   visibility,
   actions,
-  body,
-}: ContentFeedProps) {
+}: ContentFeedProps<Item>) {
   return (
     <div {...stylex.props(styles.feed)}>
       {items.map((item, index) => (
@@ -30,7 +29,7 @@ export function ThoughtsFeed({
               </div>
             )}
           </header>
-          {body(item)}
+          {item.body}
         </article>
       ))}
     </div>

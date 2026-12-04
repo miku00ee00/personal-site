@@ -153,16 +153,17 @@ DROP FUNCTION IF EXISTS public.read_published_desk_audio();
 CREATE OR REPLACE FUNCTION public.read_desk_audio()
 RETURNS TABLE (id TEXT, title TEXT, artist TEXT, src TEXT, duration DOUBLE PRECISION, spectrum_src TEXT, description_src TEXT)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
-  SELECT substring(a.key FROM 13), a.value->>'title', a.value->>'artist',
-    a.value->>'src', (a.value->>'duration')::double precision,
-    a.value->>'spectrum_src', a.value->>'description_src'
-  FROM public.configs a
-  WHERE a.key LIKE 'audio.asset.%' AND a.value->>'status' = 'ready' AND EXISTS (
-    SELECT 1 FROM public.configs c,
-    LATERAL jsonb_array_elements(COALESCE(c.value::jsonb->'items', '[{"type":"record","config":{}}]'::jsonb)) item,
-    LATERAL jsonb_array_elements(COALESCE(item->'config'->'tracks', '[{"assetId":"quiet-morning"},{"assetId":"miku"}]'::jsonb)) track
-    WHERE c.key = 'desk.configuration' AND item->>'type' = 'record' AND a.key = 'audio.asset.' || (track->>'assetId')
-  );
+  SELECT track->>'assetId', COALESCE(btrim(track->>'title'), a.value->>'title'),
+    COALESCE(btrim(track->>'artist'), a.value->>'artist'), a.value->>'src',
+    (a.value->>'duration')::double precision, a.value->>'spectrum_src', a.value->>'description_src'
+  FROM public.configs c
+  CROSS JOIN LATERAL jsonb_array_elements(COALESCE(c.value::jsonb->'items', '[{"type":"record","config":{}}]'::jsonb)) item
+  CROSS JOIN LATERAL jsonb_array_elements(COALESCE(item->'config'->'tracks', '[{"assetId":"quiet-morning"},{"assetId":"miku"}]'::jsonb)) WITH ORDINALITY AS playlist(track, position)
+  JOIN public.configs a ON a.key = 'audio.asset.' || (track->>'assetId')
+  WHERE c.key = 'desk.configuration' AND item->>'type' = 'record'
+    AND a.value->>'status' = 'ready' AND a.value->>'src' <> ''
+    AND (a.value->>'duration')::double precision > 0
+  ORDER BY playlist.position;
 $$;
 REVOKE ALL ON FUNCTION public.read_desk_audio() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.read_desk_audio() TO anon, authenticated, service_role;

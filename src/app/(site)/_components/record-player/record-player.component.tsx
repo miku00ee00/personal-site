@@ -1,12 +1,11 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
-import { useContext } from "react";
 
 import { font, shape, material } from "#design/tokens.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { recordMarker } from "../../_design/object-feedback.stylex";
-import { PlaybackContext } from "./playback-provider.component";
+import { usePlayback } from "./playback.hook";
 import { RecordControls } from "./record-controls.component";
 import { RecordDeck } from "./record-deck.component";
 import { RecordSpectrum } from "./record-spectrum.component";
@@ -36,7 +35,7 @@ const styles = stylex.create({
   },
 });
 export function RecordPlayer({ name }: Readonly<{ name: string }>) {
-  const player = useContext(PlaybackContext);
+  const player = usePlayback();
   const playing = player?.state === "playing";
   return (
     <section
@@ -62,7 +61,9 @@ export function RecordPlayer({ name }: Readonly<{ name: string }>) {
               ? player.active
                 ? "Pause music"
                 : "Play music"
-              : "No recordings yet"
+              : player === undefined
+                ? "Loading recordings"
+                : "No recordings yet"
           }
           aria-pressed={player?.active ?? false}
           aria-describedby={player ? "record-status" : undefined}
@@ -87,7 +88,9 @@ export function RecordPlayer({ name }: Readonly<{ name: string }>) {
           {statusLabels[player.state]}
         </output>
       ) : (
-        <p {...stylex.props(styles.empty)}>No recordings yet.</p>
+        <p {...stylex.props(styles.empty)}>
+          {player === undefined ? "Loading recordings…" : "No recordings yet."}
+        </p>
       )}
     </section>
   );

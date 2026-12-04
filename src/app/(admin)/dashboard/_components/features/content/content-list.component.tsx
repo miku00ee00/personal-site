@@ -2,15 +2,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { Plus } from "lucide-react";
 import Link from "next/link";
-import { type ReactNode } from "react";
 
 import Button from "#components/ui/button.component";
-import { feedStyles } from "#components/ui/content/content-feed.style";
+import type { ThoughtFeedItem } from "#components/ui/content/content-feed.type";
 import { ThoughtsFeed } from "#components/ui/content/thoughts-feed.component";
-import type {
-  ContentKind,
-  ContentSummary,
-} from "#lib/shared/content/content.schema";
+import type { ContentSummary } from "#lib/shared/content/content.schema";
 
 import DashboardShell from "../../layout/dashboard-shell.component";
 import { ContentActions } from "./content-actions.component";
@@ -25,14 +21,15 @@ export default function ContentList({
   items,
   page,
   hasMore,
-  documents,
-}: Readonly<{
-  kind: ContentKind;
-  items: ContentSummary[];
-  page: number;
-  hasMore: boolean;
-  documents: Readonly<Record<string, ReactNode>>;
-}>) {
+}: Readonly<
+  {
+    page: number;
+    hasMore: boolean;
+  } & (
+    | { kind: "posts"; items: readonly ContentSummary[] }
+    | { kind: "thoughts"; items: readonly (ContentSummary & ThoughtFeedItem)[] }
+  )
+>) {
   const { pending, edit, mutate } = useContentList(kind);
   const subject = contentLabels[kind].singular;
   const visibility = (item: ContentSummary) => (
@@ -49,11 +46,6 @@ export default function ContentList({
       onEdit={() => edit(item.id)}
       onDelete={() => mutate(item, true)}
     />
-  );
-  const body = (item: ContentSummary) => (
-    <div {...stylex.props(feedStyles.body)}>
-      {documents[item.id] ?? <p>{item.excerpt}</p>}
-    </div>
   );
   return (
     <DashboardShell
@@ -84,7 +76,6 @@ export default function ContentList({
             page={page}
             visibility={visibility}
             actions={actions}
-            body={body}
           />
         )}
         {(page > 0 || hasMore) && (

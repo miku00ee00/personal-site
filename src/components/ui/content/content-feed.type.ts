@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
-import type { ContentSummary } from "#lib/shared/content/content.schema";
-export type ContentFeedProps = Readonly<{
-  items: readonly ContentSummary[];
+export type ThoughtFeedItem = Readonly<{
+  id: string;
+  published_at: string;
+  body: ReactNode;
+}>;
+export type ContentFeedProps<Item extends ThoughtFeedItem> = Readonly<{
+  items: readonly Item[];
   page?: number;
-  visibility?: (item: ContentSummary) => ReactNode;
-  actions?: (item: ContentSummary) => ReactNode;
-  body: (item: ContentSummary) => ReactNode;
+  visibility?: (item: Item) => ReactNode;
+  actions?: (item: Item) => ReactNode;
 }>;

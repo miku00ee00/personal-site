@@ -75,7 +75,7 @@ recordings through the public audio RPC.
 ## Imports and Styling
 
 - Use `#components/*`, `#design/*`, `#lib/*`, and `#types` aliases across areas;
-  relative imports within features. `#dictionary` uses conditional package imports.
+  relative imports within features. Import shared English copy directly.
 - Use StyleX; all tokens, scene materials, lighting, and light/dark overrides live
   in `src/design/tokens.stylex.ts`. Scene composition and interaction markers stay
   in `(site)/_design`; geometry stays with components, rendered colors in tokens.

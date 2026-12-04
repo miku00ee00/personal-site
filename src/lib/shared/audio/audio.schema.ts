@@ -76,22 +76,3 @@ export const audioTrackSchema = audioAssetSchema
 export type AudioAsset = z.infer<typeof audioAssetSchema>;
 export type AudioTrack = z.infer<typeof audioTrackSchema>;
 export type TrackEntry = z.infer<typeof trackEntrySchema>;
-export const builtinAudio: readonly AudioAsset[] = playlist.map((track) => ({
-  ...track,
-  status: "ready",
-  spectrumStatus: "ready",
-  error: null,
-  startedAt: null,
-}));
-export function resolveTracks(
-  entries: readonly TrackEntry[],
-  assets: readonly AudioAsset[],
-): AudioTrack[] {
-  return entries.flatMap((entry) => {
-    const asset = assets.find((candidate) => candidate.id === entry.assetId);
-    const parsed = audioTrackSchema.safeParse(
-      asset && { ...asset, title: entry.title, artist: entry.artist },
-    );
-    return asset?.status === "ready" && parsed.success ? [parsed.data] : [];
-  });
-}

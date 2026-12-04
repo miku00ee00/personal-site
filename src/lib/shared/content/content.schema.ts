@@ -38,7 +38,7 @@ export type ContentRecord = ContentInput & {
   readonly title: string;
 };
 
-export type ContentSummary = Omit<ContentRecord, "content"> & {
-  readonly excerpt: string;
-  readonly document?: ContentRecord["content"];
-};
+export type ContentSummary = Pick<
+  ContentRecord,
+  "id" | "status" | "title" | "published_at"
+>;

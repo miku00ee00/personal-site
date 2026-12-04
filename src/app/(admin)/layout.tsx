@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Agentation } from "agentation";
+import { Provider } from "jotai/react";
 import type { Metadata } from "next";
 
 import ThemeScript from "#components/shared/theme-script.component";
@@ -11,8 +12,7 @@ import ModalProvider from "#components/ui/modal-provider.component";
 import { MODAL_ANCHOR } from "#components/ui/modal.const";
 import { adminRoot } from "#design/admin-root.style";
 import { lightThemeClasses } from "#design/theme.helper";
-import { DictionaryProvider } from "#lib/client/dictionary/dictionary-provider.component";
-import { getDictionary } from "#lib/server/dictionary/dictionary.service";
+import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import "./reset.css";
 import "#design/stylex.css";
@@ -23,21 +23,17 @@ interface LayoutProps {
 
 export const instant = false;
 
-export const generateMetadata = async (): Promise<Metadata> => {
-  const dictionary = await getDictionary();
-  return {
-    title: dictionary.meta.siteTitle,
-    description: dictionary.meta.siteDescription,
-    icons: {
-      icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
-      shortcut: "/icon.svg",
-      apple: "/icon.svg",
-    },
-  };
+export const metadata: Metadata = {
+  title: defaultDictionary.meta.siteTitle,
+  description: defaultDictionary.meta.siteDescription,
+  icons: {
+    icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
+  },
 };
 
-const RootLayout = async ({ children }: Readonly<LayoutProps>) => {
-  const dictionary = await getDictionary();
+const RootLayout = ({ children }: Readonly<LayoutProps>) => {
   return (
     <html
       suppressHydrationWarning
@@ -51,14 +47,14 @@ const RootLayout = async ({ children }: Readonly<LayoutProps>) => {
         <ThemeScript />
       </head>
       <body style={{ anchorName: MODAL_ANCHOR.BODY }}>
-        <DictionaryProvider dictionary={dictionary}>
+        <Provider>
           <ThemeSync />
           <ModalProvider>
             <ToastProvider />
             <SpeedInsights />
             <ImageViewer>{children}</ImageViewer>
           </ModalProvider>
-        </DictionaryProvider>
+        </Provider>
         {process.env.NODE_ENV === "development" && <Agentation />}
       </body>
     </html>

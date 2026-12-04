@@ -16,10 +16,9 @@ function escapeXml(value: string): string {
 }
 
 export function renderPostFeed(
-  posts: readonly Pick<
-    ContentSummary,
-    "id" | "title" | "excerpt" | "published_at"
-  >[],
+  posts: readonly (Pick<ContentSummary, "id" | "title" | "published_at"> & {
+    readonly excerpt: string;
+  })[],
   origin: string,
 ): string {
   const items = posts.slice(0, 20).map((post) => {

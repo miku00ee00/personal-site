@@ -4,11 +4,10 @@ import { Suspense, type ReactNode } from "react";
 
 import ThemeScript from "#components/shared/theme-script.component";
 import { lightThemeClasses } from "#design/theme.helper";
-import { readPublicAudioAssets } from "#lib/server/audio/audio-assets.service";
-import { readPublicDeskConfiguration } from "#lib/server/desk/desk-configuration.service";
-import { resolveTracks } from "#lib/shared/audio/audio.schema";
+import { readPublicPlaylist } from "#lib/server/audio/audio-assets.service";
 
 import { DeskShell } from "./_components/layout/desk-shell.component";
+import { Playback } from "./_components/record-player/playback.component";
 
 import "lenis/dist/lenis.css";
 import "./reset.css";
@@ -27,23 +26,13 @@ export const metadata: Metadata = {
     icon: { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
   },
 };
-async function readPlaylist() {
-  try {
-    const [configuration, assets] = await Promise.all([
-      readPublicDeskConfiguration(),
-      readPublicAudioAssets(),
-    ]);
-    const record = configuration.items.find((item) => item.type === "record");
-    return resolveTracks(record?.config.tracks ?? [], assets);
-  } catch (error) {
+async function PublicPlayback() {
+  const tracks = await readPublicPlaylist().catch((error: unknown) => {
     unstable_rethrow(error);
     console.error("Could not load the public playlist.", error);
     return [];
-  }
-}
-
-async function PublicShell({ children }: Readonly<{ children: ReactNode }>) {
-  return <DeskShell tracks={await readPlaylist()}>{children}</DeskShell>;
+  });
+  return <Playback tracks={tracks} />;
 }
 export default function SiteLayout({
   children,
@@ -58,9 +47,15 @@ export default function SiteLayout({
         <ThemeScript />
       </head>
       <body>
-        <Suspense fallback={null}>
-          <PublicShell>{children}</PublicShell>
-        </Suspense>
+        <DeskShell
+          playback={
+            <Suspense fallback={null}>
+              <PublicPlayback />
+            </Suspense>
+          }
+        >
+          {children}
+        </DeskShell>
       </body>
     </html>
   );

@@ -6,19 +6,14 @@ import type {
   ContentInput,
   ContentKind,
   ContentRecord,
-  ContentSummary,
 } from "#lib/shared/content/content.schema";
-import { documentText } from "#lib/shared/content/document.helper";
 import type { statusSchema } from "#lib/shared/content/status.schema";
 
 import { InputError } from "../actions/action.service";
 import { requireAdmin } from "../auth/session.service";
 import { makeAdminClient } from "../supabase.client";
 
-export async function listContent(
-  kind: ContentKind,
-  page = 0,
-): Promise<{ items: ContentSummary[]; hasMore: boolean }> {
+export async function listContent(kind: ContentKind, page = 0) {
   await requireAdmin();
   const { data, error } = await makeAdminClient()
     .from(kind)
@@ -28,15 +23,7 @@ export async function listContent(
     .range(page * 30, page * 30 + 30);
   if (error) throw error;
   return {
-    items: data.slice(0, 30).map((row) => {
-      const { content, ...record } = contentRecordSchema.parse(row);
-      return {
-        ...record,
-        kind,
-        excerpt: documentText(content).slice(0, 200),
-        ...(kind !== "posts" ? { document: content } : {}),
-      };
-    }),
+    items: data.slice(0, 30).map((row) => contentRecordSchema.parse(row)),
     hasMore: data.length > 30,
   };
 }

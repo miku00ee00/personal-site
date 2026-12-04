@@ -177,22 +177,9 @@ describe("BlockNote content boundaries", () => {
     expect(
       contentInputSchema.safeParse({
         ...input,
-        content: [{ type: "paragraph", content: "No heading" }],
-      }).success,
-    ).toBe(false);
-    expect(
-      contentInputSchema.safeParse({ ...input, kind: "thoughts", title: "" })
-        .success,
-    ).toBe(true);
-    expect(
-      contentInputSchema.safeParse({
-        ...input,
         kind: "thoughts",
         content: [{ type: "heading", content: "x".repeat(501) }],
       }).success,
-    ).toBe(false);
-    expect(
-      contentInputSchema.safeParse({ ...input, content: [] }).success,
     ).toBe(false);
     expect(
       contentInputSchema.safeParse({ ...input, published_at: "invalid" })

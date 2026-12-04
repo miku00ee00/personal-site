@@ -7,11 +7,14 @@ import {
   AUDIO_BUCKET,
   AUDIO_JOB_MS,
   audioUploadSchema,
-  builtinAudio,
+  audioTrackSchema,
+  type AudioTrack,
   type AudioAsset,
 } from "#lib/shared/audio/audio.schema";
+import { playlist } from "#lib/shared/audio/playlist.const";
 
 import { InputError } from "../actions/action.service";
+import { deskConfigurationTag } from "../desk/desk-configuration.service";
 import { makeAdminClient, makePublicClient } from "../supabase.client";
 import {
   audioAssetKey,
@@ -54,30 +57,25 @@ export async function listAudioAssets(): Promise<AudioAsset[]> {
   if (error) throw error;
   return data.map((row) => toAudioAsset(parseAudioRecord(row)));
 }
-export async function readPublicAudioAssets(): Promise<readonly AudioAsset[]> {
+export async function readPublicPlaylist(): Promise<readonly AudioTrack[]> {
   "use cache";
   cacheLife("hours");
-  cacheTag(audioCacheTag, "desk:configuration");
+  cacheTag(audioCacheTag, deskConfigurationTag);
   if (
     !process.env.NEXT_PUBLIC_SUPABASE_URL ||
     !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   )
-    return builtinAudio;
+    return playlist;
   const { data, error } = await makePublicClient().rpc("read_desk_audio");
   if (error) throw error;
-  return data.map((row) => ({
-    id: row.id,
-    title: row.title,
-    artist: row.artist,
-    src: row.src,
-    duration: row.duration,
-    spectrumSrc: row.spectrum_src,
-    descriptionSrc: row.description_src,
-    status: "ready",
-    spectrumStatus: row.spectrum_src ? "ready" : "failed",
-    error: null,
-    startedAt: null,
-  }));
+  return data.flatMap(({ spectrum_src, description_src, ...track }) => {
+    const parsed = audioTrackSchema.safeParse({
+      ...track,
+      spectrumSrc: spectrum_src,
+      descriptionSrc: description_src,
+    });
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 export async function signAudioUpload(input: unknown) {
   const file = audioUploadSchema.parse(input);

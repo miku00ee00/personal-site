@@ -116,6 +116,16 @@ try {
     )) === "0",
     "Migrating an empty playlist must not publish default recordings",
   );
+  await sql(
+    `INSERT INTO public.configs(key,value) VALUES ('desk.workspace', '{"draft":{"items":[]}}');`,
+  );
+  await sql((await prepareMigration(sql)).source);
+  assert(
+    (await sql(
+      `SELECT value = ${json(deskContent)} FROM public.configs WHERE key = 'desk.configuration';`,
+    )) === "t",
+    "An obsolete workspace draft must not replace the saved configuration",
+  );
   await sql(await Bun.file("supabase/schemas/03_defaults.sql").text());
   assert(
     !(await prepareMigration(sql)).needed,
@@ -212,12 +222,13 @@ try {
     "A saved desk without recordings must not leak default assets",
   );
   await sql(
-    `UPDATE public.configs SET value = '{"items":[{"id":"record","type":"record","name":"Music","config":{"tracks":[{"assetId":"test-audio","title":"Private import","artist":""}]}}]}' WHERE key = 'desk.configuration';`,
+    `UPDATE public.configs SET value = '{"items":[{"id":"record","type":"record","name":"Music","config":{"tracks":[{"assetId":"test-audio","title":"Custom title","artist":""},{"assetId":"missing","title":"Missing","artist":""},{"assetId":"miku","title":"Second","artist":"Custom artist"}]}}]}' WHERE key = 'desk.configuration';`,
   );
   assert(
-    (await sql("SET ROLE anon; SELECT id FROM public.read_desk_audio();")) ===
-      "test-audio",
-    "Only the saved recording is resolved",
+    (await sql(
+      "SET ROLE anon; SELECT id || chr(124) || title || chr(124) || artist FROM public.read_desk_audio();",
+    )) === "test-audio|Custom title|\nmiku|Second|Custom artist",
+    "Public playback preserves playlist order, titles and artist overrides and skips missing recordings",
   );
   assert(
     (await sql("SET ROLE anon; SELECT public.read_desk_stats()->>'likes';")) ===

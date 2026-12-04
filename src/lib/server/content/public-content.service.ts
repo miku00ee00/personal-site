@@ -1,12 +1,12 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { connection } from "next/server";
 import { cache } from "react";
 import { z } from "zod";
 
 import { contentRecordSchema } from "#lib/shared/content/content-record.schema";
 import type {
   ContentKind,
+  ContentRecord,
   ContentSummary,
 } from "#lib/shared/content/content.schema";
 import { documentText } from "#lib/shared/content/document.helper";
@@ -15,7 +15,11 @@ import { makePublicClient } from "../supabase.client";
 import { contentListTag, publicPostTag } from "./content-cache.helper";
 
 type PublicContentSummary = ContentSummary &
-  Readonly<{ characterCount: number }>;
+  Readonly<{
+    characterCount: number;
+    excerpt: string;
+    document?: ContentRecord["content"];
+  }>;
 
 export async function listPublicContent(
   kind: ContentKind,
@@ -43,7 +47,6 @@ export async function listPublicContent(
         const text = documentText(content);
         return {
           ...record,
-          kind,
           excerpt: text.slice(0, 200),
           characterCount: Array.from(text.replace(/\s/gu, "")).length,
           ...(kind !== "posts" ? { document: content } : {}),
@@ -73,21 +76,3 @@ export const readPublicPost = cache(async (id: string) => {
   if (!z.uuid().safeParse(id).success) return null;
   return readCachedPublicPost(id.toLowerCase());
 });
-
-export async function readPublicCounts() {
-  await connection();
-  const client = makePublicClient();
-  return Promise.all(
-    (["posts", "thoughts"] as const).map(async (kind) => {
-      const { count, error } = await client
-        .from(kind)
-        .select("id", { count: "exact", head: true })
-        .eq("status", "show");
-      if (error) throw error;
-      return {
-        label: kind === "posts" ? "Posts" : "Thoughts",
-        value: String(count ?? 0),
-      };
-    }),
-  );
-}

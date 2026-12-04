@@ -40,7 +40,6 @@ const emptyConfigSchema = z.object({}).strict();
 export const deskItemDefinitions = {
   display: {
     name: "Display",
-    configSchema: displayConfigSchema,
     defaultConfig: {
       terminalLines: [
         "whoami\nmiku00ee00 — still curious.",
@@ -51,7 +50,6 @@ export const deskItemDefinitions = {
   },
   intro: {
     name: "Introduction",
-    configSchema: introConfigSchema,
     defaultConfig: {
       name: "miku00ee00",
       greeting: "Hi there",
@@ -63,17 +61,14 @@ export const deskItemDefinitions = {
   },
   lamp: {
     name: "Lamp",
-    configSchema: emptyConfigSchema,
     defaultConfig: {},
   },
   record: {
     name: "Music",
-    configSchema: recordConfigSchema,
     defaultConfig: recordConfigSchema.parse({}),
   },
   books: {
     name: "Posts",
-    configSchema: booksConfigSchema,
     defaultConfig: {
       eyebrow: "NOTES & OBSERVATIONS",
       title: "Between\nthe lines.",
@@ -82,7 +77,6 @@ export const deskItemDefinitions = {
   },
   letter: {
     name: "Thoughts",
-    configSchema: letterConfigSchema,
     defaultConfig: {
       heading: "THINKING OUT LOUD",
       body: "Small thoughts,\neveryday ramblings,\nand whatever comes to mind.",
@@ -91,12 +85,10 @@ export const deskItemDefinitions = {
   },
   coffee: {
     name: "Coffee",
-    configSchema: emptyConfigSchema,
     defaultConfig: {},
   },
   pencil: {
     name: "Pencil",
-    configSchema: emptyConfigSchema,
     defaultConfig: {},
   },
 } as const;

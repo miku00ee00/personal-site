@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import Stack from "#components/ui/stack.component";
 import { color, font, space, shape, motionToken } from "#design/tokens.stylex";
-import { useDictionary } from "#dictionary";
+import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 const styles = stylex.create({
   container: {
     display: "flex",
@@ -116,8 +116,7 @@ interface Props {
   };
 }
 export default function ErrorPage({ error }: Props) {
-  const dictionary = useDictionary();
-  const message = error.message.trim() || dictionary.errorPage.fallback;
+  const message = error.message.trim() || defaultDictionary.errorPage.fallback;
   return (
     <div {...stylex.props(styles.container)}>
       <Stack y xstyle={styles.column}>
@@ -126,13 +125,13 @@ export default function ErrorPage({ error }: Props) {
         </div>
         <Stack y xstyle={styles.details}>
           <h1 {...stylex.props(styles.heading)}>
-            {dictionary.errorPage.title}
+            {defaultDictionary.errorPage.title}
           </h1>
           <p {...stylex.props(styles.description)}>{message}</p>
         </Stack>
         <Link {...stylex.props(styles.link)} href="/">
           <Home {...stylex.props(styles.home)} />
-          {dictionary.errorPage.backHome}
+          {defaultDictionary.errorPage.backHome}
         </Link>
       </Stack>
     </div>

@@ -1,7 +1,6 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import { Disc3, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { useContext } from "react";
 
 import {
   color,
@@ -16,7 +15,7 @@ import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
 import { foundation } from "../../_design/foundation.style";
 import { useWideDesk } from "../../_hooks/use-wide-desk.hook";
 import type { useDeskMenu } from "../layout/desk-menu.hook";
-import { PlaybackContext } from "./playback-provider.component";
+import { usePlayback } from "./playback.hook";
 import { RecordMode } from "./record-mode.component";
 import { RecordSpectrum } from "./record-spectrum.component";
 
@@ -108,7 +107,7 @@ export function NavRecord({
   home,
   menu,
 }: Readonly<{ home: boolean; menu: ReturnType<typeof useDeskMenu> }>) {
-  const player = useContext(PlaybackContext);
+  const player = usePlayback();
   const wide = useWideDesk();
   const playing = player?.state === "playing";
   if (home && wide) return null;
@@ -202,7 +201,11 @@ export function NavRecord({
               {player.state === "error" && <output>Audio unavailable</output>}
             </>
           ) : (
-            <p>No recordings yet.</p>
+            <p>
+              {player === undefined
+                ? "Loading recordings…"
+                : "No recordings yet."}
+            </p>
           )}
         </div>
       </section>

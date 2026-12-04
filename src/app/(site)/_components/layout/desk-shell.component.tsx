@@ -2,16 +2,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { motion } from "framer-motion";
 import { Provider } from "jotai";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 
 import ThemeSync from "#components/shared/theme-sync.component";
 import ThemeToggle from "#components/shared/theme-toggle.component";
 import { ImageViewer } from "#components/ui/image-viewer.component";
-import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 
 import { foundation } from "../../_design/foundation.style";
 import { NavRecord } from "../record-player/nav-record.component";
-import { PlaybackProvider } from "../record-player/playback-provider.component";
 import { DeskCurtain } from "./desk-curtain.component";
 import { useDeskMenu } from "./desk-menu.hook";
 import { DeskNav } from "./desk-nav.component";
@@ -27,16 +25,17 @@ import { useDeskScroll } from "./use-desk-scroll.hook";
 import { ViewportOverlayContext } from "./viewport-overlay.component";
 export function DeskShell({
   children,
-  tracks,
-}: Readonly<{ children: ReactNode; tracks: readonly AudioTrack[] }>) {
+  playback,
+}: Readonly<{ children: ReactNode; playback: ReactNode }>) {
   return (
     <Provider>
       <ThemeSync />
       <RingCursor />
       <ImageViewer>
-        <PlaybackProvider tracks={tracks}>
+        {playback}
+        <Suspense fallback={null}>
           <DeskShellContent>{children}</DeskShellContent>
-        </PlaybackProvider>
+        </Suspense>
       </ImageViewer>
     </Provider>
   );

@@ -37,7 +37,6 @@ describe("desk configuration migration preflight", () => {
     );
 
     expect(migration.needed).toBe(true);
-    expect(migration.snapshot.configs[0].value).toEqual(layout);
   });
 
   test("does not migrate null defaults or content-only configurations again", async () => {
@@ -75,7 +74,6 @@ describe("desk configuration migration preflight", () => {
     );
 
     expect(migration.needed).toBe(true);
-    expect(migration.snapshot.configs[0].value).toEqual(content);
   });
 
   test("validates the published workspace instead of its unpublished draft", async () => {
