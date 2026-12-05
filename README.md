@@ -83,7 +83,9 @@ Files use the public `files` bucket, unique paths, and server-issued signed uplo
 tokens, with a 50 MiB limit. JPEG, PNG, and WebP uploads are compressed to WebP
 (1920px maximum, 2 MB target); other bytes are preserved. File URLs remain public
 when used by hidden content. Deleting content retains files; deleting files breaks
-references. `/dashboard/images` redirects to Files.
+references. The Files dashboard lazy-loads image thumbnails and shows an animated
+placeholder until each image is ready. Reduced-motion settings keep the placeholder
+static. `/dashboard/images` redirects to Files.
 
 ## Database
 

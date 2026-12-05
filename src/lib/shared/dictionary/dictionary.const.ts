@@ -87,6 +87,7 @@ export const defaultDictionary = {
     nothingToCopy: "Nothing to copy.",
     copyFailed: "Failed to copy.",
     viewImage: "View image",
+    imageUnavailable: "Image unavailable",
     save: "Save",
     cancel: "Cancel",
     delete: "Delete",
