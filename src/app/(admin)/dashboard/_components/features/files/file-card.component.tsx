@@ -6,10 +6,10 @@ import IconButton from "#components/ui/icon-button.component";
 import Image from "#components/ui/image.component";
 import { Magnetic } from "#components/ui/magnetic.component";
 import { copyText } from "#lib/client/clipboard/clipboard.service";
+import { formatSize } from "#lib/shared/files/file.helper";
 import type { StoredFile } from "#lib/shared/files/file.schema";
 import { formatTime } from "#lib/shared/utils/date.helper";
 
-import { formatSize } from "./file-size.helper";
 import { styles } from "./files.style";
 export function FileCard({
   file,

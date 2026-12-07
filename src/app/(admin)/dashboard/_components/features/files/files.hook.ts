@@ -1,67 +1,17 @@
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useTransition } from "react";
 import { toast } from "sonner";
 
-import { uploadFile } from "#lib/client/files/file-upload.service";
 import { deleteFile } from "#lib/server/files/files.actions";
 import type { StoredFile } from "#lib/shared/files/file.schema";
 
-type Upload = {
-  id: string;
-  file: File;
-  status: "pending" | "uploading" | "done" | "failed";
-  error?: string;
-};
+import { useFileUploads } from "./file-uploads.hook";
+
 export function useFiles() {
   const router = useRouter();
+  const upload = useFileUploads(() => router.refresh());
   const input = useRef<HTMLInputElement>(null);
-  const nextUpload = useRef(0);
-  const [uploads, setUploads] = useState<Upload[]>([]);
-  const [uploading, setUploading] = useState(false);
   const [pending, startTransition] = useTransition();
-  const runUploads = async (files: File[]) => {
-    if (uploading || files.length === 0) return;
-    setUploading(true);
-    setUploads(
-      files.map((file) => ({
-        id: `upload-${++nextUpload.current}`,
-        file,
-        status: "pending",
-      })),
-    );
-    let completed = false;
-    for (const file of files) {
-      setUploads((previous) =>
-        previous.map((item) =>
-          item.file === file ? { ...item, status: "uploading" } : item,
-        ),
-      );
-      try {
-        await uploadFile(file);
-        completed = true;
-        setUploads((previous) =>
-          previous.map((item) =>
-            item.file === file ? { ...item, status: "done" } : item,
-          ),
-        );
-      } catch (error) {
-        setUploads((previous) =>
-          previous.map((item) =>
-            item.file === file
-              ? {
-                  ...item,
-                  status: "failed",
-                  error:
-                    error instanceof Error ? error.message : "Upload failed.",
-                }
-              : item,
-          ),
-        );
-      }
-    }
-    setUploading(false);
-    if (completed) router.refresh();
-  };
   const remove = (file: StoredFile) => {
     if (
       !confirm(
@@ -83,5 +33,5 @@ export function useFiles() {
       }
     });
   };
-  return { input, uploads, uploading, pending, runUploads, remove };
+  return { input, pending, remove, upload };
 }

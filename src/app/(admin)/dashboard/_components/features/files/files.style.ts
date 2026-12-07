@@ -53,20 +53,15 @@ export const styles = stylex.create({
     boxShadow: shadow.subtle,
   },
   grid: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "20px",
-    alignItems: "flex-start",
-  },
-  card: {
-    minWidth: 0,
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: {
-      default: "200px",
-      "@media (max-width: 600px)": "calc((100% - 20px) / 2)",
+    display: "grid",
+    gridTemplateColumns: {
+      default: "repeat(auto-fill, 200px)",
+      "@media (max-width: 460px)": "repeat(2, minmax(0, 1fr))",
     },
+    gap: "20px",
+    alignItems: "start",
   },
+  card: { minWidth: 0 },
   previewFrame: { position: "relative" },
   preview: {
     display: "flex",
@@ -142,7 +137,6 @@ export const styles = stylex.create({
   },
   danger: { color: { default: color.muted, ":hover": color.dangerText } },
   muted: { color: color.muted, fontSize: "12px" },
-  error: { color: color.dangerText },
   pagination: {
     display: "flex",
     justifyContent: "center",

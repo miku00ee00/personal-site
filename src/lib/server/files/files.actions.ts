@@ -7,7 +7,7 @@ import {
 } from "#lib/shared/files/file.schema";
 
 import { adminAction } from "../actions/action.service";
-import { removeFile, signFileUpload } from "./files.service";
+import { fileExists, removeFile, signFileUpload } from "./files.service";
 export async function createFileUpload(input: unknown) {
   return adminAction(() => signFileUpload(fileUploadSchema.parse(input)));
 }
@@ -17,4 +17,8 @@ export async function deleteFile(path: unknown) {
     revalidatePath("/dashboard/files");
     return null;
   });
+}
+
+export async function checkFileUpload(path: unknown) {
+  return adminAction(() => fileExists(filePathSchema.parse(path)));
 }

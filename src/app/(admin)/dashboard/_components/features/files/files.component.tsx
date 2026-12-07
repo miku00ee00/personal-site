@@ -10,14 +10,13 @@ import {
 import Link from "next/link";
 
 import Button from "#components/ui/button.component";
+import { formatSize } from "#lib/shared/files/file.helper";
 import type { FilePage } from "#lib/shared/files/file.schema";
 
 import DashboardShell from "../../layout/dashboard-shell.component";
 import { FileCard } from "./file-card.component";
-import { formatSize } from "./file-size.helper";
 import { useFiles } from "./files.hook";
 import { styles } from "./files.style";
-import { UploadProgress } from "./upload-progress.component";
 
 export default function Files({
   items,
@@ -45,27 +44,26 @@ export default function Files({
     <DashboardShell
       title="Files"
       actions={
-        <Button
-          disabled={files.uploading}
-          onClick={() => files.input.current?.click()}
-        >
-          <Upload size={18} aria-hidden />
-          {files.uploading ? "Uploading…" : "Upload files"}
-        </Button>
+        <>
+          <input
+            hidden
+            multiple
+            type="file"
+            ref={files.input}
+            aria-label="Choose files"
+            onChange={(event) => {
+              files.upload(Array.from(event.currentTarget.files ?? []));
+              event.currentTarget.value = "";
+            }}
+          />
+          <Button onClick={() => files.input.current?.click()}>
+            <Upload size={18} aria-hidden />
+            Upload files
+          </Button>
+        </>
       }
     >
       <div {...stylex.props(styles.list)}>
-        <input
-          hidden
-          multiple
-          type="file"
-          ref={files.input}
-          aria-label="Choose files"
-          onChange={(event) => {
-            void files.runUploads(Array.from(event.target.files ?? []));
-            event.target.value = "";
-          }}
-        />
         <div {...stylex.props(styles.toolbar)}>
           <nav aria-label="Sort files" {...stylex.props(styles.sorting)}>
             {(["time", "size"] as const).map((value) => {
@@ -100,7 +98,6 @@ export default function Files({
             </span>
           </div>
         </div>
-        <UploadProgress files={files} />
         {items.length === 0 && (
           <p {...stylex.props(styles.muted)}>No files found.</p>
         )}

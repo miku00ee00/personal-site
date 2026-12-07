@@ -3,80 +3,50 @@
 import * as stylex from "@stylexjs/stylex";
 import { Toaster } from "sonner";
 
-import {
-  color,
-  shape,
-  space,
-  shadow,
-  font,
-  layer,
-} from "#design/tokens.stylex";
+import { color, space, shadow, font, layer } from "#design/tokens.stylex";
 import { useResolvedTheme } from "#lib/client/theme/theme.hook";
+
 export default function ToastProvider() {
   const theme = useResolvedTheme();
   return (
     <Toaster
       theme={theme}
-      position="top-center"
-      style={{
-        zIndex: layer.toast,
-      }}
+      position="top-right"
+      offset={16}
+      mobileOffset={16}
+      style={{ zIndex: layer.toast }}
       toastOptions={{
         unstyled: true,
         classNames: {
           toast: stylex.props(styles.toast).className,
-          default: stylex.props(styles.normal).className,
-          loading: stylex.props(styles.normal).className,
+          content: stylex.props(styles.content).className,
           description: stylex.props(styles.description).className,
-          success: stylex.props(styles.success).className,
-          warning: stylex.props(styles.warning).className,
           error: stylex.props(styles.error).className,
-          info: stylex.props(styles.info).className,
         },
       }}
     />
   );
 }
+
 const styles = stylex.create({
   toast: {
     display: "flex",
     alignItems: "center",
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: shape.card,
-    borderWidth: shape.fine,
+    gap: space.xs,
+    paddingBlock: "10px",
+    paddingInline: space.sm,
+    borderRadius: "8px",
+    borderWidth: 1,
     borderStyle: "solid",
-    boxShadow: shadow.panel,
+    borderColor: color.line,
+    backgroundColor: color.surface,
+    color: color.text,
+    boxShadow: shadow.subtle,
     fontFamily: font.body,
     fontSize: font.control,
     width: "100%",
   },
-  normal: {
-    borderColor: color.line,
-    backgroundColor: color.surface,
-    color: color.text,
-  },
-  description: {
-    color: color.secondary,
-  },
-  success: {
-    backgroundColor: color.successSurface,
-    color: color.successText,
-    borderColor: color.successBorder,
-  },
-  warning: {
-    backgroundColor: color.warningSurface,
-    color: color.warningText,
-    borderColor: color.warningBorder,
-  },
-  error: {
-    backgroundColor: color.dangerSurface,
-    color: color.dangerText,
-    borderColor: color.dangerBorder,
-  },
-  info: {
-    backgroundColor: color.infoSurface,
-    color: color.infoText,
-    borderColor: color.infoBorder,
-  },
+  content: { flexGrow: 1, minWidth: 0, overflowWrap: "anywhere" },
+  description: { color: color.secondary },
+  error: { color: color.dangerText },
 });

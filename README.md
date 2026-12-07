@@ -79,10 +79,25 @@ have their own shell.
 On the public desk, only the posts and thoughts links show object labels. The
 front note sheet and coffee cup move on hover, respecting reduced-motion settings.
 
-Files use the public `files` bucket, unique paths, and server-issued signed upload
-tokens, with a 50 MiB limit. JPEG, PNG, and WebP uploads are compressed to WebP
-(1920px maximum, 2 MB target); other bytes are preserved. File URLs remain public
-when used by hidden content. Deleting content retains files; deleting files breaks
+Files and BlockNote use signed TUS uploads to the public `files` bucket. The
+browser sends 6 MiB chunks directly to Storage. Each file has a unique path and
+a 50 MiB limit. Both entry points enable validation and image compression as
+ordered extensions before signing. JPEG, PNG, and WebP images are converted to
+WebP (1920px maximum, 2 MB target). Other bytes are preserved.
+
+Use **Upload files** on the Files page to select one or more files. Up to three
+tasks run at once. A compact notification in the upper right shows progress
+and offers pause, resume, cancel, and retry controls. Hover over the percentage
+for transfer details or expand **File details** to manage individual files.
+Files rejected during validation show a reason without a retry button.
+Keep the page open to retain the queue and resumable sessions. Leaving the page
+or reloading discards them. A failed transfer can resume at the offset confirmed
+by Storage. If the session or signature expires, retry starts a new upload after
+checking whether the previous file was saved. Cancellation attempts to remove
+the temporary session. Unreachable sessions expire in Storage.
+
+File URLs remain public when used by hidden content. Deleting content retains
+files; deleting files breaks
 references. The Files dashboard lazy-loads image thumbnails and shows an animated
 placeholder until each image is ready. Reduced-motion settings keep the placeholder
 static. `/dashboard/images` redirects to Files.

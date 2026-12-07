@@ -48,6 +48,7 @@
     "shiki": "^4.4.3",
     "sonner": "^2.0.7",
     "supabase": "2.117.0",
+    "tus-js-client": "^4.3.1",
     "y-prosemirror": "^1.3.7",
     "y-protocols": "^1.0.6",
     "zod": "4.5.4"

@@ -58,3 +58,10 @@ export async function removeFile(path: string) {
     .remove([path]);
   if (error) throw error;
 }
+
+export async function fileExists(path: string) {
+  const { data } = await makeAdminClient()
+    .storage.from(FILE_BUCKET)
+    .exists(path);
+  return data;
+}
