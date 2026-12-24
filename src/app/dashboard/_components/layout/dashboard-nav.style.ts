@@ -35,6 +35,9 @@ export const styles = stylex.create({
     display: { default: "inline", [media.tablet]: "none" },
   },
   nav: {
+    order: { default: 0, [media.phone]: 1 },
+    width: { default: "auto", [media.phone]: "100%" },
+    justifyContent: { default: "flex-start", [media.phone]: "space-between" },
     display: "flex",
     flexDirection: { default: "column", [media.tablet]: "row" },
     gap: space.xs,
@@ -56,7 +59,11 @@ export const styles = stylex.create({
     fontWeight: font.medium,
   },
   current: { color: color.accentText },
-  logout: {
+  account: {
+    display: "flex",
+    flexDirection: { default: "column", [media.tablet]: "row" },
+    alignItems: "flex-start",
+    gap: space.xs,
     marginTop: { default: "auto", [media.tablet]: 0 },
     marginLeft: { default: 0, [media.tablet]: "auto" },
     paddingTop: { default: space.lg, [media.tablet]: 0 },

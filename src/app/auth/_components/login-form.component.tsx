@@ -1,6 +1,8 @@
 "use client";
+import { startAuthentication } from "@simplewebauthn/browser";
 import * as stylex from "@stylexjs/stylex";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, KeyRound } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +13,13 @@ import { color } from "#design/tokens/color.stylex";
 import { media, shape, space } from "#design/tokens/layout.stylex";
 import { motionToken } from "#design/tokens/motion.stylex";
 import { font } from "#design/tokens/typography.stylex";
-import { login } from "#lib/server/actions/auth.actions";
+import {
+  beginPasskeyLogin,
+  finishPasskeyLogin,
+  login,
+} from "#lib/server/actions/auth.actions";
+
+const SIGN_IN_ERROR = "Could not sign in. Please try again.";
 
 const styles = stylex.create({
   form: { display: "flex", flexDirection: "column", gap: space.lg },
@@ -49,8 +57,12 @@ const styles = stylex.create({
     right: 0,
     color: { default: color.secondary, ":hover": color.text },
   },
+  actions: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   submit: {
-    alignSelf: "flex-end",
     paddingRight: 0,
     fontFamily: font.mono,
     fontSize: font.navigation,
@@ -62,19 +74,47 @@ const LoginForm = () => {
   const [visible, setVisible] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const handleSubmit = (form: FormData) => {
+  const run = (action: () => Promise<void>) => {
     setVisible(false);
     startTransition(async () => {
-      const token = form.get("token");
-      if (typeof token === "string") {
-        const { error } = await login(token);
-        toast.error(error);
+      try {
+        await action();
+      } catch (error) {
+        unstable_rethrow(error);
+        toast.error(error instanceof Error ? error.message : String(error));
       }
     });
   };
 
+  const signInWithToken = (form: FormData) => {
+    const token = form.get("token");
+    if (typeof token !== "string") return;
+    run(async () => {
+      const { error } = await login(token);
+      toast.error(error);
+    });
+  };
+
+  const signInWithPasskey = () =>
+    run(async () => {
+      const optionsJSON = await beginPasskeyLogin();
+      if (!optionsJSON) {
+        toast.error(
+          "No passkey for this site. Sign in with your access token.",
+        );
+        return;
+      }
+      const response = await startAuthentication({ optionsJSON });
+      if (!(await finishPasskeyLogin(optionsJSON.challenge, response)))
+        toast.error(SIGN_IN_ERROR);
+    });
+
   return (
-    <form action={handleSubmit} {...stylex.props(styles.form)}>
+    <form
+      action={signInWithToken}
+      aria-busy={pending}
+      {...stylex.props(styles.form)}
+    >
       <div {...stylex.props(styles.field)}>
         <Input
           label="Access token"
@@ -93,10 +133,21 @@ const LoginForm = () => {
           {visible ? <EyeOff size={17} /> : <Eye size={17} />}
         </IconButton>
       </div>
-      <Button type="submit" loading={pending} xstyle={styles.submit}>
-        Sign in
-        {!pending && <ArrowRight size={19} aria-hidden />}
-      </Button>
+      <div {...stylex.props(styles.actions)}>
+        <IconButton
+          aria-label="Sign in with a passkey"
+          title="Sign in with a passkey"
+          variant="secondary"
+          onClick={signInWithPasskey}
+          disabled={pending}
+        >
+          <KeyRound size={20} aria-hidden />
+        </IconButton>
+        <Button type="submit" disabled={pending} xstyle={styles.submit}>
+          Sign in
+          <ArrowRight size={19} aria-hidden />
+        </Button>
+      </div>
     </form>
   );
 };

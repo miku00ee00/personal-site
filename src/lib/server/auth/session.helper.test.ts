@@ -36,15 +36,55 @@ describe("single-token admin sessions", () => {
 describe("dashboard authentication", () => {
   const token = "test-admin-token";
   let session: string | undefined;
+  const requestHeaders = new Headers();
 
   beforeAll(async () => {
     await mock.module("server-only", () => ({}));
     await mock.module("../env.schema", () => ({ ENV: { ADMIN_TOKEN: token } }));
     await mock.module("next/headers", () => ({
+      headers: async () => requestHeaders,
       cookies: async () => ({
         get: () => (session ? { value: session } : undefined),
       }),
     }));
+  });
+
+  test("passkeys accept the current HTTPS host or localhost on any port", async () => {
+    const { passkeyOrigin } = await import("./passkey-challenge.service");
+    for (const origin of [
+      "https://blog.example.org",
+      "http://localhost:3001",
+      "http://localhost:4200",
+    ]) {
+      requestHeaders.set("host", new URL(origin).host);
+      requestHeaders.set("origin", origin);
+      expect((await passkeyOrigin()).origin).toBe(origin);
+    }
+    for (const [host, origin] of [
+      ["localhost:3000", "http://localhost:3001"],
+      ["blog.example.org", "https://other.example.org"],
+      ["blog.example.org", "http://blog.example.org"],
+    ]) {
+      requestHeaders.set("host", host);
+      requestHeaders.set("origin", origin);
+      await rejects(passkeyOrigin);
+    }
+    requestHeaders.delete("origin");
+    await rejects(passkeyOrigin);
+  });
+
+  test("passkey login requires the matching browser challenge", async () => {
+    const { finishPasskeyLogin } = await import("../actions/auth.actions");
+    requestHeaders.set("host", "localhost:3000");
+    requestHeaders.set("origin", "http://localhost:3000");
+    const result = await finishPasskeyLogin("YWJj", {
+      id: "YWJj",
+      rawId: "YWJj",
+      type: "public-key",
+      clientExtensionResults: {},
+      response: { clientDataJSON: "", authenticatorData: "", signature: "" },
+    });
+    expect(result).toBe(false);
   });
 
   test("login rejects empty, incorrect and whitespace-padded tokens", async () => {
@@ -76,6 +116,8 @@ describe("dashboard authentication", () => {
   });
 
   test("actions require a session before validating input", async () => {
+    const { managePasskey, finishRegistration, revokePasskey } =
+      await import("../actions/auth.actions");
     const { saveHomepage } =
       await import("../actions/desk-configuration.actions");
     const { deleteGuestbookEntry } =
@@ -90,6 +132,16 @@ describe("dashboard authentication", () => {
     const { AdminAccessError } = await import("./session.service");
     const target = { kind: "posts", id: "invalid" } as const;
     for (const action of [
+      () => managePasskey(),
+      () =>
+        finishRegistration("", {
+          id: "",
+          rawId: "",
+          response: { clientDataJSON: "", attestationObject: "" },
+          clientExtensionResults: {},
+          type: "public-key",
+        }),
+      () => revokePasskey("invalid"),
       () => importAudio("invalid"),
       () => saveHomepage({ items: [] }),
       () => deleteGuestbookEntry(""),

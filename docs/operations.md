@@ -5,7 +5,7 @@
 Fail fast on missing [settings](../.env.example) used by each command.
 Keep secrets out of Git and replace local credentials in production.
 
-- Rotating `ADMIN_TOKEN` invalidates [seven-day sessions](../src/lib/server/auth/session.helper.ts).
+- Rotating `ADMIN_TOKEN` invalidates [seven-day sessions](../src/lib/server/auth/session.helper.ts) but leaves the passkey active.
   Development logs can include the sign-in token. Use a local token and redact logs.
 - Rebuild after changing `NEXT_PUBLIC_APP_TIMEZONE`.
 - `db:push` needs a direct `DATABASE_MIGRATION_URL` to the same database as `DATABASE_URL`.

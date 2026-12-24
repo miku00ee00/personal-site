@@ -8,6 +8,7 @@ reachable from [README.md](./README.md).
 - Keep UI and docs in English. Preserve authored content in its original language.
 - Keep comments and docs brief. Explain intent and non-obvious constraints.
   Point to the relevant code for details instead of repeating it.
+- Prefer arrow functions where practical.
 - Require an admin session for dashboard reads and admin actions. Keep database
   access, S3 credentials and signing on the server.
 - Read public content from published views. Derive titles from the first

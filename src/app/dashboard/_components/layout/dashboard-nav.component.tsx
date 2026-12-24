@@ -19,6 +19,7 @@ import { ROUTES } from "#lib/shared/routes/routes.const";
 
 import { styles } from "./dashboard-nav.style";
 import { useDashboardNavigation } from "./dashboard-navigation.component";
+import PasskeyButton from "./passkey-button.component";
 
 const navItems = [
   { name: "Homepage", path: ROUTES.DASHBOARD.HOME, icon: House },
@@ -71,7 +72,8 @@ export default function DashboardNav() {
           </Link>
         ))}
       </nav>
-      <div {...stylex.props(styles.logout)}>
+      <div {...stylex.props(styles.account)}>
+        <PasskeyButton />
         <LogoutButton
           labelStyle={styles.label}
           onBeforeLogout={allowNavigation}

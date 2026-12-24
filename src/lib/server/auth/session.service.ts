@@ -4,9 +4,14 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+import { ROUTES } from "#lib/shared/routes/routes.const";
 
 import { ENV } from "../env.schema";
-import { isValidSession } from "./session.helper";
+import {
+  createSessionToken,
+  isValidSession,
+  SESSION_SECONDS,
+} from "./session.helper";
 
 export const SESSION_COOKIE = "admin_session";
 export class AdminAccessError extends Error {
@@ -25,7 +30,7 @@ export const requireAdmin = async () => {
   if (!(await hasAdminSession())) throw new AdminAccessError();
 };
 export const requireAdminPage = async () => {
-  if (!(await hasAdminSession())) redirect("/auth");
+  if (!(await hasAdminSession())) redirect(ROUTES.AUTH);
 };
 
 export const withAuth =
@@ -34,3 +39,17 @@ export const withAuth =
     await requireAdmin();
     return action(...args);
   };
+
+export const startAdminSession = async () => {
+  (await cookies()).set(
+    SESSION_COOKIE,
+    await createSessionToken(ENV.ADMIN_TOKEN, new Date()),
+    {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      path: "/",
+      maxAge: SESSION_SECONDS,
+    },
+  );
+};
