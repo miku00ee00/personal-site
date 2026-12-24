@@ -1,6 +1,5 @@
 "use client";
 import { useAnimationControls } from "framer-motion";
-import { PrefetchKind } from "next/dist/client/components/router-reducer/router-reducer-types";
 import {
   usePathname,
   useRouter,
@@ -258,7 +257,7 @@ export function useDeskNavigation() {
   const navigate = (href: string) => {
     if (href === pathname || busy.current) return;
     // Prepare the target while the old page is still being covered.
-    router.prefetch(href, { kind: PrefetchKind.FULL });
+    router.prefetch(href);
     begin(href, !reducedMotion(), true);
   };
   return {

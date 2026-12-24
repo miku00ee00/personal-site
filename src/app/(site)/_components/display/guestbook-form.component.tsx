@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import type { FormEventHandler } from "react";
 
+import type { GuestbookDraft } from "#lib/shared/desk/desk.schema";
+
 import { foundation } from "../../_design/foundation.style";
-import type { GuestbookDraft } from "./display-content.schema";
 import { panel } from "./display-panel.style";
 import { GuestbookFieldIcon } from "./guestbook-field-icon.component";
 export function GuestbookForm({

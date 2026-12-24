@@ -46,7 +46,18 @@ export async function signFileUpload(file: FileUpload) {
     upsert: false,
   });
   if (error) throw error;
+  const endpoint = new URL(data.signedUrl);
+  endpoint.hostname = endpoint.hostname.replace(
+    /^([a-z0-9-]+)\.supabase\.co$/,
+    "$1.storage.supabase.co",
+  );
+  endpoint.pathname = endpoint.pathname.replace(
+    /\/object\/upload\/sign\/.*$/,
+    "/upload/resumable/sign",
+  );
+  endpoint.search = "";
   return {
+    endpoint: endpoint.href,
     path: data.path,
     token: data.token,
     url: bucket.getPublicUrl(data.path).data.publicUrl,

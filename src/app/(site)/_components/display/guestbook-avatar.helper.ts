@@ -1,4 +1,4 @@
-import { githubUsernameSchema } from "./display-content.schema";
+import { githubUsernameSchema } from "#lib/shared/desk/desk.schema";
 
 export function getGuestbookAvatarUrl(githubUsername?: string): string | null {
   const parsed = githubUsernameSchema.safeParse(githubUsername?.trim());

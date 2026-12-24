@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import { deskItemSchema } from "./desk-item.schema";
 

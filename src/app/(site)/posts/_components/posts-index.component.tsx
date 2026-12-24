@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { groupBy } from "es-toolkit";
 
-import { listPublicContent } from "#lib/server/content/public-content.service";
+import { listPublicPosts } from "#lib/server/content/public-content.service";
 import { formatTime } from "#lib/shared/utils/date.helper";
 
 import { ContentShell } from "../../_components/layout/content-shell.component";
@@ -12,7 +12,7 @@ import { foundation } from "../../_design/foundation.style";
 import { postsStyles as styles } from "./posts-index.style";
 
 export async function PostsIndex() {
-  const items = await listPublicContent("posts");
+  const items = await listPublicPosts();
   const characters = items.reduce(
     (total, item) => total + item.characterCount,
     0,
@@ -55,7 +55,6 @@ export async function PostsIndex() {
                   <li key={post.id}>
                     <DeskLink
                       href={`/posts/${post.id}`}
-                      prefetch={true}
                       title={post.title}
                       {...stylex.props(styles.row, foundation.focus)}
                     >

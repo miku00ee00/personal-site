@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 const headerSchema = z.object({
   fps: z.number().int().min(1).max(120),

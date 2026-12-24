@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { Agentation } from "agentation";
 import { Provider } from "jotai/react";
 import type { Metadata } from "next";
 
@@ -13,6 +12,8 @@ import { MODAL_ANCHOR } from "#components/ui/modal.const";
 import { adminRoot } from "#design/admin-root.style";
 import { lightThemeClasses } from "#design/theme.helper";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+
+import DevTools from "./_components/agentation.component";
 
 import "./reset.css";
 import "#design/stylex.css";
@@ -56,7 +57,7 @@ const RootLayout = ({ children }: Readonly<LayoutProps>) => {
             <ImageViewer>{children}</ImageViewer>
           </ModalProvider>
         </Provider>
-        {process.env.NODE_ENV === "development" && <Agentation />}
+        <DevTools />
       </body>
     </html>
   );

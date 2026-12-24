@@ -90,6 +90,16 @@ export type Database = {
           type: string
         }[]
       }
+      list_post_summaries: {
+        Args: { start_at?: number }
+        Returns: {
+          character_count: number
+          excerpt: string
+          id: string
+          published_at: string
+          title: string
+        }[]
+      }
       manage_guestbook: {
         Args: { entry_id: string; operation: string }
         Returns: undefined

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import type { AudioTrack } from "./audio.schema";
 import { playlist } from "./playlist.const";

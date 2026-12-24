@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { codeLanguages } from "#lib/shared/content/code-highlight.service";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { codeStyles as styles } from "./code-block.style";
+import { codeLanguages } from "./code-highlight.service";
 
 /** A searchable combobox outside the clipped code surface, without changing document content while typing. */
 export function createCodeLanguageInput(

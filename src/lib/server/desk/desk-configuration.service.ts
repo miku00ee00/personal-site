@@ -15,10 +15,7 @@ export async function readPublicDeskConfiguration(): Promise<DeskConfiguration> 
   "use cache";
   cacheLife("hours");
   cacheTag(deskConfigurationTag);
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  )
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY)
     return defaultDeskConfiguration;
   const { data, error } = await makePublicClient().rpc(
     "read_desk_configuration",

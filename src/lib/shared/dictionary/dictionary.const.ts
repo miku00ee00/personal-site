@@ -1,5 +1,6 @@
 export const defaultDictionary = {
   desk: {
+    author: "miku00ee00",
     statsTitle: "At a glance",
     statsUnavailable: "Stats unavailable. Please try again.",
     likeFailed: "Could not like. Please try again.",

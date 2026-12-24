@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import { storedPreference } from "#lib/client/storage/stored-preference.atom";
 import {

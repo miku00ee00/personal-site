@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 export const FILE_BUCKET = "files";
 export const MAX_FILE_SIZE = 50 * 1024 * 1024;
 export const fileUploadSchema = z.object({

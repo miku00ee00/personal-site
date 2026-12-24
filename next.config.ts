@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
 
+import { languageOptions } from "./scripts/code-languages.helper.cjs";
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["*.*.*.*", "[::1]"],
   cacheComponents: true,
@@ -50,4 +52,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default async function config(): Promise<NextConfig> {
+  return {
+    ...nextConfig,
+    compiler: {
+      define: {
+        SHIKI_LANGUAGE_OPTIONS: JSON.stringify(await languageOptions()),
+      },
+    },
+  };
+}

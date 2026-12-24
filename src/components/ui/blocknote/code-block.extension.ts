@@ -1,12 +1,10 @@
 import { createBlockSpec, defaultBlockSpecs } from "@blocknote/core";
 
-import { codeHighlightLanguage } from "#lib/shared/content/code-highlight.service";
+import { plantUmlUrl } from "#lib/shared/content/plantuml.helper";
 
-import {
-  activateCodeControl,
-  createCodeSurface,
-  showDiagramError,
-} from "./code-block.helper";
+import { createCodeSurface } from "./code-block.helper";
+import { activateCodeControl, showDiagramError } from "./code-controls.helper";
+import { codeHighlightLanguage } from "./code-highlight.service";
 import { createCodeLanguageInput } from "./code-language.helper";
 
 const codeText = (
@@ -57,7 +55,7 @@ export const codeBlock = createBlockSpec(
           if (surface.sourceView.hidden) visibleSources.add(block.id);
           else visibleSources.delete(block.id);
         }
-        void activateCodeControl(event.target);
+        void activateCodeControl(event.target, plantUmlUrl);
       };
       surface.root.addEventListener("click", click);
       const error = (event: Event) => showDiagramError(event.target);

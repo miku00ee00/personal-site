@@ -1,18 +1,18 @@
 import {
   bundledLanguages,
-  bundledLanguagesInfo,
   createHighlighter,
   createCssVariablesTheme,
-} from "shiki";
+} from "shiki/bundle/web";
+import * as z from "zod";
 
+declare const SHIKI_LANGUAGE_OPTIONS: string;
+const languageOptions = z.array(
+  z.object({ id: z.string(), name: z.string(), aliases: z.array(z.string()) }),
+);
 export const codeLanguages = [
   { id: "text", name: "Plain text", aliases: ["txt", "plaintext"] },
   { id: "plantuml", name: "PlantUML", aliases: ["puml"] },
-  ...bundledLanguagesInfo.map(({ id, name, aliases }) => ({
-    id,
-    name,
-    aliases: aliases ?? [],
-  })),
+  ...languageOptions.parse(JSON.parse(SHIKI_LANGUAGE_OPTIONS)),
 ];
 
 let highlighter: ReturnType<typeof createHighlighter> | undefined;
@@ -26,16 +26,4 @@ export function getCodeHighlighter() {
     langs: [],
   });
   return highlighter;
-}
-
-export async function highlightCode(source: string, language: string) {
-  const instance = await getCodeHighlighter();
-  const grammar = Object.entries(bundledLanguages).find(
-    ([id]) => id === codeHighlightLanguage(language),
-  );
-  if (grammar) await instance.loadLanguage(grammar[1]);
-  return instance.codeToHtml(source, {
-    lang: grammar ? grammar[0] : "text",
-    theme: "site",
-  });
 }

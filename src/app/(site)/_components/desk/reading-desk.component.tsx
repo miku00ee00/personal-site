@@ -1,7 +1,6 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
-import type { ReactNode } from "react";
 
 import { lampOff } from "#design/tokens.stylex";
 import type {
@@ -27,14 +26,7 @@ const readingOrder = [
   "pencil",
 ] as const satisfies readonly DeskItemType[];
 
-export function ReadingDesk({
-  items,
-  programs,
-}: Readonly<
-  DeskConfiguration & {
-    programs: Readonly<{ stats: ReactNode; guestbook: ReactNode }>;
-  }
->) {
+export function ReadingDesk({ items }: Readonly<DeskConfiguration>) {
   const [lampOn, setLampOn] = useAtom(lampOnAtom);
   const wide = useWideDesk();
   const intro = items.find((item) => item.type === "intro")?.config;
@@ -52,7 +44,6 @@ export function ReadingDesk({
           .map((item) => (
             <DeskItemFrame key={item.id} item={item}>
               {renderDeskItem(item, {
-                ...programs,
                 lampOn,
                 toggleLamp: () => setLampOn((on) => !on),
               })}

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 export const webUrlSchema = z
   .string()
   .max(4096)

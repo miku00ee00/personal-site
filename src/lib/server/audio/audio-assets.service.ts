@@ -61,10 +61,7 @@ export async function readPublicPlaylist(): Promise<readonly AudioTrack[]> {
   "use cache";
   cacheLife("hours");
   cacheTag(audioCacheTag, deskConfigurationTag);
-  if (
-    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  )
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY)
     return playlist;
   const { data, error } = await makePublicClient().rpc("read_desk_audio");
   if (error) throw error;
@@ -91,7 +88,7 @@ export async function signAudioUpload(input: unknown) {
     .from(AUDIO_BUCKET)
     .createSignedUploadUrl(path, { upsert: false });
   if (result.error) throw result.error;
-  return { id, path, token: result.data.token };
+  return { id, signedUrl: result.data.signedUrl };
 }
 export async function validateAudioReferences(ids: readonly string[]) {
   if (!ids.length) return;

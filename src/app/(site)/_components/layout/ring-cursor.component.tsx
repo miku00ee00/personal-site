@@ -1,6 +1,6 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
-import { motion } from "framer-motion";
+import * as motion from "framer-motion/m";
 import { useRef } from "react";
 
 import { color } from "#design/tokens.stylex";

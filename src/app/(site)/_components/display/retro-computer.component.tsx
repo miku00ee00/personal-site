@@ -1,7 +1,8 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
-import { Activity, useId, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { Activity, useId, useState } from "react";
 
 import {
   font,
@@ -17,7 +18,9 @@ import { foundation } from "../../_design/foundation.style";
 import { DeskClock } from "./desk-clock.component";
 import { displayPrograms } from "./display-content.const";
 import type { DisplayProgram } from "./display-content.schema";
+import { DisplayLoading } from "./display-loading.component";
 import { DisplayProgramIcon } from "./display-program-icon.component";
+import { DisplayTerminal } from "./display-terminal.component";
 import { displayProgramAtom } from "./display.atom";
 
 const scan = stylex.keyframes({
@@ -114,13 +117,32 @@ const styles = stylex.create({
     opacity: 0,
   },
 });
+const Stats = dynamic(
+  () =>
+    import("./display-stats.component").then((module) => module.DisplayStats),
+  { loading: DisplayLoading },
+);
+const Guestbook = dynamic(
+  () =>
+    import("./display-guestbook.component").then(
+      (module) => module.DisplayGuestbook,
+    ),
+  { loading: DisplayLoading },
+);
+
 export function RetroComputer({
-  programs,
-}: Readonly<{
-  programs: Readonly<Record<DisplayProgram, ReactNode>>;
-}>) {
+  lines,
+}: Readonly<{ lines: readonly string[] }>) {
   const [program, setProgram] = useAtom(displayProgramAtom);
   const panelId = useId();
+  // Preserve in-flight submissions across switches without loading unopened programs.
+  const [opened, setOpened] = useState<readonly DisplayProgram[]>([program]);
+  if (!opened.includes(program)) setOpened([...opened, program]);
+  const panels = {
+    terminal: <DisplayTerminal lines={lines} />,
+    stats: <Stats />,
+    guestbook: <Guestbook />,
+  };
   return (
     <section aria-label="Desk display" {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.screen)}>
@@ -131,7 +153,7 @@ export function RetroComputer({
             aria-labelledby={`${panelId}-${program}`}
             {...stylex.props(styles.panel)}
           >
-            {displayPrograms.map(({ id }) => (
+            {opened.map((id) => (
               <Activity key={id} mode={id === program ? "visible" : "hidden"}>
                 <div
                   {...stylex.props(
@@ -139,7 +161,7 @@ export function RetroComputer({
                     id === "guestbook" && styles.guestbookProgram,
                   )}
                 >
-                  {programs[id]}
+                  {panels[id]}
                 </div>
               </Activity>
             ))}

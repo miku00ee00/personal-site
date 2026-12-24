@@ -1,14 +1,10 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import { createAudioUpload } from "#lib/server/audio/audio.actions";
 import type { ActionResult } from "#lib/shared/actions/action.type";
 import type { audioImportSchema } from "#lib/shared/audio/audio.schema";
-import {
-  AUDIO_BUCKET,
-  audioUploadSchema,
-} from "#lib/shared/audio/audio.schema";
+import { audioUploadSchema } from "#lib/shared/audio/audio.schema";
 
-import { makeUploadClient } from "../files/storage.client";
 const resultSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), data: z.object({ id: z.string() }) }),
   z.object({
@@ -37,13 +33,16 @@ export async function uploadAudio(file: File): Promise<ActionResult<string>> {
   audioUploadSchema.parse(file);
   const result = await createAudioUpload({ name: file.name, size: file.size });
   if (!result.ok) return result;
-  const { id, path, token } = result.data;
-  const { error } = await makeUploadClient()
-    .storage.from(AUDIO_BUCKET)
-    .uploadToSignedUrl(path, token, file, {
-      upsert: false,
-      contentType: file.type || "application/octet-stream",
-    });
-  if (error) throw new Error("Upload failed. Select the file again to retry.");
+  const { id, signedUrl } = result.data;
+  const body = new FormData();
+  body.append("cacheControl", "3600");
+  body.append("", file);
+  const response = await fetch(signedUrl, {
+    method: "PUT",
+    headers: { "x-upsert": "false" },
+    body,
+  });
+  if (!response.ok)
+    throw new Error("Upload failed. Select the file again to retry.");
   return startAudioImport({ kind: "upload", id });
 }

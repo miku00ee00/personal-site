@@ -4,36 +4,61 @@ import { cache } from "react";
 import { z } from "zod";
 
 import { contentRecordSchema } from "#lib/shared/content/content-record.schema";
-import type {
-  ContentKind,
-  ContentRecord,
-  ContentSummary,
-} from "#lib/shared/content/content.schema";
 import { documentText } from "#lib/shared/content/document.helper";
+import type { BlockDocument } from "#lib/shared/content/document.schema";
 
 import { makePublicClient } from "../supabase.client";
 import { contentListTag, publicPostTag } from "./content-cache.helper";
 
-type PublicContentSummary = ContentSummary &
-  Readonly<{
-    characterCount: number;
-    excerpt: string;
-    document?: ContentRecord["content"];
-  }>;
+const postSummary = z
+  .object({
+    id: z.uuid(),
+    published_at: z.string(),
+    title: z.string().trim(),
+    character_count: z.int().nonnegative(),
+    excerpt: z.string(),
+  })
+  .transform(({ character_count, ...record }) => ({
+    ...record,
+    characterCount: character_count,
+  }));
 
-export async function listPublicContent(
-  kind: ContentKind,
-): Promise<PublicContentSummary[]> {
+export async function listPublicPosts() {
   "use cache";
   cacheLife("hours");
-  cacheTag(contentListTag(kind));
+  cacheTag(contentListTag("posts"));
   const client = makePublicClient();
-  const items: PublicContentSummary[] = [];
+  const posts: z.output<typeof postSummary>[] = [];
+  for (;;) {
+    const { data, error, count } = await client.rpc(
+      "list_post_summaries",
+      { start_at: posts.length },
+      { count: "exact" },
+    );
+    if (error) throw error;
+    const batch = postSummary.array().parse(data);
+    posts.push(...batch);
+    // PostgREST can cap a response below the RPC's 250-row batch size.
+    if (!batch.length || (batch.length === count && count < 250)) return posts;
+  }
+}
+
+export async function listPublicThoughts() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(contentListTag("thoughts"));
+  const client = makePublicClient();
+  const items: {
+    id: string;
+    published_at: string;
+    document: BlockDocument;
+    characterCount: number;
+  }[] = [];
   let total = Infinity;
   while (items.length < total) {
     const { data, error, count } = await client
-      .from(kind)
-      .select("*", { count: "exact" })
+      .from("thoughts")
+      .select("id,published_at,content,status", { count: "exact" })
       .eq("status", "show")
       .order("published_at", { ascending: false })
       .order("id")
@@ -41,18 +66,16 @@ export async function listPublicContent(
     if (error) throw error;
     total = count ?? total;
     if (!data.length) break;
-    items.push(
-      ...data.map((row) => {
-        const { content, ...record } = contentRecordSchema.parse(row);
-        const text = documentText(content);
-        return {
-          ...record,
-          excerpt: text.slice(0, 200),
-          characterCount: Array.from(text.replace(/\s/gu, "")).length,
-          ...(kind !== "posts" ? { document: content } : {}),
-        };
-      }),
-    );
+    for (const row of data) {
+      const { id, published_at, content } = contentRecordSchema.parse(row);
+      items.push({
+        id,
+        published_at,
+        document: content,
+        characterCount: Array.from(documentText(content).replace(/\s/gu, ""))
+          .length,
+      });
+    }
   }
   return items;
 }

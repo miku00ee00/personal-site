@@ -8,8 +8,8 @@ and Bun. Public and administration roots share design tokens.
 - Use Bun and `package.json` scripts. Preserve unrelated changes; avoid destructive
   Git operations unless requested.
 - Authenticate dashboard reads and Server Actions with the admin token session.
-  Keep signed browser uploads and server-only service-role operations separate;
-  never expose the service-role key to clients.
+  Keep the Supabase SDK and keys on the server. Use fixed Next.js routes for
+  visitor operations and signed browser uploads for file and audio transfers.
 - Keep English defaults in the shared dictionary, routes without locale prefixes,
   and business content in its original language. No AI translation.
 - Update cache tags, consumers, and invalidation together. Maintain schemas in
@@ -68,6 +68,9 @@ Persist only item IDs, types, names, and content config; geometry/appearance sta
 in public components. No visitor layout storage, public admin state, or imports
 between public and dashboard route components. Derive content titles from the
 first top-level heading; persist only content, visibility, and publish time.
+Keep the SQL summary projection aligned with the shared document text helpers.
+Render read-only documents on the server and isolate interactive controls from
+the dashboard editor.
 Store each recording in private `audio.asset.<id>` config, separate from desk
 state; use the task-owner RPC for atomic updates and expose only selected, ready
 recordings through the public audio RPC.

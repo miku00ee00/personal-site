@@ -13,15 +13,9 @@ export async function prepareFileUpload(file: File): Promise<UploadTarget> {
     size: file.size,
   });
   if (!result.ok) throw new Error(result.error);
-  const { path, token, url } = result.data;
-  const endpoint = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
-  endpoint.hostname = endpoint.hostname.replace(
-    /^([a-z0-9-]+)\.supabase\.co$/,
-    "$1.storage.supabase.co",
-  );
-  endpoint.pathname = `${endpoint.pathname.replace(/\/$/, "")}/storage/v1/upload/resumable/sign`;
+  const { path, token, url, endpoint } = result.data;
   return {
-    endpoint: endpoint.href,
+    endpoint,
     chunkSize: 6 * 1024 * 1024,
     headers: { "x-signature": token },
     metadata: {

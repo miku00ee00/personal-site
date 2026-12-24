@@ -1,6 +1,7 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import { recordConfigSchema } from "../audio/audio.schema";
+import { defaultDictionary } from "../dictionary/dictionary.const";
 
 const text = z.string().max(4000);
 const webLink = z
@@ -51,7 +52,7 @@ export const deskItemDefinitions = {
   intro: {
     name: "Introduction",
     defaultConfig: {
-      name: "miku00ee00",
+      name: defaultDictionary.desk.author,
       greeting: "Hi there",
       role: "A little about life, as it happens.",
       introduction:

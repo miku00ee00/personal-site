@@ -38,12 +38,12 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   );
 $$;
 CREATE OR REPLACE FUNCTION public.like_desk()
-RETURNS BIGINT LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path = '' AS $$
+RETURNS BIGINT LANGUAGE sql VOLATILE SECURITY INVOKER SET search_path = '' AS $$
   UPDATE public.configs SET value = to_jsonb((value #>> '{}')::bigint + 1)
   WHERE key = 'desk.likes' RETURNING (value #>> '{}')::bigint;
 $$;
 CREATE OR REPLACE FUNCTION public.visit_desk(page_path TEXT)
-RETURNS BIGINT LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+RETURNS BIGINT LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 DECLARE total BIGINT;
 BEGIN
   IF page_path IS NULL OR NOT (page_path IN ('/', '/posts', '/thoughts')
@@ -76,7 +76,7 @@ END;
 $$;
 CREATE OR REPLACE FUNCTION public.submit_guestbook(
   author_name TEXT, author_email TEXT, github_username TEXT, message_text TEXT
-) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+) RETURNS JSONB LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 DECLARE book JSONB; recent JSONB; submitted_at TIMESTAMPTZ; entry JSONB;
 BEGIN
   author_name := regexp_replace(COALESCE(author_name, ''), '^[[:space:]]+|[[:space:]]+$', '', 'g');
@@ -108,7 +108,7 @@ BEGIN
 END;
 $$;
 CREATE OR REPLACE FUNCTION public.manage_guestbook(entry_id UUID, operation TEXT)
-RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+RETURNS VOID LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
 DECLARE book JSONB; entries JSONB;
 BEGIN
   IF entry_id IS NULL OR operation IS NULL OR operation NOT IN ('show', 'hide', 'delete') THEN
@@ -125,9 +125,10 @@ $$;
 REVOKE ALL ON FUNCTION public.read_desk_stats(), public.like_desk(), public.visit_desk(TEXT),
   public.read_guestbook(INTEGER), public.submit_guestbook(TEXT,TEXT,TEXT,TEXT),
   public.manage_guestbook(UUID,TEXT) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.read_desk_stats(), public.like_desk(), public.visit_desk(TEXT),
-  public.read_guestbook(INTEGER), public.submit_guestbook(TEXT,TEXT,TEXT,TEXT) TO anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.manage_guestbook(UUID,TEXT) TO service_role;
+GRANT EXECUTE ON FUNCTION public.read_desk_stats(), public.read_guestbook(INTEGER)
+  TO anon, service_role;
+GRANT EXECUTE ON FUNCTION public.like_desk(), public.visit_desk(TEXT),
+  public.submit_guestbook(TEXT,TEXT,TEXT,TEXT), public.manage_guestbook(UUID,TEXT) TO service_role;
 
 DROP FUNCTION IF EXISTS public.save_desk_configuration(BIGINT, JSONB, BOOLEAN);
 
@@ -135,8 +136,8 @@ CREATE OR REPLACE FUNCTION public.read_desk_configuration()
 RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT value::jsonb FROM public.configs WHERE key = 'desk.configuration';
 $$;
-REVOKE ALL ON FUNCTION public.read_desk_configuration() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.read_desk_configuration() TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.read_desk_configuration() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.read_desk_configuration() TO anon, service_role;
 
 -- Compare the task owner and merge its patch in the same row update.
 CREATE OR REPLACE FUNCTION public.update_audio_asset(asset_id TEXT, expected_run_id UUID DEFAULT NULL, patch JSONB DEFAULT '{}')
@@ -165,5 +166,51 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
     AND (a.value->>'duration')::double precision > 0
   ORDER BY playlist.position;
 $$;
-REVOKE ALL ON FUNCTION public.read_desk_audio() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.read_desk_audio() TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.read_desk_audio() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.read_desk_audio() TO anon, service_role;
+
+-- Match documentText without transferring editor metadata or whole articles to the archive.
+CREATE SCHEMA IF NOT EXISTS site_internal;
+CREATE OR REPLACE FUNCTION site_internal.document_text(node JSONB, separator TEXT DEFAULT '')
+RETURNS TEXT LANGUAGE plpgsql IMMUTABLE SECURITY INVOKER SET search_path = '' AS $$
+DECLARE props JSONB := node->'props';
+BEGIN
+  IF node IS NULL OR node = 'null'::jsonb THEN RETURN ''; END IF;
+  IF jsonb_typeof(node) = 'string' THEN RETURN node #>> '{}'; END IF;
+  IF jsonb_typeof(node) = 'array' THEN
+    RETURN (SELECT COALESCE(string_agg(site_internal.document_text(item), separator ORDER BY position), '')
+      FROM jsonb_array_elements(node) WITH ORDINALITY AS entries(item, position));
+  END IF;
+  IF node->>'type' = 'linkCard' THEN
+    RETURN COALESCE(NULLIF(concat_ws(' ', NULLIF(props->>'title', ''),
+      NULLIF(props->>'description', ''), NULLIF(props->>'siteName', '')), ''), props->>'url', '');
+  END IF;
+  IF node ? 'text' THEN RETURN node->>'text'; END IF;
+  IF node ? 'rows' THEN RETURN site_internal.document_text(node->'rows', ' '); END IF;
+  IF node ? 'cells' THEN RETURN site_internal.document_text(node->'cells', ' '); END IF;
+  RETURN concat_ws(' ', NULLIF(site_internal.document_text(node->'content'), ''),
+    NULLIF(props->>'name', ''), NULLIF(site_internal.document_text(node->'children', E'\n'), ''));
+END;
+$$;
+REVOKE ALL ON FUNCTION site_internal.document_text(JSONB,TEXT) FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA site_internal TO anon, service_role;
+GRANT EXECUTE ON FUNCTION site_internal.document_text(JSONB,TEXT) TO anon, service_role;
+
+-- This projection runs under the caller's published-row policy. No derived fields are stored.
+CREATE OR REPLACE FUNCTION public.list_post_summaries(start_at INTEGER DEFAULT 0)
+RETURNS TABLE (id UUID, published_at TIMESTAMPTZ, title TEXT, character_count INTEGER, excerpt TEXT)
+LANGUAGE sql STABLE SECURITY INVOKER SET search_path = '' AS $$
+  WITH summaries AS MATERIALIZED (
+    SELECT p.id, p.published_at,
+      site_internal.document_text(jsonb_path_query_first(p.content, '$[*] ? (@.type == "heading")')->'content') AS title,
+      site_internal.document_text(p.content, E'\n') AS body
+    FROM public.posts AS p WHERE p.status = 'show'
+    ORDER BY p.published_at DESC, p.id LIMIT 250 OFFSET start_at
+  )
+  SELECT id, published_at, title,
+    length(translate(body, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF', '')),
+    left(body, 200)
+  FROM summaries ORDER BY published_at DESC, id;
+$$;
+REVOKE ALL ON FUNCTION public.list_post_summaries(INTEGER) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.list_post_summaries(INTEGER) TO anon, service_role;

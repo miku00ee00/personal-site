@@ -1,6 +1,6 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
-import { motion } from "framer-motion";
+import * as motion from "framer-motion/m";
 import type { ReactNode } from "react";
 
 import { motionToken, shape } from "#design/tokens.stylex";

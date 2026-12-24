@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import type { CmsBlock } from "./blocknote.schema";
 import { columnLayoutSchema } from "./column-layout.schema";

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 import {

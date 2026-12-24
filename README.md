@@ -20,8 +20,8 @@ For hosted Supabase, configure its keys instead of running local setup.
 ### Environment Variables
 
 - `ADMIN_TOKEN`: Server-only dashboard token; missing or empty disables login.
-- `NEXT_PUBLIC_SUPABASE_URL`: Supabase API URL.
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Public Supabase key.
+- `SUPABASE_URL`: Supabase API URL used by the server.
+- `SUPABASE_ANON_KEY`: Server-side key for reads subject to anonymous row policies.
 - `SUPABASE_SERVICE_ROLE_KEY`: Server-only content and storage key.
 - `NEXT_PUBLIC_APP_TIMEZONE`: Optional display and editor timezone.
 
@@ -36,6 +36,10 @@ Development allows IPv4 origins (`*.*.*.*`) and IPv6 loopback.
 - Check formatting, lint, and types: `bun run check`
 - Fix affected files: `bun run fmt:fix -- <paths>` / `bun run lint:fix -- <paths>`
 - Test: `bun run test`
+
+To test a production build with the local development database, run
+`bun --env-file=.env.development run build` and then
+`bun --env-file=.env.development run start`.
 
 ### Verification
 
@@ -60,6 +64,11 @@ Thoughts need no title. Content retains its original language. Public routes are
 `/`, `/posts`, `/posts/<uuid>`, `/thoughts`, and `/system`; mutations invalidate
 Cache Components tags.
 
+The server renders read-only documents and highlights code with the full Shiki
+language set. The dashboard editor offers the full list of language IDs and
+uses Shiki's web preset for live highlighting. Other languages retain their IDs
+and appear as plain text while editing. Readers load image previews on demand.
+
 `/dashboard/home` edits introduction, social links, book/note copy, terminal
 passages, and playlists. Save publishes the whole form; Discard restores the saved
 state. Failed saves retain inputs, and leaving prompts for unsaved changes. Drafts
@@ -78,6 +87,11 @@ have their own shell.
 
 On the public desk, only the posts and thoughts links show object labels. The
 front note sheet and coffee cup move on hover, respecting reduced-motion settings.
+Stats and Guestbook load when opened. The browser reads stats and guestbook
+pages through Next.js. Same-origin JSON requests to `/api/desk/visit`,
+`/api/desk/like`, and `/api/desk/guestbook` trigger fixed server operations.
+The routes accept up to 8 KiB per write. Preserve the browser-facing host and
+protocol when proxying requests.
 
 Files and BlockNote use signed TUS uploads to the public `files` bucket. The
 browser sends 6 MiB chunks directly to Storage. Each file has a unique path and
@@ -107,6 +121,10 @@ static. `/dashboard/images` redirects to Files.
 Tables are `posts`, `thoughts`, and `configs`. Anonymous content reads expose only
 published rows; configs are private and constrained RPCs expose desk data.
 Dashboard access requires the admin session; privileged I/O stays on the server.
+`list_post_summaries` returns published IDs, timestamps, titles, character
+counts, and excerpts for the archive, RSS, and sitemap. It uses
+`site_internal.document_text` to derive text from stored blocks at query time.
+Keep `site_internal` outside the schemas exposed by the Data API.
 `desk.configuration` stores item IDs, unique types, names, and content config.
 Missing items and empty playlists stay absent; null uses source defaults.
 Composition and appearance belong to public components. Guestbook entries,
@@ -175,6 +193,8 @@ backups at `~/backups/personal-site/2026-09-13-production-migration/` until reti
 ## Audio Imports
 
 Uploads and public HTTP(S) imports support at most 50 MiB and 15 minutes.
+After dashboard authorization, the browser uploads audio directly to Storage
+with a signed PUT URL and requests processing through Next.js.
 Each private `audio.asset.<id>` config owns its metadata and processing state,
 separate from the desk draft. Service-role `update_audio_asset` atomically merges
 updates only for the matching `run_id`; `read_desk_audio` exposes selected, ready
@@ -193,6 +213,15 @@ six exact `/redesign/` rewrites preserve saved URLs. Regenerate the original wit
 (requires FFmpeg or macOS `afconvert`). Playback uses precomputed spectra.
 
 ## Deployment
+
+When upgrading from browser-side Supabase access, rename
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `SUPABASE_URL`
+and `SUPABASE_ANON_KEY` in both build and runtime environments. Keep
+`SUPABASE_SERVICE_ROLE_KEY` and `ADMIN_TOKEN` on the server. Coordinate the
+application rollout with applying [04_rpc.sql](./supabase/schemas/04_rpc.sql)
+before the build. Reload the API schema with `NOTIFY pgrst, 'reload schema';`.
+The new build needs the summary RPC, and older clients lose direct write access
+to likes, visits, and guestbook submissions as soon as the grants change.
 
 Provision maintained schemas before building against hosted Supabase; homepage
 prerendering needs desk/audio RPCs. Use the upgrade procedure for existing data.

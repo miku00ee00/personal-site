@@ -1,39 +1,26 @@
-"use client";
+import "server-only";
 import * as stylex from "@stylexjs/stylex";
-import { useEffect, useRef } from "react";
 
-import { blocknoteStyles } from "./block-editor.style";
-import { activateCodeControl, showDiagramError } from "./code-block.helper";
+import { CodeControls } from "./code-controls.component";
+import { blocknoteStyles } from "./document.style";
 
-import "@blocknote/mantine/style.css";
-import "./block-editor.css";
+import "./document-view.css";
 
 export default function DocumentView({ html }: Readonly<{ html: string }>) {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = root.current;
-    if (!element) return;
-    const click = (event: MouseEvent) => {
-      void activateCodeControl(event.target);
-    };
-    const error = (event: Event) => showDiagramError(event.target);
-    element.addEventListener("click", click);
-    element.addEventListener("error", error, true);
-    return () => {
-      element.removeEventListener("click", click);
-      element.removeEventListener("error", error, true);
-    };
-  }, []);
+  const body = (
+    <div className="bn-editor" dangerouslySetInnerHTML={{ __html: html }} />
+  );
   return (
     <div
-      ref={root}
       data-cms-blocknote
       data-readonly
       {...stylex.props(blocknoteStyles.root, blocknoteStyles.readonly)}
     >
-      <div className="bn-container">
-        <div className="bn-editor" dangerouslySetInnerHTML={{ __html: html }} />
-      </div>
+      {html.includes("data-code-surface=") ? (
+        <CodeControls>{body}</CodeControls>
+      ) : (
+        <div className="bn-container">{body}</div>
+      )}
     </div>
   );
 }

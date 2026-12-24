@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 import { documentTitle } from "./document.helper";
 import { documentSchema } from "./document.schema";

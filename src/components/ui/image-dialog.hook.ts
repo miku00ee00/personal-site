@@ -1,23 +1,13 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { lockScrolling } from "#lib/client/scroll/scroll-lock.service";
-type Image = {
-  src: string;
-  alt?: string;
-};
+
 const MIN_SCALE = 25;
 const MAX_SCALE = 300;
 const SCALE_STEP = 25;
 const VIEWPORT_PADDING = 32;
 const CONTROLS_SPACE = 112;
-export function useImageViewer() {
-  const [image, setImage] = useState<Image | null>(null);
+export function useImageDialog() {
   const [scale, setScale] = useState(100);
   const [fitWidth, setFitWidth] = useState<number>();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -38,49 +28,17 @@ export function useImageViewer() {
     );
     setScale(100);
   };
-  const open = useCallback((image: Image) => {
-    setScale(100);
-    setFitWidth(undefined);
-    setImage(image);
-  }, []);
-  const close = useCallback(() => {
-    setImage(null);
-  }, []);
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!image || !dialog) return;
+    if (!dialog) return;
     const unlock = lockScrolling(document.body);
     dialog.showModal();
     return () => {
       dialog.close();
       unlock();
     };
-  }, [image]);
-  useEffect(() => {
-    const handleDelegatedClick = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const dialog = dialogRef.current;
-      if (dialog?.open && dialog.contains(target)) {
-        if (!target.closest("[data-viewer-control]")) close();
-        return;
-      }
-      const trigger = target.closest<HTMLElement>("[data-viewer-trigger]");
-      if (!trigger) return;
-      const { src, alt } = trigger.dataset;
-      if (src)
-        open({
-          src,
-          alt,
-        });
-    };
-    document.addEventListener("click", handleDelegatedClick);
-    return () => {
-      document.removeEventListener("click", handleDelegatedClick);
-    };
-  }, [open, close]);
+  }, []);
   return {
-    image,
     scale,
     fitWidth,
     dialogRef,
@@ -88,7 +46,6 @@ export function useImageViewer() {
     canZoomIn,
     updateScale,
     fitImageToViewport,
-    close,
     scaleStep: SCALE_STEP,
   };
 }

@@ -10,11 +10,10 @@ import {
   shape,
   space,
 } from "#design/tokens.stylex";
-import { deskItemDefinitions } from "#lib/shared/desk/desk-item.schema";
+import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { foundation } from "../../_design/foundation.style";
 import { signature } from "../../_design/object-feedback.stylex";
-const profile = deskItemDefinitions.intro.defaultConfig;
 import { DeskLink } from "./desk-navigation.component";
 import { useSignatureSize } from "./use-signature-size.hook";
 
@@ -114,7 +113,7 @@ const styles = stylex.create({
 });
 export function HomeSignature({ current }: Readonly<{ current: boolean }>) {
   const size = useSignatureSize();
-  const author = profile.name.toLowerCase();
+  const author = defaultDictionary.desk.author.toLowerCase();
   return (
     <DeskLink
       href="/"

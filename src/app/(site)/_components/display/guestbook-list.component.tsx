@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { GuestbookEntry } from "./display-content.schema";
+import type { GuestbookEntry } from "#lib/shared/desk/desk.schema";
+
 import { panel } from "./display-panel.style";
 import { GuestbookAvatar } from "./guestbook-avatar.component";
 export function GuestbookList({

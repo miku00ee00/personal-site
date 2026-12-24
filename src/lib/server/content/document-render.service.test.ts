@@ -310,6 +310,14 @@ test("exports saved layout controls and image dimensions without editor controls
   expect(html).not.toContain("Column layout");
 });
 
+test("published code keeps highlighting outside the editor's web preset", async () => {
+  const source = "fn main() {}";
+  const html = await renderDocument([
+    { type: "codeBlock", props: { language: "rust" }, content: source },
+  ]);
+  expect(html).toContain("--shiki-token-keyword");
+});
+
 test("highlights code, preserves copy text and exports switchable PlantUML", async () => {
   const source = 'const greeting = "<hello>";\n  console.log(greeting);\n';
   const uml = "@startuml\nAlice -> Bob: Hello\n@enduml";

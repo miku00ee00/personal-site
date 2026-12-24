@@ -1,4 +1,11 @@
 /** Verify RPC permissions and concurrent updates in an isolated temporary database. */
+import * as z from "zod";
+
+import {
+  documentText,
+  documentTitle,
+} from "../src/lib/shared/content/document.helper";
+import { documentSchema } from "../src/lib/shared/content/document.schema";
 import { prepareMigration } from "./simplify-database";
 
 const container =
@@ -181,6 +188,19 @@ try {
     "The versioned save RPC must be removed",
   );
   for (const role of ["anon", "authenticated"]) {
+    for (const signature of [
+      "like_desk()",
+      "visit_desk(text)",
+      "submit_guestbook(text,text,text,text)",
+      "manage_guestbook(uuid,text)",
+    ]) {
+      assert(
+        (await sql(
+          `SELECT has_function_privilege('${role}', 'public.${signature}', 'EXECUTE');`,
+        )) === "f",
+        `${role} must not execute ${signature}`,
+      );
+    }
     assert(
       (await sql(
         `SELECT has_table_privilege('${role}', 'public.configs', 'INSERT,UPDATE,DELETE');`,
@@ -247,7 +267,7 @@ try {
   );
   const likes = await Promise.all(
     Array.from({ length: 20 }, () =>
-      sql("SET ROLE anon; SELECT public.like_desk();"),
+      sql("SET ROLE service_role; SELECT public.like_desk();"),
     ),
   );
   assert(
@@ -257,9 +277,14 @@ try {
       )) === "20",
     "Concurrent likes must be atomic",
   );
+  assert(
+    (await sql("SET ROLE service_role; SELECT public.visit_desk('/');")) ===
+      "1",
+    "Server visits must increment the counter",
+  );
   for (const path of ["/dashboard", "/events"]) {
     try {
-      await sql(`SET ROLE anon; SELECT public.visit_desk('${path}');`);
+      await sql(`SET ROLE service_role; SELECT public.visit_desk('${path}');`);
       throw new Error("Invalid page accepted");
     } catch (error) {
       assert(String(error).includes("Invalid page."), "Invalid page must fail");
@@ -267,7 +292,7 @@ try {
   }
   try {
     await sql(
-      "SET ROLE anon; SELECT public.submit_guestbook('', '', '', 'x');",
+      "SET ROLE service_role; SELECT public.submit_guestbook('', '', '', 'x');",
     );
     throw new Error("Invalid note accepted");
   } catch (error) {
@@ -275,7 +300,7 @@ try {
   }
   const submit = () =>
     sql(
-      "SET ROLE anon; SELECT public.submit_guestbook('QA', '', '', 'Concurrent hello')->>'ok';",
+      "SET ROLE service_role; SELECT public.submit_guestbook('QA', '', '', 'Concurrent hello')->>'ok';",
     );
   const results = await Promise.all(Array.from({ length: 20 }, submit));
   assert(
@@ -371,6 +396,76 @@ try {
     )) === "private",
     "Public audio must not expose task state",
   );
+
+  const document = documentSchema.parse([
+    {
+      type: "paragraph",
+      content: "Hello",
+      children: [{ type: "heading", content: "Nested" }],
+    },
+    {
+      type: "heading",
+      content: [
+        { type: "text", text: " A " },
+        { type: "link", href: "#", content: [{ type: "text", text: "title" }] },
+      ],
+    },
+    { type: "heading", content: "Later" },
+    { type: "image", props: { name: "file.jpg" } },
+    {
+      type: "table",
+      content: {
+        type: "tableContent",
+        rows: [
+          {
+            cells: [
+              [{ type: "text", text: "x" }],
+              [{ type: "text", text: "y" }],
+            ],
+          },
+        ],
+      },
+    },
+    {
+      type: "linkCard",
+      props: { url: "https://example.org", title: "Site", description: "Info" },
+    },
+    { type: "paragraph", content: `🌍　${"hello ".repeat(50)}` },
+  ]);
+  const body = documentText(document);
+  await sql(`INSERT INTO public.posts(content,status,published_at) VALUES
+      (${json(document)}, 'show', now()), ('[]', 'hide', now());`);
+  const summary = await sql(
+    "SET ROLE anon; SELECT json_build_array(title,character_count,excerpt) FROM public.list_post_summaries();",
+  );
+  const [title, count, excerpt] = z
+    .tuple([z.string(), z.int(), z.string()])
+    .parse(JSON.parse(summary));
+  assert(
+    title.trim() === documentTitle(document) &&
+      count === Array.from(body.replace(/\s/gu, "")).length &&
+      excerpt === Array.from(body).slice(0, 200).join(""),
+    "Archive must match document text, first heading, and Unicode character count",
+  );
+  assert(
+    (await sql(
+      "SET ROLE anon; SELECT count(*) FROM public.list_post_summaries(1);",
+    )) === "0",
+    "Archive must skip hidden posts and respect offsets",
+  );
+  await sql(`INSERT INTO public.posts(content, status, published_at)
+    SELECT '[]'::jsonb, 'show', '2020-01-01' FROM generate_series(1, 250);`);
+  assert(
+    (await sql(`SET ROLE anon;
+      WITH first_batch AS (SELECT id FROM public.list_post_summaries()),
+        last_batch AS (SELECT id FROM public.list_post_summaries(250))
+      SELECT (SELECT count(*) FROM first_batch) = 250
+        AND (SELECT count(*) FROM last_batch) = 1
+        AND (SELECT count(*) FROM (TABLE first_batch UNION TABLE last_batch) ids) = 251;`)) ===
+      "t",
+    "Archive batches must not skip or repeat posts sharing a publish time",
+  );
+  await sql("DELETE FROM public.posts;");
 
   // Exercise the real migration against a legacy fixture in this disposable database.
   await sql(`ALTER TABLE public.posts ADD COLUMN title TEXT;
@@ -468,7 +563,7 @@ try {
     "Current seed must load after migration",
   );
   console.log(
-    "PASS: RPC permissions, desk migration, direct configuration saves, input checks, concurrent likes/notes, moderation, audio task ownership, lossless schema migration and seed loading.",
+    "PASS: RPC permissions, desk migration, direct configuration saves, input checks, concurrent likes/notes, moderation, audio task ownership, archive summaries and batches, lossless schema migration and seed loading.",
   );
 } finally {
   await sql(`DROP DATABASE ${database} WITH (FORCE);`, "postgres");

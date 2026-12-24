@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import DocumentView from "#components/ui/blocknote/document-view.component";
 import { ThoughtsFeed } from "#components/ui/content/thoughts-feed.component";
 import { renderCachedDocument } from "#lib/server/content/document-cache.service";
-import { listPublicContent } from "#lib/server/content/public-content.service";
+import { listPublicThoughts } from "#lib/server/content/public-content.service";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import { pageAlternates } from "#lib/shared/routes/site-metadata.helper";
@@ -23,18 +23,14 @@ export const metadata = {
 };
 
 async function Thoughts() {
-  const items = await listPublicContent("thoughts");
+  const items = await listPublicThoughts();
   const thoughts = await Promise.all(
     items.map(async (item) => ({
       id: item.id,
       published_at: item.published_at,
       body: (
         <div {...stylex.props(styles.body)}>
-          <DocumentView
-            html={
-              item.document ? await renderCachedDocument(item.document) : ""
-            }
-          />
+          <DocumentView html={await renderCachedDocument(item.document)} />
         </div>
       ),
     })),

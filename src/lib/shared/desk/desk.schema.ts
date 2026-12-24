@@ -1,4 +1,4 @@
-import { z } from "zod";
+import * as z from "zod";
 
 export const githubUsernameSchema = z
   .string()
@@ -50,10 +50,14 @@ export const deskStatsSchema = z.object({
   visits: z.number().int().nonnegative(),
 });
 export const guestbookPageSchema = z.object({
-  entries: z.array(guestbookEntrySchema),
+  entries: guestbookEntriesSchema,
   total: z.number().int().nonnegative(),
 });
 export const managedEntrySchema = guestbookEntrySchema.extend({
   status: z.enum(["show", "hide"]),
 });
 export type DeskStats = z.infer<typeof deskStatsSchema>;
+export const guestbookResultSchema = z.discriminatedUnion("ok", [
+  z.object({ ok: z.literal(true) }),
+  z.object({ ok: z.literal(false), error: z.string() }),
+]);

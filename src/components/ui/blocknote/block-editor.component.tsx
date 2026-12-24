@@ -25,17 +25,18 @@ import { toast } from "sonner";
 
 import { uploadFile } from "#lib/client/files/file-upload.service";
 import { useResolvedTheme } from "#lib/client/theme/theme.hook";
-import { getCodeHighlighter } from "#lib/shared/content/code-highlight.service";
 import { migrateMediaRows } from "#lib/shared/content/document.helper";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
-import { blocknoteStyles } from "./block-editor.style";
 import type { BlockEditorProps } from "./block-editor.type";
+import { getCodeHighlighter } from "./code-highlight.service";
 import { ColumnSideMenu } from "./column-settings.component";
 import { editableCmsSchema } from "./custom-blocks.component";
+import { blocknoteStyles } from "./document.style";
 import { EditorTools } from "./editor-tools.component";
 
 import "@blocknote/mantine/style.css";
+import "./document.css";
 import "./block-editor.css";
 
 export default function BlockEditor({
@@ -92,14 +93,7 @@ export default function BlockEditor({
     },
   };
   return (
-    <div
-      data-cms-blocknote
-      data-readonly={!editable || undefined}
-      {...stylex.props(
-        blocknoteStyles.root,
-        !editable && blocknoteStyles.readonly,
-      )}
-    >
+    <div data-cms-blocknote {...stylex.props(blocknoteStyles.root)}>
       <BlockNoteView
         editor={editor}
         theme={theme}

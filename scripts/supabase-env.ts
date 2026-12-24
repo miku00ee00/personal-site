@@ -3,8 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from "fs";
 
 const envPath = ".env.development";
 const generatedKeys = {
-  API_URL: "NEXT_PUBLIC_SUPABASE_URL",
-  ANON_KEY: "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+  API_URL: "SUPABASE_URL",
+  ANON_KEY: "SUPABASE_ANON_KEY",
   SERVICE_ROLE_KEY: "SUPABASE_SERVICE_ROLE_KEY",
 } as const;
 
@@ -38,6 +38,7 @@ let content = existsSync(envPath)
   ? readFileSync(envPath, "utf8")
   : readFileSync(".env.example", "utf8");
 
+content = content.replace(/^NEXT_PUBLIC_SUPABASE_(?:URL|ANON_KEY)=.*\n?/gm, "");
 for (const [sourceKey, targetKey] of Object.entries(generatedKeys)) {
   const value = JSON.stringify(values.get(sourceKey));
   const line = `${targetKey}=${value}`;

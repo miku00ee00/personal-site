@@ -6,8 +6,6 @@ import { ROUTES } from "#lib/shared/routes/routes.const";
 import { pageAlternates } from "#lib/shared/routes/site-metadata.helper";
 
 import { ReadingDesk } from "./_components/desk/reading-desk.component";
-import { DisplayGuestbook } from "./_components/display/display-guestbook.component";
-import { DisplayStats } from "./_components/display/display-stats.component";
 import {
   RoutePending,
   RouteReady,
@@ -29,13 +27,7 @@ async function HomeDesk() {
   const configuration = await readPublicDeskConfiguration();
   return (
     <RouteReady href="/">
-      <ReadingDesk
-        items={configuration.items}
-        programs={{
-          stats: <DisplayStats />,
-          guestbook: <DisplayGuestbook />,
-        }}
-      />
+      <ReadingDesk items={configuration.items} />
     </RouteReady>
   );
 }

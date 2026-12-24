@@ -1,5 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
-import { motion } from "framer-motion";
+import * as motion from "framer-motion/m";
 
 import type { useDeskNavigation } from "./desk-navigation.hook";
 import { shell } from "./desk-shell.style";

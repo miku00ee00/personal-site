@@ -4,11 +4,12 @@ import { ServerBlockNoteEditor } from "@blocknote/server-util";
 import { cmsSchema } from "#components/ui/blocknote/blocknote.schema";
 import { createCodeSurface } from "#components/ui/blocknote/code-block.helper";
 import { prepareArticle } from "#lib/shared/content/article.helper";
-import { highlightCode } from "#lib/shared/content/code-highlight.service";
 import {
   documentSchema,
   type BlockDocument,
 } from "#lib/shared/content/document.schema";
+
+import { highlightCode } from "./code-highlight.service";
 
 let renderer: ReturnType<typeof createRenderer> | undefined;
 const createRenderer = () =>

@@ -8,12 +8,12 @@ import {
 } from "react";
 
 import { readGuestbook, submitGuestbook } from "#lib/client/desk/desk.service";
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
-
 import {
   guestbookSubmissionSchema,
   type GuestbookEntry,
-} from "./display-content.schema";
+} from "#lib/shared/desk/desk.schema";
+import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+
 import { guestbookDraftAtom, guestbookTabAtom } from "./guestbook.atom";
 export function useGuestbook() {
   const readTab = useRef<HTMLButtonElement>(null);
