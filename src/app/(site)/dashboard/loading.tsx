@@ -1,1 +1,1 @@
-export { default } from "#site/components/ui/loading.component";
+export { default } from "./_components/loading.component";

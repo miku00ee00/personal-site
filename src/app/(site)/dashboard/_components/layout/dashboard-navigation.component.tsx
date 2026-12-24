@@ -1,19 +1,11 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useCallback, useRef, type ReactNode } from "react";
 
-type NavigationGuard = () => boolean;
-type NavigationContext = Readonly<{
-  allowNavigation: NavigationGuard;
-  registerGuard: (guard: NavigationGuard) => () => void;
-}>;
-const Context = createContext<NavigationContext | null>(null);
+import {
+  NavigationContext,
+  type NavigationGuard,
+} from "../../_hooks/dashboard-navigation.hook";
 
 export function DashboardNavigationProvider({
   children,
@@ -27,12 +19,8 @@ export function DashboardNavigationProvider({
     };
   }, []);
   return (
-    <Context value={{ allowNavigation, registerGuard }}>{children}</Context>
+    <NavigationContext value={{ allowNavigation, registerGuard }}>
+      {children}
+    </NavigationContext>
   );
-}
-
-export function useDashboardNavigation() {
-  const value = useContext(Context);
-  if (!value) throw new Error("Dashboard navigation requires its provider.");
-  return value;
 }

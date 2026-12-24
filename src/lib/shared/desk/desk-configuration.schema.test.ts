@@ -42,6 +42,19 @@ describe("desk content configuration", () => {
     expect(saved.items[0].appearance.offsetX).toBe(24);
   });
 
+  test("keeps saved displays while removing obsolete content settings", () => {
+    const display = {
+      id: "computer",
+      type: "display",
+      name: "Terminal",
+    } as const;
+    expect(
+      deskConfigurationSchema.parse({
+        items: [{ ...display, config: { legacyText: ["old content"] } }],
+      }),
+    ).toEqual({ items: [{ ...display, config: {} }] });
+  });
+
   test("keeps omitted slots and an explicitly empty playlist empty", () => {
     const configuration = {
       items: [

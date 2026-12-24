@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { Metadata, Viewport } from "next";
 
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
-import ModalProvider from "#site/components/ui/modal-provider.component";
+import ModalProvider from "#site/components/ui/modal/modal-provider.component";
 import { media } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 

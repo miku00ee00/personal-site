@@ -8,3 +8,6 @@ Do not flag or fix these behaviors while the following guarantees hold.
 - **Homepage drafts.** Returning after confirming “Discard unsaved homepage
   changes?” may restore the in-memory draft. Only **Save changes** persists it.
   The editor’s **Discard changes** button restores the last saved values.
+- **Terminal buffers.** Leaving the terminal can discard unsaved edits. The
+  editor's **Exit** and `:q` must still confirm before discarding them.
+  Program changes replace the current URL without adding history entries.

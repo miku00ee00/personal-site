@@ -1,7 +1,7 @@
 "use client";
 import { atom } from "jotai";
 
-import { applyThemeChange } from "./theme-transition.service";
+import { applyThemeChange } from "./theme-transition.browser";
 import {
   Theme,
   THEME_STORAGE_KEY,

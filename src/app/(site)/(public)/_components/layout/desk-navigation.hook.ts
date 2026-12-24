@@ -13,7 +13,7 @@ import {
   useState,
 } from "react";
 
-import { lockScrolling } from "#lib/client/scroll/scroll-lock.service";
+import { lockScrolling } from "#lib/client/scroll/scroll-lock.browser";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { shouldPlayIntro, shuffleGreetings } from "./intro.helper";

@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 
 import type { IntroConfig } from "#lib/shared/desk/desk-configuration.schema";
-import { SocialIcon } from "#site/components/shared/social-icon.component";
 import { Magnetic } from "#site/components/ui/magnetic.component";
+import { SocialIcon } from "#site/components/ui/social-icon.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape, space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";

@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { formatTime } from "#lib/client/date.helper";
+import { formatTime } from "#site/lib/time/date.helper";
 
 import { feedStyles as styles } from "./content-feed.style";
 import type { ContentFeedProps, ThoughtFeedItem } from "./content-feed.type";

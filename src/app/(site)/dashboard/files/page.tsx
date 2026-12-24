@@ -5,9 +5,9 @@ import { requireAdminPage } from "#lib/server/auth/session.service";
 import { getPublicUrl, listObjects } from "#lib/server/s3/s3.service";
 import { displayFileName, folderPrefix } from "#lib/shared/files/file.helper";
 import { filePathSchema, folderSchema } from "#lib/shared/files/file.schema";
-import Loading from "#site/components/ui/loading.component";
 
-import FileExplorer from "../_components/features/files/file-explorer.component";
+import Loading from "../_components/loading.component";
+import FileExplorer from "./_components/file-explorer.component";
 
 type Props = {
   searchParams: Promise<{

@@ -72,7 +72,11 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
       rippleOpacity.set(0);
     };
     const mouse = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") return true;
+      if (
+        event.pointerType === "mouse" &&
+        !(event.target instanceof HTMLIFrameElement)
+      )
+        return true;
       hide();
       document.documentElement.removeAttribute("data-ring-cursor");
       return false;
@@ -112,7 +116,11 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
       if (event.key === "Escape") cancel();
     };
     const leave = (event: PointerEvent) => {
-      if (!event.relatedTarget) hide();
+      if (
+        !event.relatedTarget ||
+        event.relatedTarget instanceof HTMLIFrameElement
+      )
+        hide();
     };
     const scroll = () => {
       if (visible) appearance(document.elementFromPoint(pointer.x, pointer.y));
@@ -129,6 +137,11 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
         !event.target.hasAttribute("popover")
       )
         return;
+      if (event.target instanceof HTMLDialogElement && event.target.open) {
+        hide();
+        document.documentElement.removeAttribute("data-ring-cursor");
+        return;
+      }
       layer.hidePopover();
       show();
     };

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import * as motion from "framer-motion/m";
 import { useState, type ReactNode } from "react";
 
-import ThemeToggle from "#site/components/shared/theme-toggle.component";
+import ThemeToggle from "#site/components/theme/theme-toggle.component";
 
 import { foundation } from "../../_design/foundation.style";
 import { NavRecord } from "../record-player/nav-record.component";
@@ -12,10 +12,10 @@ import { useDeskMenu } from "./desk-menu.hook";
 import { DeskNav } from "./desk-nav.component";
 import { NavigationContext } from "./desk-navigation.component";
 import { useDeskNavigation } from "./desk-navigation.hook";
+import { useDeskScroll } from "./desk-scroll.hook";
 import { shell } from "./desk-shell.style";
 import { HomeSignature } from "./home-signature.component";
 import { RouteReadinessContext } from "./route-readiness.hook";
-import { useDeskScroll } from "./use-desk-scroll.hook";
 import { ViewportOverlayContext } from "./viewport-overlay.component";
 
 export function DeskShell({ children }: Readonly<{ children: ReactNode }>) {

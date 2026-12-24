@@ -12,7 +12,7 @@ import { foundation } from "../../_design/foundation.style";
 import { siteLayout } from "../../_design/layout.stylex";
 import { signature } from "../../_design/object-feedback.stylex";
 import { DeskLink } from "./desk-navigation.component";
-import { useSignatureSize } from "./use-signature-size.hook";
+import { useSignatureSize } from "./signature-size.hook";
 
 const styles = stylex.create({
   link: {

@@ -13,12 +13,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
-import LogoutButton from "#site/components/shared/logout-button.component";
-import ThemeToggle from "#site/components/shared/theme-toggle.component";
+import ThemeToggle from "#site/components/theme/theme-toggle.component";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 
+import { useDashboardNavigation } from "../../_hooks/dashboard-navigation.hook";
 import { styles } from "./dashboard-nav.style";
-import { useDashboardNavigation } from "./dashboard-navigation.component";
+import LogoutButton from "./logout-button.component";
 import PasskeyButton from "./passkey-button.component";
 
 const navItems = [

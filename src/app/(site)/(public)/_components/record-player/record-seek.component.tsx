@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { clamp } from "es-toolkit";
 import { useId, type PointerEvent } from "react";
 
-import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
+import { formatPlaybackTime } from "#lib/shared/audio/playback.helper";
 
 import { arcPoint, arcProgress } from "./record-arc.helper";
 import { styles } from "./record-controls.style";

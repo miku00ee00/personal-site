@@ -8,9 +8,6 @@ const webLink = z
   .url({ protocol: /^https?$/ })
   .max(2048)
   .nullable();
-const displayConfigSchema = z.object({
-  terminalLines: z.array(text).min(1).max(30),
-});
 const introConfigSchema = z.object({
   name: text,
   greeting: text,
@@ -41,13 +38,7 @@ const emptyConfigSchema = z.object({}).strict();
 export const deskItemDefinitions = {
   display: {
     name: "Display",
-    defaultConfig: {
-      terminalLines: [
-        "whoami\nmiku00ee00 — still curious.",
-        "const life = {\n  learning: true,\n  coffee: 'always'\n};",
-        "cat today.txt\nlearn a little.\nmake something.",
-      ],
-    },
+    defaultConfig: {},
   },
   intro: {
     name: "Introduction",
@@ -101,7 +92,8 @@ export const deskItemSchema = z.discriminatedUnion("type", [
   z.object({
     ...identity,
     type: z.literal("display"),
-    config: displayConfigSchema,
+    // Strip retired settings when reading an existing desk.
+    config: z.object({}),
   }),
   z.object({
     ...identity,

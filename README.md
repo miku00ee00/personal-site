@@ -27,6 +27,7 @@ routing or cache changes. Verify affected flows and narrow layouts in a browser.
 
 ## Documentation
 
+- [Project structure](./docs/structure.md) — file placement, naming and lint rules
 - [Operations](./docs/operations.md) — setup, maintenance and deployment
 - [TODO](./docs/TODO.md) — planned changes
 - [AGENTS.md](./AGENTS.md) — development rules

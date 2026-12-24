@@ -17,10 +17,7 @@ export const deskMaterial = stylex.defineVars({
 export const displayMaterial = stylex.defineVars({
   casing: "light-dark(#dfd6bc, #797767)",
   casingShade: "light-dark(#b8b096, #4b4e43)",
-  screen: "light-dark(#252f29, #18221c)",
-  phosphor: "light-dark(#b8d0a0, #c3ddb0)",
-  scans:
-    "repeating-linear-gradient(transparent 0px, transparent 2px, #00000012 3px, transparent 4px)",
+  screen: "#141414",
 });
 
 export const recordMaterial = stylex.defineVars({

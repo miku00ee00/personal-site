@@ -1,198 +1,263 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
-import { useAtom } from "jotai";
-import dynamic from "next/dynamic";
-import { Activity, useId, useState } from "react";
+import { SquareTerminal } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
 
-import { media, shape, space } from "#site/design/tokens/layout.stylex";
-import { motionToken } from "#site/design/tokens/motion.stylex";
+import { useTerminalLocation } from "#hooks/terminal/location.hook";
+import { lockScrolling } from "#lib/client/scroll/scroll-lock.browser";
+import { navigateTerminal } from "#lib/client/terminal/navigation.browser";
+import {
+  rootLocation,
+  terminalHash,
+} from "#lib/shared/terminal/location.helper";
+import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
-import { foundation } from "../../_design/foundation.style";
-import { deskMedia } from "../../_design/layout.stylex";
 import { displayMaterial, objectShadow } from "../../_design/materials.stylex";
-import { DeskClock } from "./desk-clock.component";
-import { displayPrograms } from "./display-content.const";
-import type { DisplayProgram } from "./display-content.schema";
-import { DisplayLoading } from "./display-loading.component";
-import { DisplayProgramIcon } from "./display-program-icon.component";
-import { DisplayTerminal } from "./display-terminal.component";
-import { displayProgramAtom } from "./display.atom";
+import { useWideDesk } from "../../_hooks/wide-desk.hook";
+import { TerminalScreen } from "./terminal-screen.component";
 
-const scan = stylex.keyframes({
-  "0%": { transform: "translateY(-10px)", opacity: 0 },
-  "20%": { opacity: 0.1 },
-  "100%": { transform: "translateY(300px)", opacity: 0 },
-});
-const enter = stylex.keyframes({
-  from: { opacity: 0.35, transform: "translateY(3px)" },
-  to: { opacity: 1, transform: "translateY(0)" },
-});
+const inset = 13;
+const corner = 10;
 const styles = stylex.create({
-  root: {
+  slot: { height: "calc(clamp(214px,30dvh,280px) + 26px)", width: "100%" },
+  compact: { height: 0, width: 0 },
+  dialog: {
     position: "relative",
+    margin: 0,
+    padding: 0,
     width: "100%",
-    borderRadius: "10px",
-    padding: "13px",
+    height: "100%",
+    maxWidth: "none",
+    maxHeight: "none",
+    borderWidth: 0,
+    overflow: "visible",
+    backgroundColor: "transparent",
+    "::backdrop": { backgroundColor: "transparent" },
+  },
+  overlay: {
+    overflow: "clip",
+    position: "fixed",
+    insetInline: 0,
+    insetBlock: 0,
+    display: "grid",
+    placeItems: "center",
+    backgroundColor: "#10181177",
+    backdropFilter: "blur(5px)",
+    height: "100dvh",
+  },
+  case: {
+    width: "100%",
+    height: "100%",
+    padding: inset,
+    borderRadius: corner,
+    color: "#dedede",
     backgroundColor: displayMaterial.casing,
-    boxShadow: `inset 0 -4px 0 ${displayMaterial.casingShade}, ${objectShadow.lifted}`,
-    transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
-    transitionTimingFunction: motionToken.ease,
+    "--desk-shadow": `inset 0 -4px 0 ${displayMaterial.casingShade}, ${objectShadow.lifted}`,
+    boxShadow: "var(--desk-shadow)",
+    fontFamily: font.mono,
+    textAlign: "left",
+  },
+  expanded: {
+    width: "min(1080px,96vw)",
+    height: "min(750px,90dvh)",
+    padding: "clamp(6px,1.4vw,18px)",
+    borderRadius: 14,
+    boxShadow: `inset 0 -5px 0 ${displayMaterial.casingShade}, 0 30px 100px #080e0a80`,
   },
   screen: {
     position: "relative",
-    height: "clamp(200px, 30dvh, 280px)",
-    borderRadius: "5px",
-    paddingInline: space.md,
-    paddingTop: space.md,
-    paddingBottom: "54px",
+    colorScheme: "dark",
+    height: "100%",
+    borderRadius: 5,
+    overflow: "clip",
     backgroundColor: displayMaterial.screen,
-    backgroundImage: displayMaterial.scans,
-    color: displayMaterial.phosphor,
-    fontFamily: font.mono,
-    fontSize: "14px",
-    lineHeight: 1.65,
-    boxShadow: "inset 0 3px 8px #15191180, inset 0 0 2px #000",
   },
-  controls: {
-    borderWidth: 0,
-    padding: 0,
-    margin: 0,
-    minWidth: 0,
-    position: "absolute",
-    right: space.sm,
-    bottom: space.xs,
-    display: "flex",
+  action: {
+    display: "inline-flex",
     alignItems: "center",
-    gap: space.xxs,
-  },
-  button: {
-    display: "grid",
-    placeItems: "center",
-    width: shape.touch,
-    minWidth: 0,
-    height: shape.touch,
+    gap: 6,
+    color: color.secondary,
+    minHeight: 44,
+    paddingInline: 12,
+    fontSize: font.small,
     fontFamily: font.mono,
-    fontSize: font.tiny,
-    padding: 0,
-    borderWidth: 0,
-    borderStyle: "solid",
-    borderRadius: shape.small,
-    backgroundColor: "transparent",
-    color: displayMaterial.phosphor,
-    opacity: { default: 0.7, ":hover": 1, ":disabled": 0.3 },
-  },
-  selected: {
-    opacity: 1,
-  },
-  viewport: { position: "relative", height: "100%", overflow: "hidden" },
-  panel: {
-    height: "100%",
-    overflowY: { default: "hidden", [deskMedia.wide]: "auto" },
-    scrollbarWidth: "thin",
-    paddingRight: "2px",
-  },
-  program: {
-    height: "100%",
-    animationName: { default: enter, [media.reduce]: "none" },
-    animationDuration: "220ms",
-  },
-  guestbookProgram: { minHeight: { default: 0, [deskMedia.wide]: "220px" } },
-  scan: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: "3px",
-    backgroundColor: displayMaterial.phosphor,
-    pointerEvents: "none",
-    animationName: { default: scan, [media.reduce]: "none" },
-    animationDuration: "280ms",
-    animationTimingFunction: "linear",
-    opacity: 0,
+    textDecorationLine: "underline",
+    textUnderlineOffset: 4,
   },
 });
-const Stats = dynamic(
-  () =>
-    import("./display-stats.component").then((module) => module.DisplayStats),
-  { loading: DisplayLoading },
-);
-const Guestbook = dynamic(
-  () =>
-    import("./display-guestbook.component").then(
-      (module) => module.DisplayGuestbook,
-    ),
-  { loading: DisplayLoading },
-);
 
-export function RetroComputer({
-  lines,
-}: Readonly<{ lines: readonly string[] }>) {
-  const [program, setProgram] = useAtom(displayProgramAtom);
-  const panelId = useId();
-  // Preserve in-flight submissions across switches without loading unopened programs.
-  const [opened, setOpened] = useState<readonly DisplayProgram[]>([program]);
-  if (!opened.includes(program)) setOpened([...opened, program]);
-  const panels = {
-    terminal: <DisplayTerminal lines={lines} />,
-    stats: <Stats />,
-    guestbook: <Guestbook />,
-  };
+export type ComputerProps = Readonly<{ powered: boolean; powerOn: () => void }>;
+
+export const CompactTerminalButton = ({
+  powerOn,
+}: Pick<ComputerProps, "powerOn">) => {
   return (
-    <section aria-label="Desk display" {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.screen)}>
-        <DeskClock />
-        <div {...stylex.props(styles.viewport)}>
-          <section
-            id={panelId}
-            aria-labelledby={`${panelId}-${program}`}
-            {...stylex.props(styles.panel)}
-          >
-            {opened.map((id) => (
-              <Activity key={id} mode={id === program ? "visible" : "hidden"}>
-                <div
-                  {...stylex.props(
-                    styles.program,
-                    id === "guestbook" && styles.guestbookProgram,
-                  )}
-                >
-                  {panels[id]}
-                </div>
-              </Activity>
-            ))}
-          </section>
-          <span
-            key={program}
-            aria-hidden="true"
-            {...stylex.props(styles.scan)}
-          />
-        </div>
-        <fieldset
-          aria-label="Display programs"
-          {...stylex.props(styles.controls)}
-        >
-          {displayPrograms.map((item) => (
-            <button
-              key={item.id}
-              id={`${panelId}-${item.id}`}
-              type="button"
-              aria-label={item.label}
-              title={item.label}
-              aria-pressed={program === item.id}
-              aria-controls={panelId}
-              onClick={() => setProgram(item.id)}
-              {...stylex.props(
-                styles.button,
-                program === item.id && styles.selected,
-                foundation.focus,
-              )}
-            >
-              <DisplayProgramIcon program={item.id} />
-            </button>
-          ))}
-        </fieldset>
-      </div>
-    </section>
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      aria-label="Open terminal"
+      onClick={() => {
+        powerOn();
+        navigateTerminal({ zoom: true });
+      }}
+      {...stylex.props(styles.action)}
+    >
+      <SquareTerminal size={15} />
+      Terminal
+    </button>
   );
-}
+};
+
+const geometry = (shell: HTMLElement) => {
+  const style = getComputedStyle(shell);
+  return {
+    width: style.width,
+    height: style.height,
+    transform: style.transform,
+    padding: style.padding,
+    borderRadius: style.borderRadius,
+    boxShadow: style.boxShadow,
+    opacity: style.opacity,
+  };
+};
+
+export const RetroComputer = ({ powered, powerOn }: ComputerProps) => {
+  const wide = useWideDesk();
+  const current = useTerminalLocation() ?? rootLocation;
+  const { zoom, program } = current;
+  const enlarged = zoom || (wide === false && Boolean(program));
+  const running = enlarged || Boolean(program) || (wide !== false && powered);
+  const [present, setPresent] = useState(false);
+  const lifted = enlarged || present;
+  const slot = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const casing = useRef<HTMLDivElement>(null);
+  const motion = useRef<Animation[]>([]);
+  const toggle = () => {
+    if (!lifted) navigateTerminal({ zoom: true });
+    else if (enlarged) navigateTerminal(wide ? { zoom: false } : rootLocation);
+  };
+
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  useLayoutEffect(() => {
+    if (enlarged) setPresent(true);
+  }, [enlarged]);
+
+  useLayoutEffect(() => {
+    const box = dialog.current;
+    if (!lifted || !box) return;
+    const source = slot.current;
+    const screen = frame.current;
+    const unlock = lockScrolling(document.body);
+    // Keep the iframe mounted while the dialog moves between the desk and the top layer.
+    box.close();
+    box.showModal();
+    screen?.focus({ preventScroll: true });
+    return () => {
+      for (const animation of motion.current) animation.cancel();
+      motion.current = [];
+      box.close();
+      box.open = true;
+      if (source?.offsetWidth) screen?.focus({ preventScroll: true });
+      unlock();
+    };
+  }, [lifted]);
+
+  useLayoutEffect(() => {
+    const box = dialog.current;
+    const shell = casing.current;
+    const source = slot.current;
+    if (!lifted || !box || !shell || !source) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const interrupted = motion.current.some(
+      (animation) => animation.playState === "running",
+    );
+    const start = interrupted && geometry(shell);
+    const backdrop = getComputedStyle(box);
+    const shade = {
+      backgroundColor: backdrop.backgroundColor,
+      backdropFilter: backdrop.backdropFilter,
+    };
+    for (const animation of motion.current) animation.cancel();
+    // Resize the viewport itself. Scaling the full layout would shrink the text
+    // until the dialog leaves the top layer and snaps back to desk typography.
+    const large = geometry(shell);
+    const from = source.getBoundingClientRect();
+    const to = shell.getBoundingClientRect();
+    const x = from.left + from.width / 2 - to.left - to.width / 2;
+    const y = from.top + from.height / 2 - to.top - to.height / 2;
+    const small = !source.offsetWidth
+      ? { ...large, transform: "translateY(24px)", opacity: 0 }
+      : {
+          width: `${source.offsetWidth}px`,
+          height: `${source.offsetHeight}px`,
+          padding: `${inset}px`,
+          borderRadius: `${corner}px`,
+          boxShadow: "var(--desk-shadow)",
+          transform: `translate(${x}px,${y}px)`,
+          opacity: 1,
+        };
+    const clear = { backgroundColor: "#10181100", backdropFilter: "blur(0px)" };
+    const blurred = {
+      backgroundColor: backdrop.backgroundColor,
+      backdropFilter: backdrop.backdropFilter,
+    };
+    const timing: KeyframeAnimationOptions = {
+      duration: reduced ? 0 : enlarged ? 380 : 300,
+      easing: "cubic-bezier(.22,.8,.25,1)",
+      fill: enlarged ? "backwards" : "both",
+    };
+    const travel = shell.animate(
+      [start || (enlarged ? small : large), enlarged ? large : small],
+      timing,
+    );
+    const fade = box.animate(
+      [
+        interrupted ? shade : enlarged ? clear : blurred,
+        enlarged ? blurred : clear,
+      ],
+      timing,
+    );
+    motion.current = [travel, fade];
+    if (!enlarged) travel.onfinish = () => setPresent(false);
+  }, [enlarged, lifted]);
+
+  return (
+    <div ref={slot} {...stylex.props(styles.slot, !wide && styles.compact)}>
+      <dialog
+        ref={dialog}
+        open
+        hidden={!wide && !lifted}
+        onPointerDown={(event) => {
+          if (event.target === event.currentTarget && enlarged) toggle();
+          if (event.target === casing.current && !enlarged)
+            frame.current?.focus({ preventScroll: true });
+        }}
+        aria-label="Desk terminal"
+        onCancel={(event) => {
+          event.preventDefault();
+          if (enlarged) toggle();
+        }}
+        {...stylex.props(styles.dialog, lifted && styles.overlay)}
+      >
+        <div
+          ref={casing}
+          {...stylex.props(styles.case, lifted && styles.expanded)}
+        >
+          <div {...stylex.props(styles.screen)}>
+            <TerminalScreen
+              powered={running}
+              powerOn={powerOn}
+              frame={frame}
+              hash={terminalHash(current)}
+              enlarged={lifted}
+              toggle={toggle}
+            />
+          </div>
+        </div>
+      </dialog>
+    </div>
+  );
+};

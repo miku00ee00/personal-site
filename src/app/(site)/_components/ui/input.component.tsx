@@ -6,9 +6,12 @@ import { shape } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
-import { fieldStyles } from "./field.style";
-
 const styles = stylex.create({
+  emphasized: {
+    backgroundColor: color.surfaceHover,
+    boxShadow: `inset 0 -2px ${color.focus}`,
+  },
+  invalid: { boxShadow: `inset 0 -2px ${color.dangerText}` },
   field: { display: "block", position: "relative", minWidth: 0, width: "100%" },
   input: {
     width: "100%",
@@ -86,9 +89,9 @@ export default function Input({
         styles.input,
         sizes[controlSize],
         Boolean(label) && styles.floating,
-        emphasized && fieldStyles.emphasized,
+        emphasized && styles.emphasized,
         xstyle,
-        Boolean(invalid || props["aria-invalid"]) && fieldStyles.invalid,
+        Boolean(invalid || props["aria-invalid"]) && styles.invalid,
       )}
     />
   );

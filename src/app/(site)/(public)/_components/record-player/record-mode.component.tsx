@@ -1,12 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 
+import { playbackModeAtom } from "#atoms/audio/record-preferences.atom";
+
 import { foundation } from "../../_design/foundation.style";
-import {
-  cyclePlaybackMode,
-  playbackModeLabels,
-} from "./record-playback.helper";
-import { playbackModeAtom } from "./record-preferences.atom";
+import { cyclePlaybackMode, playbackModeLabels } from "./playback-mode.helper";
 const styles = stylex.create({
   icon: {
     width: "17px",

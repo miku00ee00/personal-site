@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 
 import type { DeskItem } from "#lib/shared/desk/desk-configuration.schema";
 
-import { RetroComputer } from "../display/retro-computer.component";
+import {
+  RetroComputer,
+  type ComputerProps,
+} from "../display/retro-computer.component";
 import { RecordPlayer } from "../record-player/record-player.component";
 import { BookStack } from "./book-stack.component";
 import { Coffee } from "./coffee.component";
@@ -12,6 +15,7 @@ import { Letter } from "./letter.component";
 import { Pencil } from "./pencil.component";
 
 type DeskServices = Readonly<{
+  terminal: ComputerProps;
   lampOn: boolean;
   toggleLamp: () => void;
 }>;
@@ -22,7 +26,7 @@ export function renderDeskItem(
 ): ReactNode {
   switch (item.type) {
     case "display":
-      return <RetroComputer lines={item.config.terminalLines} />;
+      return <RetroComputer {...services.terminal} />;
     case "intro":
       return <Intro config={item.config} />;
     case "lamp":

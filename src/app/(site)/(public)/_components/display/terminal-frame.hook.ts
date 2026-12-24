@@ -1,0 +1,80 @@
+import { useSetAtom } from "jotai";
+import { useEffectEvent, useLayoutEffect, type RefObject } from "react";
+
+import { lampOnAtom } from "#atoms/desk/lamp.atom";
+import { usePlayback } from "#hooks/audio/playback.hook";
+import { navigateTerminal } from "#lib/client/terminal/navigation.browser";
+import {
+  terminalMessage,
+  type DeskState,
+} from "#lib/shared/terminal/frame-messages.schema";
+import { parseTerminalHash } from "#lib/shared/terminal/location.helper";
+
+export const useTerminalFrame = (
+  frame: RefObject<HTMLIFrameElement | null>,
+  hash: string,
+  enlarged: boolean,
+  toggle: () => void,
+  ready: boolean,
+  onLoad: (success: boolean) => void,
+) => {
+  const setLamp = useSetAtom(lampOnAtom);
+  const player = usePlayback();
+  const title = player?.track.title;
+  const active = player?.active ?? false;
+  const error = player?.state === "error";
+
+  const sync = useEffectEvent(() => {
+    // The first state starts the boot log. Wait until the bird has woken up.
+    if (!ready) return;
+    const state: DeskState = {
+      type: "desk:state",
+      hash,
+      enlarged,
+      player: title === undefined ? null : { title, active, error },
+    };
+    frame.current?.contentWindow?.postMessage(state, location.origin);
+  });
+  const receive = useEffectEvent((event: MessageEvent<unknown>) => {
+    if (
+      event.origin !== location.origin ||
+      !frame.current ||
+      event.source !== frame.current.contentWindow
+    )
+      return;
+    const message = terminalMessage.safeParse(event.data);
+    if (!message.success) return;
+    const action = message.data;
+    switch (action.type) {
+      case "terminal:ready":
+        sync();
+        onLoad(true);
+        break;
+      case "terminal:failed":
+        onLoad(false);
+        break;
+      case "terminal:toggle":
+        toggle();
+        break;
+      case "terminal:navigate": {
+        const { program, file, expanded, cwd } = parseTerminalHash(action.hash);
+        navigateTerminal({ program, file, expanded, cwd }, true);
+        break;
+      }
+      case "terminal:lamp":
+        setLamp(action.on);
+        break;
+      case "terminal:music":
+        if (player && player.active !== action.playing) player.toggle();
+        break;
+    }
+  });
+  useLayoutEffect(() => {
+    const listener = (event: MessageEvent<unknown>) => receive(event);
+    window.addEventListener("message", listener);
+    return () => window.removeEventListener("message", listener);
+  }, []);
+  useLayoutEffect(() => {
+    sync();
+  }, [ready, hash, enlarged, title, active, error]);
+};

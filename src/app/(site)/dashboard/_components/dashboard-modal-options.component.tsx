@@ -1,8 +1,11 @@
 "use client";
 import { useEffect } from "react";
 
-import { useModal } from "#site/components/ui/modal-provider.component";
-import { MODAL_ANCHOR, MODAL_BOUNDARY } from "#site/components/ui/modal.const";
+import {
+  MODAL_ANCHOR,
+  MODAL_BOUNDARY,
+} from "#site/components/ui/modal/modal.const";
+import { useModal } from "#site/components/ui/modal/modal.hook";
 
 export default function DashboardModalOptions() {
   const { setDefaultOptions } = useModal();

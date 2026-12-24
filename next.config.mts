@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   partialPrefetching: false,
   serverExternalPackages: ["ffmpeg-static", "@blocknote/server-util"],
   reactCompiler: true,
+  // An idle DevTools badge inside the desk iframe covers the editor controls.
+  devIndicators: false,
   redirects() {
     return [
       {

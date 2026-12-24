@@ -1,13 +1,13 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 
+import { usePlayback } from "#hooks/audio/playback.hook";
 import { shape } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { recordMaterial } from "../../_design/materials.stylex";
 import { recordMarker } from "../../_design/object-feedback.stylex";
-import { usePlayback } from "./playback.hook";
 import { RecordControls } from "./record-controls.component";
 import { RecordDeck } from "./record-deck.component";
 import { RecordSpectrum } from "./record-spectrum.component";

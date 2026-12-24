@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
 
-import { activateCodeControl, showDiagramError } from "./code-controls.helper";
+import { activateCodeControl, showDiagramError } from "./code-controls.browser";
 
 export function CodeControls({ children }: Readonly<{ children: ReactNode }>) {
   const root = useRef<HTMLDivElement>(null);

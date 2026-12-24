@@ -1,7 +1,7 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { IntroConfig } from "#lib/shared/desk/desk-configuration.schema";
 import { color } from "#site/design/tokens/color.stylex";
@@ -111,7 +111,12 @@ const styles = stylex.create({
 export function CompactHome({
   config,
   hasLamp,
-}: Readonly<{ config?: IntroConfig; hasLamp: boolean }>) {
+  terminalAction,
+}: Readonly<{
+  config?: IntroConfig;
+  hasLamp: boolean;
+  terminalAction: ReactNode;
+}>) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const introduction = useRef<HTMLDivElement>(null);
@@ -180,6 +185,7 @@ export function CompactHome({
               About
             </button>
           )}
+          {terminalAction}
         </div>
       </div>
       {aboutOpen && (

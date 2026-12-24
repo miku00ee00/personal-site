@@ -3,9 +3,9 @@ import { z } from "zod";
 
 import { requireAdminPage } from "#lib/server/auth/session.service";
 import { listManagedGuestbook } from "#lib/server/desk/guestbook.service";
-import Loading from "#site/components/ui/loading.component";
 
-import { GuestbookManager } from "../_components/features/guestbook/guestbook-manager.component";
+import Loading from "../_components/loading.component";
+import { GuestbookManager } from "./_components/guestbook-manager.component";
 type Props = Readonly<{ searchParams: Promise<{ page?: string }> }>;
 async function Data({ searchParams }: Props) {
   await requireAdminPage();

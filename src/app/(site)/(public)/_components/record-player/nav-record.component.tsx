@@ -2,7 +2,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { Disc3, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 
-import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
+import { usePlayback } from "#hooks/audio/playback.hook";
+import { formatPlaybackTime } from "#lib/shared/audio/playback.helper";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
@@ -10,9 +11,8 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
-import { useWideDesk } from "../../_hooks/use-wide-desk.hook";
+import { useWideDesk } from "../../_hooks/wide-desk.hook";
 import type { useDeskMenu } from "../layout/desk-menu.hook";
-import { usePlayback } from "./playback.hook";
 import { RecordMode } from "./record-mode.component";
 import { RecordSpectrum } from "./record-spectrum.component";
 

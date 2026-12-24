@@ -5,11 +5,12 @@ import { AlertTriangle, Home } from "lucide-react";
 import Link from "next/link";
 
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
-import Stack from "#site/components/ui/stack.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape, space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
+
+import Stack from "./_components/stack.component";
 const styles = stylex.create({
   container: {
     display: "flex",

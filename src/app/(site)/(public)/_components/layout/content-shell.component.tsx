@@ -1,7 +1,19 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { contentShellStyles as styles } from "./content-shell.style";
+import { media, space } from "#site/design/tokens/layout.stylex";
+
+import { siteLayout } from "../../_design/layout.stylex";
+
+const styles = stylex.create({
+  root: {
+    width: "100%",
+    maxWidth: siteLayout.readingWidth,
+    marginInline: "auto",
+    paddingInline: { default: space.lg, [media.phone]: "40px" },
+    paddingBlock: space.xxl,
+  },
+});
 
 export function ContentShell({
   as: Element = "section",

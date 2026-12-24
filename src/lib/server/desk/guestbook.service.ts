@@ -53,6 +53,13 @@ export const removeGuestbookEntry = async (id: string) =>
     entries: book.entries.filter((entry) => entry.id !== id),
   }));
 
+export const readPublicNote = async (id: string) => {
+  const entry = (await readBook()).entries.find(
+    (item) => item.id === id && item.status !== "hide",
+  );
+  return entry ? guestbookEntrySchema.parse(entry) : null;
+};
+
 export const readPublicGuestbook = async (page: number) => {
   const book = await readBook();
   const entries = book.entries
@@ -64,6 +71,12 @@ export const readPublicGuestbook = async (page: number) => {
   return guestbookPageSchema.parse(pageOf(entries, page));
 };
 export const addGuestbookEntry = async (entry: GuestbookDraft) => {
+  const note = {
+    ...entry,
+    githubUsername: entry.githubUsername ?? "",
+    id: randomUUID(),
+    date: new Date().toISOString(),
+  };
   const saved = await updateBook((book) => {
     const now = new Date();
     const recent = book.recent.filter(
@@ -72,20 +85,12 @@ export const addGuestbookEntry = async (entry: GuestbookDraft) => {
     if (recent.length >= 10) return null;
     const date = now.toISOString();
     return {
-      entries: [
-        {
-          ...entry,
-          githubUsername: entry.githubUsername ?? "",
-          id: randomUUID(),
-          date,
-        },
-        ...book.entries,
-      ],
+      entries: [note, ...book.entries],
       recent: [...recent, date],
     };
   });
   return saved
-    ? { ok: true as const }
+    ? { ok: true as const, entry: note }
     : {
         ok: false as const,
         error: "Too many notes. Please try again shortly.",

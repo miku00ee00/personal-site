@@ -1,12 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 
-import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
+import { formatPlaybackTime } from "#lib/shared/audio/playback.helper";
 
 import { foundation } from "../../_design/foundation.style";
+import { recordControlsPinnedAtom } from "./record-controls.atom";
 import { styles } from "./record-controls.style";
 import { RecordMode } from "./record-mode.component";
-import { recordControlsPinnedAtom } from "./record-preferences.atom";
 import { RecordSeek } from "./record-seek.component";
 
 export function RecordControls({

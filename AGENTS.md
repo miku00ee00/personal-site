@@ -9,6 +9,8 @@ reachable from [README.md](./README.md).
 - Keep comments and docs brief. Explain intent and non-obvious constraints.
   Point to the relevant code for details instead of repeating it.
 - Prefer arrow functions where practical.
+- Follow [project structure](./docs/structure.md) for new or moved files.
+  Keep hooks and atoms with their UI owner. Reserve `.service.ts` for server code.
 - Require an admin session for dashboard reads and admin actions. Keep database
   access, S3 credentials and signing on the server.
 - Read public content from published views. Derive titles from the first
@@ -19,6 +21,10 @@ reachable from [README.md](./README.md).
 - Keep site and terminal UI in their own route roots. Import tokens from
   `#site/design/tokens/*` or `#terminal/design/tokens/*` in StyleX declarations
   and from the corresponding `design/index` elsewhere.
+- Keep styles in their component. Extract a `.style.ts` module when multiple
+  files use it.
+- Reserve `src/components` for components used by both roots that have no
+  dependency on either design system.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

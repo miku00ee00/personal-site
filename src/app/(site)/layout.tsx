@@ -2,9 +2,9 @@ import * as stylex from "@stylexjs/stylex";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Suspense, type ReactNode } from "react";
 
-import ThemeScript from "#site/components/shared/theme-script.component";
-import { ImageViewer } from "#site/components/ui/image-viewer.component";
-import { MODAL_ANCHOR } from "#site/components/ui/modal.const";
+import ThemeScript from "#site/components/theme/theme-script.component";
+import { ImageViewer } from "#site/components/ui/image/image-viewer.component";
+import { MODAL_ANCHOR } from "#site/components/ui/modal/modal.const";
 import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 

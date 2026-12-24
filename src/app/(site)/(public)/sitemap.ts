@@ -13,6 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ROUTES.HOME,
     ROUTES.POSTS,
     ROUTES.THOUGHTS,
+    ROUTES.TERMINAL,
     ...posts.map(({ id }) => ROUTES.POST(id)),
   ].map((path) => ({ url: siteUrl(path) }));
 }

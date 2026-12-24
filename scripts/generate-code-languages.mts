@@ -8,6 +8,6 @@ const languages = bundledLanguagesInfo.map(({ id, name, aliases = [] }) => ({
 }));
 
 await Bun.write(
-  "src/app/(site)/_components/ui/blocknote/code-languages.generated.json",
+  "src/app/(site)/dashboard/_components/content/editor/code-languages.generated.json",
   JSON.stringify(languages),
 );

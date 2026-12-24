@@ -1,0 +1,62 @@
+import { useRouter } from "next/navigation";
+import { useRef, useTransition } from "react";
+import { toast } from "sonner";
+
+import { uploadFile } from "#lib/client/files/file-transfer.browser";
+import { createFolder, deleteObject } from "#lib/server/actions/s3.actions";
+import { folderPrefix } from "#lib/shared/files/file.helper";
+import type { StoredFile } from "#lib/shared/files/file.schema";
+import { ROUTES } from "#lib/shared/routes/routes.const";
+
+export const useFiles = (path: string) => {
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [pending, startTransition] = useTransition();
+  const create = (folder: string, done: () => void) => {
+    startTransition(async () => {
+      try {
+        const folderPath = `${folderPrefix(path)}${folder}`;
+        await createFolder(`${folderPath}/`);
+        done();
+        router.push(
+          `${ROUTES.DASHBOARD.FILES}?${new URLSearchParams({ folder: folderPath })}`,
+        );
+      } catch {
+        toast.error("Could not create the folder.");
+      }
+    });
+  };
+  const upload = (files: File[]) => {
+    if (!files.length) return;
+    startTransition(async () => {
+      for (const file of files) {
+        try {
+          await uploadFile(file, path);
+          toast.success(`Uploaded ${file.name}.`);
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : "Upload failed.",
+          );
+        }
+      }
+      router.refresh();
+    });
+  };
+  const remove = (file: StoredFile) => {
+    if (
+      !confirm(
+        `Delete "${file.name}"? Content that uses this file will lose access to it.`,
+      )
+    )
+      return;
+    startTransition(async () => {
+      try {
+        await deleteObject(file.path);
+        toast.success("File deleted.");
+      } catch {
+        toast.error("Could not delete this file. Please try again.");
+      }
+    });
+  };
+  return { input, pending, create, remove, upload };
+};

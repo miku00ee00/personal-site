@@ -34,10 +34,14 @@ If uploads or playback fail on 3001, check bucket CORS overrides against
 - [Site](<../src/app/(site)/layout.tsx>) and [terminal](../src/app/terminal/layout.tsx)
   own separate root layouts, components and StyleX entry points. Use `#site/*`
   and `#terminal/*` for their private folders. Keep UI out of `#lib/*`.
+  The shared [public services](../src/components/public-services.component.tsx)
+  handle visit counting and audio playback without rendering controls.
 - If install scripts were skipped, run `bun run postinstall` to generate the
   [Shiki language list](../scripts/generate-code-languages.mts).
 - Keep [Babel](../babel.config.js) in CommonJS `.js` for Next.js.
-  [PostCSS](../postcss.config.mts) shares its StyleX settings.
+  Keep the [site](<../src/app/(site)/postcss.config.mts>) and
+  [terminal](../src/app/terminal/postcss.config.mts) PostCSS configs in their
+  route roots so Turbopack extracts only that root's StyleX rules.
 - Keep `ffmpeg-static` external for binary lookup. After upgrades, verify
   `node_modules/ffmpeg-static/ffmpeg` in `.next/server/app/(site)/dashboard/home/page.js.nft.json`
   and test an audio import.
@@ -61,7 +65,20 @@ database. [Seeding](../scripts/seed.ts) leaves S3 untouched. Restart the server 
 ## Publishing and privacy
 
 - **Show** publishes immediately, even with a future date.
-- New [guestbook entries](../src/lib/server/desk/guestbook.service.ts) go public immediately, including email addresses.
+- Visit counts skip requests with `Sec-Fetch-Dest: iframe` or `frame`.
+  The homepage mounts the [terminal](../src/app/terminal/layout.tsx) on first interaction.
+  In desk mode (`?embed=1`), the parent handles visits, playback and
+  [URL fragments](../src/lib/shared/terminal/location.helper.ts).
+  Standalone links use program paths such as `/terminal/tree?open=posts,thoughts`
+  and `/terminal/less?file=README.md`. Older file and folder bookmarks still open.
+- Press `:` for the shell and Tab to complete names. Run `login` (user `admin`) or
+  `login --passkey` to use the same session as the dashboard. Enter the token
+  only at the hidden prompt. `logout` signs out of the site.
+- `ls -a` reveals the read-only virtual `.env` and local preferences in `.nestrc`.
+  The virtual environment contains only public site data.
+- `vim guestbook/new.md` edits a local draft. `:wq` saves and closes it.
+  Confirming `guestbook publish` makes the [entry](../src/lib/server/desk/guestbook.service.ts)
+  public immediately, including the email address.
 - [Upload signatures](../src/lib/server/s3/s3.service.ts) expire after 15 minutes.
   Files remain public by URL even after discarding a draft.
   Deleting files can break posts or recordings.

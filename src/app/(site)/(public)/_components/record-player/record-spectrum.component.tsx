@@ -5,7 +5,7 @@ import { sampleSpectrum } from "#lib/shared/audio/spectrum.helper";
 import { color } from "#site/design/tokens/color.stylex";
 import { media } from "#site/design/tokens/layout.stylex";
 
-import { useRecordSpectrum } from "./use-record-spectrum.hook";
+import { useRecordSpectrum } from "./record-spectrum.hook";
 
 function makeSpokes(count: number) {
   return Array.from({ length: count }, (_, index) => {

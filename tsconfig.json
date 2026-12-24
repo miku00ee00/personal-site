@@ -19,6 +19,9 @@
       }
     ],
     "paths": {
+      "#atoms/*": ["./src/atoms/*"],
+      "#components/*": ["./src/components/*"],
+      "#hooks/*": ["./src/hooks/*"],
       "#lib/*": ["./src/lib/*"],
       "#types/*": ["./src/types/*"],
       "#site/*": ["./src/app/(site)/_*"],

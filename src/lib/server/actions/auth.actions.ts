@@ -1,10 +1,8 @@
 "use server";
 import {
-  generateAuthenticationOptions,
   generateRegistrationOptions,
   type AuthenticationResponseJSON,
 } from "@simplewebauthn/server";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
@@ -17,23 +15,17 @@ import {
   readPasskey,
   registerPasskey,
   removePasskey,
-  verifyPasskey,
 } from "../auth/passkey.service";
+import { withAuth } from "../auth/session.service";
 import {
-  SESSION_COOKIE,
-  startAdminSession,
-  withAuth,
-} from "../auth/session.service";
-import { ENV } from "../env.schema";
-
-const signIn = async () => {
-  await startAdminSession();
-  return redirect(ROUTES.DASHBOARD.POSTS);
-};
+  authenticateToken,
+  authenticatePasskey,
+  logout,
+} from "./visitor.actions";
 
 export const login = async (token: string) => {
-  if (token !== ENV.ADMIN_TOKEN) return { error: "Invalid token." };
-  return signIn();
+  if (!(await authenticateToken(token))) return { error: "Invalid token." };
+  return redirect(ROUTES.DASHBOARD.POSTS);
 };
 
 export const managePasskey = withAuth(async () => {
@@ -56,28 +48,12 @@ export const managePasskey = withAuth(async () => {
 export const finishRegistration = withAuth(registerPasskey);
 export const revokePasskey = withAuth(removePasskey);
 
-export const beginPasskeyLogin = async () => {
-  const origin = await passkeyOrigin();
-  const key = await readPasskey();
-  if (key?.rp_id !== origin.hostname) return null;
-  const options = await generateAuthenticationOptions({
-    rpID: key.rp_id,
-    userVerification: "required",
-  });
-  await saveChallenge(origin, options.challenge);
-  return options;
-};
-
 export const finishPasskeyLogin = async (
   challenge: string,
   response: AuthenticationResponseJSON,
 ) => {
-  if (!(await verifyPasskey(challenge, response))) return false;
-  return signIn();
-};
-
-export const logout = async () => {
-  (await cookies()).delete(SESSION_COOKIE);
+  if (!(await authenticatePasskey(challenge, response))) return false;
+  return redirect(ROUTES.DASHBOARD.POSTS);
 };
 
 export const logoutAndRedirect = async () => {

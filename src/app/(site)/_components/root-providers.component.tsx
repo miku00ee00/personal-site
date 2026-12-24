@@ -4,8 +4,9 @@ import { LazyMotion, domAnimation } from "framer-motion";
 import { Provider } from "jotai/react";
 import type { ReactNode } from "react";
 
-import ThemeSync from "#site/components/shared/theme-sync.component";
-import ToastProvider from "#site/components/shared/toast-provider.component";
+import ThemeSync from "#site/components/theme/theme-sync.component";
+
+import ToastProvider from "./toast-provider.component";
 
 export default function RootProviders({
   children,

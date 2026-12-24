@@ -1,4 +1,4 @@
-import ContentPage from "../_components/features/content/content-page.component";
+import ContentPage from "../_components/content/content-page.component";
 export default function Page({
   searchParams,
 }: {

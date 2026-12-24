@@ -2,13 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { formatTime } from "#lib/client/date.helper";
 import { readPublicPost } from "#lib/server/content/public-content.service";
 import { documentText } from "#lib/shared/content/document.helper";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import { pageAlternates } from "#lib/shared/routes/site-metadata.helper";
 import DocumentView from "#site/components/ui/blocknote/document-view.component";
 import { renderCachedArticle } from "#site/lib/server/content/document-cache.service";
+import { formatTime } from "#site/lib/time/date.helper";
 
 import { ContentShell } from "../../_components/layout/content-shell.component";
 import { contentStyles as styles } from "../../_components/layout/public-content.style";

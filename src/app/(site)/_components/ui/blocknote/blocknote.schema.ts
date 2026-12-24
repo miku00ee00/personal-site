@@ -11,14 +11,10 @@ import {
   mediaRowConfig,
   type LinkCardProps,
 } from "#lib/shared/content/blocknote.schema";
-import { columnLayoutBlock } from "#lib/shared/content/column-layout.extension";
 
+import { columnLayoutBlock } from "./column-layout.extension";
 import { cardStyles } from "./link-card.style";
-export {
-  type CmsEditor,
-  linkCardConfig,
-  mediaRowConfig,
-} from "#lib/shared/content/blocknote.schema";
+
 function styled(tag: string, className?: string) {
   const element = document.createElement(tag);
   if (className) element.className = className;
