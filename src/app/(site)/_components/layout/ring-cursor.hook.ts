@@ -1,7 +1,7 @@
 import { animate, useMotionValue } from "framer-motion";
 import { useEffect, type RefObject } from "react";
 
-import { color } from "#design/tokens.stylex";
+import { color } from "#design/index";
 
 type Mode = "idle" | "hover" | "pressed";
 const scales: Record<Mode, number> = {

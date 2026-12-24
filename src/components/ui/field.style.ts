@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
 export const fieldStyles = stylex.create({
   emphasized: {
     backgroundColor: color.surfaceHover,

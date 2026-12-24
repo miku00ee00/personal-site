@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { font, space } from "#design/tokens.stylex";
+import { space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 import { hasAdminSession } from "#lib/server/auth/session.service";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { ROUTES } from "#lib/shared/routes/routes.const";

@@ -1,10 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { media, motionToken } from "#design/tokens.stylex";
+import { media } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+
+import { deskMedia } from "../../_design/layout.stylex";
 
 export const itemStyles = stylex.create({
   root: {
-    display: { default: "none", [media.deskWide]: "block" },
+    display: { default: "none", [deskMedia.wide]: "block" },
     position: "absolute",
     minWidth: 0,
     maxWidth: "100%",
@@ -12,7 +15,7 @@ export const itemStyles = stylex.create({
   },
   intro: {
     left: "50%",
-    top: { default: "49%", [media.deskShort]: "54%" },
+    top: { default: "49%", [deskMedia.wideShort]: "54%" },
     width: "min(390px, 32cqw)",
     maxWidth: "560px",
     transform: "translate(-50%, -50%)",
@@ -22,18 +25,18 @@ export const itemStyles = stylex.create({
     width: "120px",
     height: "120px",
     left: "50%",
-    top: { default: 0, [media.deskShort]: "-56px" },
+    top: { default: 0, [deskMedia.wideShort]: "-56px" },
     transform: "translateX(-50%)",
   },
   books: {
     width: "214px",
     left: "13%",
-    top: { default: "7%", [media.deskShort]: "1%" },
+    top: { default: "7%", [deskMedia.wideShort]: "1%" },
     transform: "rotate(-9deg)",
   },
   display: {
     left: "5%",
-    bottom: { default: "12%", [media.deskShort]: "5%" },
+    bottom: { default: "12%", [deskMedia.wideShort]: "5%" },
     width: "clamp(360px, 27cqw, 390px)",
     maxWidth: "420px",
     transform: {
@@ -45,15 +48,15 @@ export const itemStyles = stylex.create({
     transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
   },
   record: {
-    right: { default: "8%", [media.deskShort]: "5%" },
-    top: { default: "8%", [media.deskShort]: "2%" },
+    right: { default: "8%", [deskMedia.wideShort]: "5%" },
+    top: { default: "8%", [deskMedia.wideShort]: "2%" },
     width: "clamp(250px, 34dvh, 290px)",
     maxWidth: "320px",
     transform: "rotate(8deg)",
   },
   letter: {
-    right: { default: "9%", [media.deskShort]: "5%" },
-    bottom: { default: "20%", [media.deskShort]: "5%" },
+    right: { default: "9%", [deskMedia.wideShort]: "5%" },
+    bottom: { default: "20%", [deskMedia.wideShort]: "5%" },
     width: "225px",
     maxWidth: "calc(100% - 24px)",
     transform: "rotate(7deg)",
@@ -63,14 +66,14 @@ export const itemStyles = stylex.create({
     height: "130px",
     zIndex: 0,
     pointerEvents: "auto",
-    left: { default: "63%", [media.deskShort]: "67%" },
-    bottom: { default: "5%", [media.deskShort]: "8%" },
+    left: { default: "63%", [deskMedia.wideShort]: "67%" },
+    bottom: { default: "5%", [deskMedia.wideShort]: "8%" },
     transform: "rotate(-23deg)",
   },
   pencil: {
     width: "118px",
     height: "35px",
-    left: { default: "35%", [media.deskShort]: "33%" },
+    left: { default: "35%", [deskMedia.wideShort]: "33%" },
     top: "22%",
     transform: "rotate(-21deg)",
     pointerEvents: "none",

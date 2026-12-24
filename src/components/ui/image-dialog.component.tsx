@@ -3,9 +3,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { ZoomIn, ZoomOut } from "lucide-react";
 
-import { color, font, space, shadow, motionToken } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { useImageDialog } from "./image-dialog.hook";
+import { viewer } from "./image.stylex";
 
 const styles = stylex.create({
   dialog: {
@@ -27,14 +31,14 @@ const styles = stylex.create({
     borderBottomWidth: 0,
     borderLeftWidth: 0,
     backgroundColor: {
-      default: `color-mix(in srgb, ${color.viewerCanvas} 90%, transparent)`,
+      default: `color-mix(in srgb, ${viewer.canvas} 90%, transparent)`,
       "::backdrop": "transparent",
     },
     paddingTop: "0px",
     paddingRight: "0px",
     paddingBottom: "0px",
     paddingLeft: "0px",
-    color: color.viewerText,
+    color: "#fafafa",
     backdropFilter: "blur(8px)",
     transitionDuration: motionToken.fast,
   },
@@ -47,7 +51,7 @@ const styles = stylex.create({
     translate: "-50% 0",
     alignItems: "center",
     gap: space.xs,
-    color: color.viewerText,
+    color: "#fafafa",
   },
   icon: {
     width: "20px",
@@ -73,7 +77,7 @@ const styles = stylex.create({
     transitionProperty: "transform, opacity",
     transitionDuration: {
       default: motionToken.fast,
-      "@media (prefers-reduced-motion: reduce)": "0s",
+      [media.reduce]: "0s",
     },
     opacity: {
       default: null,
@@ -116,7 +120,7 @@ const styles = stylex.create({
     height: "auto",
     maxWidth: "none",
     objectFit: "contain",
-    boxShadow: shadow.viewer,
+    boxShadow: "0 24px 48px #0006",
   },
 });
 export default function ImageDialog({

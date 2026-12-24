@@ -2,8 +2,10 @@ import * as stylex from "@stylexjs/stylex";
 import { LoaderCircle } from "lucide-react";
 import type { ComponentPropsWithRef } from "react";
 
-import type { StyleInput } from "#design/style.type";
-import { font, space, shape, motionToken, color } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { Magnetic } from "./magnetic.component";
 
@@ -20,25 +22,22 @@ const styles = stylex.create({
   ghost: { color: { default: color.secondary, ":hover": color.accentText } },
   danger: { color: color.dangerText },
   sm: {
-    height: space.xl,
+    "--button-height": "32px",
     paddingLeft: space.sm,
     paddingRight: space.sm,
     fontSize: font.small,
-    lineHeight: 1.5,
   },
   md: {
-    height: "40px",
+    "--button-height": "40px",
     paddingLeft: space.md,
     paddingRight: space.md,
     fontSize: font.control,
-    lineHeight: 1.5,
   },
   lg: {
-    height: space.xxl,
+    "--button-height": "48px",
     paddingLeft: "20px",
     paddingRight: "20px",
     fontSize: font.bodySize,
-    lineHeight: 1.5,
   },
   button: {
     display: "inline-flex",
@@ -46,12 +45,14 @@ const styles = stylex.create({
     alignItems: "center",
     justifyContent: "center",
     gap: space.xs,
+    height: "var(--button-height)",
     borderRadius: shape.pill,
     borderWidth: 0,
     backgroundColor: "transparent",
     cursor: "pointer",
     outlineOffset: "4px",
     fontWeight: font.medium,
+    lineHeight: 1.5,
     transitionProperty:
       "color, background-color, border-color, text-decoration-color",
     transitionDuration: motionToken.fast,
@@ -86,7 +87,7 @@ const sizes = {
   lg: styles.lg,
 } as const;
 export interface ButtonProps extends ComponentPropsWithRef<"button"> {
-  xstyle?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
   variant?: keyof typeof variants;
   size?: keyof typeof sizes;
   loading?: boolean;

@@ -4,8 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Monitor, Moon, Sun } from "lucide-react";
 
 import IconButton from "#components/ui/icon-button.component";
-import type { StyleInput } from "#design/style.type";
-import { shape } from "#design/tokens.stylex";
+import { shape } from "#design/tokens/layout.stylex";
 import { useThemePreference } from "#lib/client/theme/theme.hook";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { getNextTheme } from "#lib/shared/theme/theme.helper";
@@ -41,7 +40,7 @@ const styles = stylex.create({
     width: "20px",
   },
 });
-const ThemeToggle = ({ xstyle }: { xstyle?: StyleInput }) => {
+const ThemeToggle = ({ xstyle }: { xstyle?: stylex.StyleXStyles }) => {
   const [preference, setTheme] = useThemePreference();
   const labels = defaultDictionary.common.theme;
   const description = defaultDictionary.common.switchTheme

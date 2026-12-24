@@ -13,11 +13,10 @@ const envSchema = z.object({
   S3_REGION: required,
   S3_ACCESS_KEY_ID: required,
   S3_SECRET_ACCESS_KEY: required,
-  S3_FORCE_PATH_STYLE: z.stringbool().default(true),
+  S3_FORCE_PATH_STYLE: z.stringbool(),
   S3_BUCKET: required,
   S3_PUBLIC_URL: httpUrl,
   ADMIN_TOKEN: required,
-  NODE_ENV: z.string().optional(),
 });
 
 export const ENV = envSchema.parse(process.env);

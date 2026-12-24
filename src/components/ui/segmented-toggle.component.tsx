@@ -2,15 +2,11 @@
 
 import * as stylex from "@stylexjs/stylex";
 
-import type { StyleInput } from "#design/style.type";
-import {
-  color,
-  font,
-  space,
-  shape,
-  shadow,
-  motionToken,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { shadow } from "#design/tokens/shadow.stylex";
+import { font } from "#design/tokens/typography.stylex";
 const styles = stylex.create({
   textGroup: { padding: 0, backgroundColor: "transparent", gap: space.xs },
   textButton: {
@@ -104,8 +100,8 @@ interface SegmentedToggleProps<T extends string> {
   onChange: (value: T) => void;
   size?: "sm" | "md";
   disabled?: boolean;
-  xstyle?: StyleInput;
-  buttonStyles?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
+  buttonStyles?: stylex.StyleXStyles;
 }
 export default function SegmentedToggle<T extends string>({
   value,

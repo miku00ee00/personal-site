@@ -7,20 +7,20 @@ import {
   type ReactNode,
 } from "react";
 
-import type { StyleInput } from "#design/style.type";
-import { color, shape } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape } from "#design/tokens/layout.stylex";
 interface Props extends ComponentPropsWithoutRef<"div"> {
   x?: boolean;
   y?: boolean;
   divide?: boolean;
-  xstyle?: StyleInput;
-  childStyles?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
+  childStyles?: stylex.StyleXStyles;
 }
 type StyledChildProps = {
-  xstyle?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
   className?: string;
 };
-function styleChild(child: ReactNode, xstyle: StyleInput): ReactNode {
+function styleChild(child: ReactNode, xstyle: stylex.StyleXStyles): ReactNode {
   if (!isValidElement<StyledChildProps>(child)) return child;
   if (typeof child.type === "string") {
     return cloneElement(child, {

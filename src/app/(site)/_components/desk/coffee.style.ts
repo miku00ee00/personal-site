@@ -1,13 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  shadow,
-  shape,
-  material,
-  media,
-  motionToken,
-} from "#design/tokens.stylex";
+import { media, shape } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
 
+import { objectShadow } from "../../_design/materials.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
 
 export const styles = stylex.create({
@@ -22,8 +18,9 @@ export const styles = stylex.create({
     width: "89.6552%",
     aspectRatio: "1",
     borderRadius: shape.round,
-    backgroundImage: material.saucer,
-    boxShadow: shadow.lifted,
+    backgroundImage:
+      "radial-gradient(circle, light-dark(#ede3d2, #928a77) 46%, light-dark(#d3c6b0, #726b5b) 48%, light-dark(#fcf7ec, #b1a994) 51%, light-dark(#e8ddcb, #8e8571) 69%, light-dark(#cabda5, #655e4e) 71%)",
+    boxShadow: objectShadow.lifted,
   },
   vessel: {
     position: "absolute",
@@ -51,12 +48,12 @@ export const styles = stylex.create({
     aspectRatio: "32 / 25",
     borderWidth: "5.5173cqw",
     borderStyle: "solid",
-    borderColor: material.handle,
+    borderColor: "light-dark(#ece3d3, #9b927f)",
     borderTopLeftRadius: "calc(500cqw / 145)",
     borderTopRightRadius: "calc(1100cqw / 145)",
     borderBottomRightRadius: "calc(1100cqw / 145)",
     borderBottomLeftRadius: "calc(500cqw / 145)",
-    boxShadow: shadow.detail,
+    boxShadow: objectShadow.detail,
   },
   cup: {
     position: "absolute",
@@ -67,9 +64,11 @@ export const styles = stylex.create({
     borderRadius: shape.round,
     borderWidth: "4.8276cqw",
     borderStyle: "solid",
-    borderColor: material.cup,
-    backgroundImage: material.coffee,
-    boxShadow: shadow.cup,
+    borderColor: "light-dark(#fbf5e8, #b9b09b)",
+    backgroundImage:
+      "radial-gradient(ellipse at 40% 35%, #795039, #4a2d1e 68%, #b89367 71%, #67442d 75%)",
+    boxShadow:
+      "3px 5px 7px light-dark(#4c392f40, #0004), inset 2px 3px 5px #0006",
   },
   coffeeShine: {
     position: "absolute",
@@ -79,7 +78,7 @@ export const styles = stylex.create({
     aspectRatio: "8 / 5",
     borderTopWidth: "1.3794cqw",
     borderTopStyle: "solid",
-    borderTopColor: material.coffeeShine,
+    borderTopColor: "light-dark(#e9bc8055, #e9bc8040)",
     borderRadius: shape.round,
     transform: "rotate(-25deg)",
   },

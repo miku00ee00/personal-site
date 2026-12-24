@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
 
-import { media, motionToken } from "#design/tokens.stylex";
+import { media } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
 
 import type { ButtonProps } from "./button.component";
 import IconButton from "./icon-button.component";

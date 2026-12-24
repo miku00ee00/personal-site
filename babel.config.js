@@ -1,16 +1,16 @@
+// @ts-check
 const path = require("node:path");
 const { compilerOptions } = require("./tsconfig.json");
 const stylexOptions = {
   aliases: Object.fromEntries(
     Object.entries(compilerOptions.paths).map(([alias, paths]) => [
       alias,
-      paths.map((target) => path.resolve(process.cwd(), target)),
+      paths.map((target) => path.resolve(__dirname, target)),
     ]),
   ),
   dev: process.env.NODE_ENV !== "production",
-  runtimeInjection: false,
   treeshakeCompensation: true,
-  unstable_moduleResolution: { type: "commonJS", rootDir: process.cwd() },
+  unstable_moduleResolution: { type: "commonJS", rootDir: __dirname },
 };
 
 module.exports = {

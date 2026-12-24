@@ -1,13 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  font,
-  media,
-  motionToken,
-  shape,
-  material,
-} from "#design/tokens.stylex";
+import { media, shape } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
+import { recordMaterial } from "../../_design/materials.stylex";
 import { recordMarker } from "../../_design/object-feedback.stylex";
 export const styles = stylex.create({
   root: {
@@ -45,28 +42,28 @@ export const styles = stylex.create({
     overflow: "visible",
   },
   title: {
-    fill: material.playerText,
+    fill: recordMaterial.text,
     fontFamily: font.mono,
     fontSize: font.small,
     letterSpacing: "1.4px",
   },
   rail: {
     fill: "none",
-    stroke: material.playerRail,
+    stroke: recordMaterial.rail,
     strokeWidth: 2,
     strokeLinecap: "round",
     opacity: 0.6,
   },
   fill: {
     fill: "none",
-    stroke: material.playerAccent,
+    stroke: recordMaterial.accent,
     strokeWidth: 2.5,
     strokeLinecap: "round",
   },
-  dot: { fill: material.playerText },
+  dot: { fill: recordMaterial.text },
   seek: {
     fill: "none",
-    stroke: { default: "transparent", ":focus-visible": material.playerHover },
+    stroke: { default: "transparent", ":focus-visible": recordMaterial.hover },
     strokeWidth: 20,
     strokeLinecap: "round",
     outline: "none",
@@ -84,9 +81,9 @@ export const styles = stylex.create({
     borderRadius: shape.round,
     backgroundColor: "transparent",
     color: {
-      default: material.playerText,
-      ":hover": material.playerText,
-      ":focus-visible": material.playerText,
+      default: recordMaterial.text,
+      ":hover": recordMaterial.text,
+      ":focus-visible": recordMaterial.text,
     },
     opacity: { default: 0.8, ":hover": 1, ":focus-visible": 1 },
     transitionProperty: "opacity",
@@ -122,7 +119,7 @@ export const styles = stylex.create({
     right: 0,
     fontFamily: font.mono,
     fontSize: font.tiny,
-    color: material.playerText,
+    color: recordMaterial.text,
     fontVariantNumeric: "tabular-nums",
     letterSpacing: "0.5px",
   },

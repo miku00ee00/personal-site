@@ -1,13 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  shape,
-  space,
-} from "#design/tokens.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 export const signature = stylex.defineMarker();
 export const recordMarker = stylex.defineMarker();
@@ -27,7 +22,7 @@ export const feedback = stylex.create({
       )]: 1,
     },
     transition: `opacity ${motionToken.normal} ease`,
-    zIndex: motionToken.tooltip,
+    zIndex: 10,
   },
   label: {
     display: "inline-flex",
@@ -53,9 +48,9 @@ export const feedback = stylex.create({
     paddingBlock: space.xxs,
     paddingInline: space.sm,
     borderRadius: shape.pill,
-    backgroundColor: color.objectLabelBackground,
+    backgroundColor: "#2563eb",
     zIndex: 1,
-    color: color.objectLabel,
+    color: "#ffffff",
     fontFamily: font.mono,
     fontSize: font.small,
     fontWeight: font.bold,

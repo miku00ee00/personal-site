@@ -1,10 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 import { LogOut } from "lucide-react";
+import { useTransition } from "react";
 
 import Button from "#components/ui/button.component";
-import type { StyleInput } from "#design/style.type";
-import { color } from "#design/tokens.stylex";
-import { logout } from "#lib/server/actions/auth.actions";
+import { color } from "#design/tokens/color.stylex";
+import { logout, logoutAndRedirect } from "#lib/server/actions/auth.actions";
+import { ROUTES } from "#lib/shared/routes/routes.const";
 const styles = stylex.create({
   button: { color: color.dangerText, paddingInline: "10px", fontSize: "16px" },
 });
@@ -13,21 +14,29 @@ export default function LogoutButton({
   labelStyle,
   onBeforeLogout,
 }: {
-  xstyle?: StyleInput;
-  labelStyle?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
+  labelStyle?: stylex.StyleXStyles;
   onBeforeLogout?: () => boolean;
 }) {
+  const [pending, startTransition] = useTransition();
   return (
     <form
-      action={logout}
+      action={logoutAndRedirect}
       onSubmit={(event) => {
-        if (onBeforeLogout && !onBeforeLogout()) event.preventDefault();
+        event.preventDefault();
+        if (onBeforeLogout?.() === false) return;
+        startTransition(async () => {
+          await logout();
+          // End the document lifetime so previously viewed dashboard DOM is discarded.
+          window.location.replace(ROUTES.AUTH);
+        });
       }}
     >
       <Button
         type="submit"
         variant="ghost"
         aria-label="Logout"
+        loading={pending}
         title="Logout"
         xstyle={[styles.button, xstyle]}
       >

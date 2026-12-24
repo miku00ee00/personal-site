@@ -1,7 +1,6 @@
-import { darkThemeClasses, lightThemeClasses } from "#design/theme.helper";
 import { createThemeScript } from "#lib/shared/theme/theme-script.helper";
 
-const source = createThemeScript(darkThemeClasses, lightThemeClasses);
+const source = createThemeScript();
 export default function ThemeScript() {
   return <script dangerouslySetInnerHTML={{ __html: source }} />;
 }

@@ -1,10 +1,17 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const ImageDialog = dynamic(() => import("./image-dialog.component"));
 
-export function ImageViewer({ children }: Readonly<{ children: ReactNode }>) {
+export function ImageViewer() {
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  return <ImageViewerOverlay key={`${pathname}?${search}`} />;
+}
+
+function ImageViewerOverlay() {
   const [image, setImage] = useState<{ src: string; alt?: string } | null>(
     null,
   );
@@ -25,10 +32,5 @@ export function ImageViewer({ children }: Readonly<{ children: ReactNode }>) {
     document.addEventListener("click", handleClick);
     return () => document.removeEventListener("click", handleClick);
   }, []);
-  return (
-    <>
-      {children}
-      {image && <ImageDialog image={image} close={() => setImage(null)} />}
-    </>
-  );
+  return image && <ImageDialog image={image} close={() => setImage(null)} />;
 }

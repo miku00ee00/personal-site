@@ -2,14 +2,10 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { Magnetic } from "#components/ui/magnetic.component";
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  shape,
-  space,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { objectMarker } from "../../_design/object-feedback.stylex";

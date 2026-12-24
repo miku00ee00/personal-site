@@ -1,14 +1,13 @@
 import { useSyncExternalStore } from "react";
 
-import { media } from "#design/tokens.stylex";
+import { deskWideQuery } from "../_design/layout.stylex";
 
-const wideQuery = media.deskWide.replace("@media ", "");
 function subscribeWidth(update: () => void) {
-  const query = matchMedia(wideQuery);
+  const query = matchMedia(deskWideQuery);
   query.addEventListener("change", update);
   return () => query.removeEventListener("change", update);
 }
-const readWidth = () => matchMedia(wideQuery).matches;
+const readWidth = () => matchMedia(deskWideQuery).matches;
 const serverWidth = () => null;
 
 export function useWideDesk() {

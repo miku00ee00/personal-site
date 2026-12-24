@@ -1,9 +1,11 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 
-import { font, shape, material } from "#design/tokens.stylex";
+import { shape } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
+import { recordMaterial } from "../../_design/materials.stylex";
 import { recordMarker } from "../../_design/object-feedback.stylex";
 import { usePlayback } from "./playback.hook";
 import { RecordControls } from "./record-controls.component";
@@ -18,7 +20,7 @@ const styles = stylex.create({
   },
   empty: {
     marginTop: "24px",
-    color: material.playerText,
+    color: recordMaterial.text,
     fontFamily: font.mono,
     fontSize: font.small,
   },

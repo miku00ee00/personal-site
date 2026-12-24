@@ -1,15 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { Link as LinkIcon } from "lucide-react";
 
-import type { StyleInput } from "#design/style.type";
-
 import { feedback } from "../_design/object-feedback.stylex";
 export function ObjectFeedback({
   label,
   xstyle,
 }: Readonly<{
   label: string;
-  xstyle?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
 }>) {
   return (
     <span

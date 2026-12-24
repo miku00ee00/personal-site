@@ -1,14 +1,13 @@
+import type { StyleXStyles } from "@stylexjs/stylex";
 import type { CSSProperties, ReactNode } from "react";
 import type { ValueOf } from "type-fest";
-
-import type { StyleInput } from "#design/style.type";
 
 import type { MODAL_BOUNDARY } from "./modal.const";
 export type ModalId = string;
 export interface Options {
   boundary: ValueOf<typeof MODAL_BOUNDARY>;
   positionAnchor: CSSProperties["positionAnchor"];
-  containerStyles?: StyleInput;
+  containerStyles?: StyleXStyles;
 }
 export interface ModalEntry {
   id: ModalId;

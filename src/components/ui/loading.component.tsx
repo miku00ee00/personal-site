@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { LoaderCircle } from "lucide-react";
 
-import type { StyleInput } from "#design/style.type";
-import { color, font, media, space } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } });
 const styles = stylex.create({
@@ -39,7 +40,7 @@ export default function Loading({
 }: Readonly<{
   compact?: boolean;
   tone?: "default" | "inherit";
-  xstyle?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
 }>) {
   return (
     <output

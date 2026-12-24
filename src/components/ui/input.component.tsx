@@ -1,8 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentPropsWithRef } from "react";
 
-import type { StyleInput } from "#design/style.type";
-import { color, font, motionToken, shape } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { fieldStyles } from "./field.style";
 
@@ -61,7 +63,7 @@ const styles = stylex.create({
 });
 const sizes = { sm: styles.sm, md: styles.md, lg: styles.lg } as const;
 interface Props extends ComponentPropsWithRef<"input"> {
-  xstyle?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
   controlSize?: keyof typeof sizes;
   invalid?: boolean;
   label?: string;

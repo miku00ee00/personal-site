@@ -13,6 +13,7 @@ import {
 import type { ArticleHeading } from "#lib/shared/content/article.helper";
 
 import { useArticleTocMotion } from "./article-toc-motion.hook";
+import { tocWideQuery } from "./article-toc.style";
 
 export function useArticleToc(headings: readonly ArticleHeading[]) {
   const root = useRef<HTMLDivElement>(null);
@@ -54,7 +55,7 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
     changeOpen(false);
   };
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 1280px)");
+    const query = window.matchMedia(tocWideQuery);
     const update = () => {
       setWide(query.matches);
       setOpen(false);

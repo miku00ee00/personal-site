@@ -1,13 +1,9 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
-import { LazyMotion, domAnimation } from "framer-motion";
 import * as motion from "framer-motion/m";
-import { Provider } from "jotai";
-import { Suspense, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-import ThemeSync from "#components/shared/theme-sync.component";
 import ThemeToggle from "#components/shared/theme-toggle.component";
-import { ImageViewer } from "#components/ui/image-viewer.component";
 
 import { foundation } from "../../_design/foundation.style";
 import { NavRecord } from "../record-player/nav-record.component";
@@ -18,30 +14,11 @@ import { NavigationContext } from "./desk-navigation.component";
 import { useDeskNavigation } from "./desk-navigation.hook";
 import { shell } from "./desk-shell.style";
 import { HomeSignature } from "./home-signature.component";
-import { RingCursor } from "./ring-cursor.component";
 import { RouteReadinessContext } from "./route-readiness.hook";
 import { useDeskScroll } from "./use-desk-scroll.hook";
 import { ViewportOverlayContext } from "./viewport-overlay.component";
-export function DeskShell({
-  children,
-  playback,
-}: Readonly<{ children: ReactNode; playback: ReactNode }>) {
-  return (
-    <Provider>
-      <LazyMotion features={domAnimation}>
-        <ThemeSync />
-        <RingCursor />
-        <ImageViewer>
-          {playback}
-          <Suspense fallback={null}>
-            <DeskShellContent>{children}</DeskShellContent>
-          </Suspense>
-        </ImageViewer>
-      </LazyMotion>
-    </Provider>
-  );
-}
-function DeskShellContent({ children }: Readonly<{ children: ReactNode }>) {
+
+export function DeskShell({ children }: Readonly<{ children: ReactNode }>) {
   const navigation = useDeskNavigation();
   const { pathname, entryControls, content, active, navigate } = navigation;
   const menu = useDeskMenu(pathname);

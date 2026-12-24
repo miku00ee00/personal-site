@@ -6,6 +6,7 @@ import {
   SideMenu,
   useBlockNoteEditor,
   useComponentsContext,
+  usePortalElement,
 } from "@blocknote/react";
 import * as stylex from "@stylexjs/stylex";
 import { Columns3, Minus, Plus, X } from "lucide-react";
@@ -84,6 +85,7 @@ export function ColumnSideMenu() {
 function ColumnSettings() {
   const editor = useBlockNoteEditor(cmsSchema);
   const components = useComponentsContext();
+  const portalElement = usePortalElement();
   const {
     freeze,
     unfreeze,
@@ -104,7 +106,12 @@ function ColumnSettings() {
       onPointerEnter={freeze}
       onPointerLeave={unfreeze}
     >
-      <Popover.Root open={open} onOpenChange={setOpen} position="right">
+      <Popover.Root
+        open={open}
+        onOpenChange={setOpen}
+        position="right"
+        portalElement={portalElement}
+      >
         <Popover.Trigger>
           <components.SideMenu.Button
             className="bn-button"

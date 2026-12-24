@@ -2,6 +2,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
+import { ROUTES } from "#lib/shared/routes/routes.const";
+
 import { createSessionToken, SESSION_SECONDS } from "../auth/session.helper";
 import { SESSION_COOKIE } from "../auth/session.service";
 import { ENV } from "../env.schema";
@@ -15,16 +17,20 @@ export const login = async (token: string) => {
     await createSessionToken(ADMIN_TOKEN, new Date()),
     {
       httpOnly: true,
-      secure: ENV.NODE_ENV === "production",
+      secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
       path: "/",
       maxAge: SESSION_SECONDS,
     },
   );
-  redirect("/dashboard/posts");
+  redirect(ROUTES.DASHBOARD.POSTS);
 };
 
 export const logout = async () => {
   (await cookies()).delete(SESSION_COOKIE);
-  redirect("/auth");
+};
+
+export const logoutAndRedirect = async () => {
+  await logout();
+  redirect(ROUTES.AUTH);
 };

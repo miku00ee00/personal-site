@@ -3,17 +3,14 @@ import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import {
-  color,
-  font,
-  media,
-  shadow,
-  shape,
-  space,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 import type { IntroConfig } from "#lib/shared/desk/desk-configuration.schema";
 
 import { foundation } from "../../_design/foundation.style";
+import { deskMedia } from "../../_design/layout.stylex";
+import { objectShadow } from "../../_design/materials.stylex";
 import { Intro } from "./intro.component";
 import { desk } from "./reading-desk.style";
 
@@ -22,7 +19,7 @@ const styles = stylex.create({
     height: "100%",
     containerType: "inline-size",
     containerName: "desk",
-    display: { default: "grid", [media.deskWide]: "none" },
+    display: { default: "grid", [deskMedia.wide]: "none" },
     alignItems: "safe center",
     justifyItems: "center",
     paddingInline: space.md,
@@ -39,11 +36,11 @@ const styles = stylex.create({
     textAlign: "center",
     paddingBottom: {
       default: "clamp(0px, 4dvh, 40px)",
-      [media.compactShort]: 0,
+      [deskMedia.narrowShort]: 0,
     },
   },
   withLamp: {
-    paddingTop: { default: "120px", [media.compactShort]: "64px" },
+    paddingTop: { default: "120px", [deskMedia.narrowShort]: "64px" },
   },
   preview: { position: "relative", minHeight: 0, overflow: "clip" },
   concealed: { visibility: "hidden" },
@@ -85,7 +82,7 @@ const styles = stylex.create({
     borderRadius: shape.panel,
     padding: space.lg,
     margin: "auto",
-    boxShadow: shadow.lifted,
+    boxShadow: objectShadow.lifted,
     "::backdrop": { backgroundColor: color.overlay },
   },
   head: {

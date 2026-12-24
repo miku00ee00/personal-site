@@ -1,6 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color, font, media, space } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 export const contentStyles = stylex.create({
   title: {
     fontFamily: font.display,

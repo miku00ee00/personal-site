@@ -1,8 +1,6 @@
 "use client";
 import { flushSync } from "react-dom";
 
-import { motionToken } from "#design/tokens.stylex";
-
 let transition: ViewTransition | undefined;
 let revision = 0;
 
@@ -14,7 +12,7 @@ export const applyThemeChange = (apply: () => void, animate: boolean) => {
     if (current !== revision) return;
     flushSync(apply);
     // Resolve component color transitions before taking the new-theme snapshot.
-    void document.documentElement.offsetWidth;
+    document.documentElement.getBoundingClientRect();
     for (const animation of document.getAnimations()) {
       if (
         typeof CSSTransition !== "undefined" &&
@@ -49,7 +47,7 @@ export const applyThemeChange = (apply: () => void, animate: boolean) => {
           effect.pseudoElement?.startsWith("::view-transition")
         ) {
           effect.updateTiming({
-            duration: motionToken.themeDuration,
+            duration: 300,
             easing: "ease-in-out",
           });
         }

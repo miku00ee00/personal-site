@@ -2,19 +2,14 @@ import { clamp } from "es-toolkit";
 import { useMotionValue, useSpring } from "framer-motion";
 import { useEffect, type PointerEvent } from "react";
 
-import { motionToken } from "#design/tokens.stylex";
-
 const spring = {
-  stiffness: motionToken.magneticStiffness,
-  damping: motionToken.magneticDamping,
-  mass: motionToken.magneticMass,
+  stiffness: 180,
+  damping: 18,
+  mass: 0.5,
 };
+const maxOffset = 7;
 const offset = (distance: number) =>
-  clamp(
-    distance * motionToken.magneticStrength,
-    -motionToken.magneticLimit,
-    motionToken.magneticLimit,
-  );
+  clamp(distance * 0.22, -maxOffset, maxOffset);
 
 export function useMagnetic() {
   const targetX = useMotionValue(0);

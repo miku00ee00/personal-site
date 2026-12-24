@@ -1,6 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color, font, shape, space } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
+
+import { codeColor } from "./code-block.stylex";
 export const blocknoteStyles = stylex.create({
   readonly: {
     "--cms-anchor-offset": `calc(${shape.header} + 24px)`,
@@ -30,19 +34,19 @@ export const blocknoteStyles = stylex.create({
     "--bn-border-radius": shape.control,
     "--bn-font-family": font.body,
     "--cms-code-font": font.mono,
-    "--shiki-foreground": color.codeText,
+    "--shiki-foreground": codeColor.text,
     "--shiki-background": color.surfaceMuted,
-    "--shiki-token-constant": color.codeNumber,
-    "--shiki-token-string": color.codeString,
-    "--shiki-token-comment": color.codeComment,
-    "--shiki-token-keyword": color.codeKeyword,
-    "--shiki-token-parameter": color.codeText,
-    "--shiki-token-function": color.codeFunction,
-    "--shiki-token-string-expression": color.codeString,
-    "--shiki-token-punctuation": color.codeOperator,
-    "--shiki-token-link": color.codeFunction,
-    "--shiki-token-inserted": color.codeString,
-    "--shiki-token-deleted": color.codeRegex,
+    "--shiki-token-constant": codeColor.number,
+    "--shiki-token-string": codeColor.string,
+    "--shiki-token-comment": codeColor.comment,
+    "--shiki-token-keyword": codeColor.keyword,
+    "--shiki-token-parameter": codeColor.text,
+    "--shiki-token-function": codeColor.function,
+    "--shiki-token-string-expression": codeColor.string,
+    "--shiki-token-punctuation": codeColor.operator,
+    "--shiki-token-link": codeColor.function,
+    "--shiki-token-inserted": codeColor.string,
+    "--shiki-token-deleted": codeColor.regex,
     "--cms-column-gap": space.sm,
   },
 });

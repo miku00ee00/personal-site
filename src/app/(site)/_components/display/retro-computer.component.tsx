@@ -4,17 +4,13 @@ import { useAtom } from "jotai";
 import dynamic from "next/dynamic";
 import { Activity, useId, useState } from "react";
 
-import {
-  font,
-  media,
-  motionToken,
-  shadow,
-  shape,
-  space,
-  material,
-} from "#design/tokens.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
+import { deskMedia } from "../../_design/layout.stylex";
+import { displayMaterial, objectShadow } from "../../_design/materials.stylex";
 import { DeskClock } from "./desk-clock.component";
 import { displayPrograms } from "./display-content.const";
 import type { DisplayProgram } from "./display-content.schema";
@@ -38,8 +34,8 @@ const styles = stylex.create({
     width: "100%",
     borderRadius: "10px",
     padding: "13px",
-    backgroundColor: material.casing,
-    boxShadow: `inset 0 -4px 0 ${material.casingShade}, ${shadow.lifted}`,
+    backgroundColor: displayMaterial.casing,
+    boxShadow: `inset 0 -4px 0 ${displayMaterial.casingShade}, ${objectShadow.lifted}`,
     transitionProperty: "transform",
     transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
     transitionTimingFunction: motionToken.ease,
@@ -51,13 +47,13 @@ const styles = stylex.create({
     paddingInline: space.md,
     paddingTop: space.md,
     paddingBottom: "54px",
-    backgroundColor: material.screen,
-    backgroundImage: material.scans,
-    color: material.phosphor,
+    backgroundColor: displayMaterial.screen,
+    backgroundImage: displayMaterial.scans,
+    color: displayMaterial.phosphor,
     fontFamily: font.mono,
-    fontSize: font.terminal,
+    fontSize: "14px",
     lineHeight: 1.65,
-    boxShadow: shadow.inset,
+    boxShadow: "inset 0 3px 8px #15191180, inset 0 0 2px #000",
   },
   controls: {
     borderWidth: 0,
@@ -84,7 +80,7 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderRadius: shape.small,
     backgroundColor: "transparent",
-    color: material.phosphor,
+    color: displayMaterial.phosphor,
     opacity: { default: 0.7, ":hover": 1, ":disabled": 0.3 },
   },
   selected: {
@@ -93,26 +89,26 @@ const styles = stylex.create({
   viewport: { position: "relative", height: "100%", overflow: "hidden" },
   panel: {
     height: "100%",
-    overflowY: { default: "hidden", [media.deskWide]: "auto" },
+    overflowY: { default: "hidden", [deskMedia.wide]: "auto" },
     scrollbarWidth: "thin",
     paddingRight: "2px",
   },
   program: {
     height: "100%",
     animationName: { default: enter, [media.reduce]: "none" },
-    animationDuration: motionToken.displaySwitch,
+    animationDuration: "220ms",
   },
-  guestbookProgram: { minHeight: { default: 0, [media.deskWide]: "220px" } },
+  guestbookProgram: { minHeight: { default: 0, [deskMedia.wide]: "220px" } },
   scan: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     height: "3px",
-    backgroundColor: material.phosphor,
+    backgroundColor: displayMaterial.phosphor,
     pointerEvents: "none",
     animationName: { default: scan, [media.reduce]: "none" },
-    animationDuration: motionToken.displayScan,
+    animationDuration: "280ms",
     animationTimingFunction: "linear",
     opacity: 0,
   },

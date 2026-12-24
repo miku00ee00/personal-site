@@ -1,38 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color, font, motionToken, shape, space } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
 
 export const foundation = stylex.create({
   focus: {
     outline: { default: "none", ":focus-visible": `2px solid ${color.focus}` },
     outlineOffset: "5px",
-  },
-  control: {
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.xs,
-    minHeight: shape.touch,
-    paddingInline: space.md,
-    backgroundColor: color.surface,
-    color: color.text,
-    borderWidth: "1px",
-    borderStyle: "solid",
-    borderColor: `${color.line}`,
-    borderRadius: shape.control,
-    fontFamily: font.mono,
-    fontSize: font.small,
-    transitionDuration: motionToken.fast,
-    transitionProperty: "background-color, transform",
-    opacity: { default: 1, ":disabled": 0.45 },
-  },
-  eyebrow: {
-    fontFamily: font.mono,
-    fontSize: font.tiny,
-    letterSpacing: "0.13em",
-    fontWeight: font.regular,
-    color: color.muted,
-    lineHeight: 1.7,
   },
   objectLink: { display: "block" },
   srOnly: {

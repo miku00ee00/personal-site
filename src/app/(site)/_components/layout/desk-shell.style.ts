@@ -1,25 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  shape,
-  space,
-  material,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
+import { deskMedia, siteLayout } from "../../_design/layout.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
 const texture = `radial-gradient(${color.texture} 0.6px, transparent 0.6px)`;
 
 export const shell = stylex.create({
   root: {
-    minWidth: shape.publicMinWidth,
+    minWidth: siteLayout.minWidth,
     "::selection": { backgroundColor: color.selection, color: color.text },
-    backgroundColor: color.canvas,
-    color: color.text,
-    fontFamily: font.body,
     minHeight: "100svh",
     overflowX: "clip",
     display: "flex",
@@ -32,7 +25,7 @@ export const shell = stylex.create({
     top: 0,
     left: 0,
     right: 0,
-    height: shape.progress,
+    height: "3px",
     backgroundColor: color.accent,
     transformOrigin: "0% 50%",
     pointerEvents: "none",
@@ -72,12 +65,12 @@ export const shell = stylex.create({
       content: '""',
       position: "absolute",
       inset: "0 0 -16px",
-      backgroundColor: color.navigationGlass,
+      backgroundColor: "light-dark(#f4f4f5cc, #18181bcc)",
       backdropFilter: "blur(10px)",
       opacity: 0,
       zIndex: -1,
       pointerEvents: "none",
-      maskImage: material.menuMask,
+      maskImage: "linear-gradient(#000 0 calc(100% - 36px), transparent 100%)",
       transitionProperty: "opacity",
       transitionDelay: { default: "80ms", [media.reduce]: "0s" },
       transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
@@ -87,7 +80,7 @@ export const shell = stylex.create({
   homeHeader: {
     gridTemplateColumns: {
       default: "minmax(0, 1fr) auto auto auto",
-      [media.deskWide]: "minmax(0, 1fr) auto auto",
+      [deskMedia.wide]: "minmax(0, 1fr) auto auto",
     },
   },
   headerScrolled: { "::before": { opacity: 1 } },
@@ -152,9 +145,9 @@ export const shell = stylex.create({
   curtain: {
     position: "fixed",
     inset: 0,
-    backgroundColor: color.curtain,
-    color: color.curtainText,
-    zIndex: motionToken.overlay,
+    backgroundColor: color.surfaceMuted,
+    color: color.text,
+    zIndex: 100,
     display: "flex",
     flexDirection: "column",
     gap: space.lg,
@@ -168,7 +161,7 @@ export const shell = stylex.create({
     top: "-12vh",
     height: "14vh",
     width: "100%",
-    backgroundColor: color.curtain,
+    backgroundColor: color.surfaceMuted,
     borderTopLeftRadius: "50%",
     borderTopRightRadius: "50%",
     borderBottomRightRadius: 0,
@@ -179,7 +172,7 @@ export const shell = stylex.create({
     bottom: "-12vh",
     height: "14vh",
     width: "100%",
-    backgroundColor: color.curtain,
+    backgroundColor: color.surfaceMuted,
     borderTopLeftRadius: 0,
     borderTopRightRadius: 0,
     borderBottomRightRadius: "50%",
@@ -196,7 +189,7 @@ export const shell = stylex.create({
     width: "9px",
     height: "9px",
     borderRadius: shape.round,
-    backgroundColor: color.curtainText,
+    backgroundColor: color.text,
   },
   hidden: { visibility: "hidden", pointerEvents: "none" },
 });

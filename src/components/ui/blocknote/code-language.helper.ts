@@ -3,7 +3,13 @@ import * as stylex from "@stylexjs/stylex";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { codeStyles as styles } from "./code-block.style";
-import { codeLanguages } from "./code-highlight.service";
+import shikiLanguages from "./code-languages.generated.json";
+
+const codeLanguages = [
+  { id: "text", name: "Plain text", aliases: ["txt", "plaintext"] },
+  { id: "plantuml", name: "PlantUML", aliases: ["puml"] },
+  ...shikiLanguages,
+];
 
 /** A searchable combobox outside the clipped code surface, without changing document content while typing. */
 export function createCodeLanguageInput(

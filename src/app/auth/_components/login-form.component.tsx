@@ -7,14 +7,10 @@ import { toast } from "sonner";
 import Button from "#components/ui/button.component";
 import IconButton from "#components/ui/icon-button.component";
 import Input from "#components/ui/input.component";
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  shape,
-  space,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 import { login } from "#lib/server/actions/auth.actions";
 
 const styles = stylex.create({

@@ -1,5 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
+import { motionToken } from "#design/index";
+
+import { tocExpandDurationMs } from "./article-toc.style";
+
 type RowPosition = Readonly<{ node: HTMLElement; rect: DOMRect }>;
 type Layout = Readonly<{
   navigation: DOMRect;
@@ -96,12 +100,9 @@ export function useArticleTocMotion(
     const last = readLayout(element, nav);
     const surface = element.querySelector<HTMLElement>("[data-toc-surface]");
     if (!last || !surface) return;
-    const style = getComputedStyle(element);
     const timing: KeyframeAnimationOptions = {
-      duration: Number.parseFloat(
-        style.getPropertyValue("--toc-motion-duration"),
-      ),
-      easing: style.getPropertyValue("--toc-motion-easing").trim(),
+      duration: tocExpandDurationMs,
+      easing: motionToken.ease,
     };
     const animate = (node: HTMLElement, keyframes: Keyframe[]) => {
       animations.current.push(node.animate(keyframes, timing));

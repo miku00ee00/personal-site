@@ -2,17 +2,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { Disc3, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  shape,
-  space,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
 
 import { foundation } from "../../_design/foundation.style";
+import { deskMedia } from "../../_design/layout.stylex";
 import { useWideDesk } from "../../_hooks/use-wide-desk.hook";
 import type { useDeskMenu } from "../layout/desk-menu.hook";
 import { usePlayback } from "./playback.hook";
@@ -23,7 +20,7 @@ const styles = stylex.create({
   root: { display: "contents" },
   trigger: { position: "relative", gridRow: "1", gridColumn: "2" },
   icon: { position: "relative", display: "grid", placeItems: "center" },
-  home: { display: { default: "contents", [media.deskWide]: "none" } },
+  home: { display: { default: "contents", [deskMedia.wide]: "none" } },
   control: {
     display: "inline-grid",
     placeItems: "center",

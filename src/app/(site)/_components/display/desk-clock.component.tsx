@@ -1,15 +1,12 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  font,
-  motionToken,
-  shape,
-  space,
-  material,
-} from "#design/tokens.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
+import { displayMaterial } from "../../_design/materials.stylex";
 import { useClock } from "./use-clock.hook";
 
 const styles = stylex.create({
@@ -28,9 +25,9 @@ const styles = stylex.create({
     borderStyle: "solid",
     backgroundColor: "transparent",
     color: {
-      default: material.phosphor,
-      ":hover": material.phosphor,
-      ":focus-visible": material.phosphor,
+      default: displayMaterial.phosphor,
+      ":hover": displayMaterial.phosphor,
+      ":focus-visible": displayMaterial.phosphor,
     },
     opacity: { default: 0.7, ":hover": 1, ":focus-visible": 1 },
     fontFamily: font.mono,

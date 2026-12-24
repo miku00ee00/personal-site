@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import * as motion from "framer-motion/m";
 import type { ReactNode } from "react";
 
-import { motionToken, shape } from "#design/tokens.stylex";
+import { shape } from "#design/tokens/layout.stylex";
 
 import { useMagnetic } from "./magnetic.hook";
 
@@ -13,8 +13,8 @@ const styles = stylex.create({
     "::before": {
       content: '""',
       position: "absolute",
-      insetInline: `calc(0px - ${motionToken.magneticReachX})`,
-      insetBlock: `calc(0px - ${motionToken.magneticReachY})`,
+      insetInline: "-8px",
+      insetBlock: "-10px",
     },
     display: "inline-flex",
     alignItems: "center",

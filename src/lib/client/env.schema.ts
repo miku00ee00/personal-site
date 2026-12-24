@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-import { resolveAppTimeZone } from "#lib/shared/time-zone.helper";
+import { timeZoneSchema } from "#lib/shared/time-zone.schema";
 
 const envSchema = z.object({
-  NEXT_PUBLIC_APP_TIMEZONE: z.string().optional().transform(resolveAppTimeZone),
+  NEXT_PUBLIC_APP_TIMEZONE: timeZoneSchema,
 });
 
 export const ENV = envSchema.parse({

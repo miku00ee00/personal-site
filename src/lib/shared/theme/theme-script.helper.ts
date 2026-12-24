@@ -7,10 +7,7 @@ import {
 } from "./theme.const";
 
 // The pre-paint script uses the same constants as the runtime, without serializing functions.
-export const createThemeScript = (
-  darkThemeClasses: readonly string[],
-  lightThemeClasses: readonly string[] = [],
-): string => `(() => {
+export const createThemeScript = (): string => `(() => {
   const Theme = ${JSON.stringify(Theme)};
   let stored;
   try { stored = localStorage.getItem(${JSON.stringify(THEME_STORAGE_KEY)}); } catch {}
@@ -24,7 +21,4 @@ export const createThemeScript = (
   const root = document.documentElement;
   root.setAttribute(${JSON.stringify(THEME_ATTRIBUTE)}, resolved);
   root.setAttribute(${JSON.stringify(THEME_PREFERENCE_ATTRIBUTE)}, preference);
-  root.style.colorScheme = resolved;
-  for (const name of ${JSON.stringify(darkThemeClasses)}) root.classList.toggle(name, resolved === Theme.DARK);
-  for (const name of ${JSON.stringify(lightThemeClasses)}) root.classList.toggle(name, resolved === Theme.LIGHT);
 })();`;

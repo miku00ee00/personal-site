@@ -1,13 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 
 import Loading from "#components/ui/loading.component";
-import { material, space } from "#design/tokens.stylex";
+import { space } from "#design/tokens/layout.stylex";
+
+import { displayMaterial } from "../../_design/materials.stylex";
 const styles = stylex.create({
   root: {
     height: "100%",
     minHeight: 0,
     padding: space.md,
-    color: material.phosphor,
+    color: displayMaterial.phosphor,
   },
 });
 export function DisplayLoading() {

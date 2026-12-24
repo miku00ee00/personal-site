@@ -3,7 +3,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { Toaster } from "sonner";
 
-import { color, space, shadow, font, layer } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { layer, space } from "#design/tokens/layout.stylex";
+import { shadow } from "#design/tokens/shadow.stylex";
+import { font } from "#design/tokens/typography.stylex";
 import { useResolvedTheme } from "#lib/client/theme/theme.hook";
 
 export default function ToastProvider() {

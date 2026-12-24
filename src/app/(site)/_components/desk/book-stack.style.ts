@@ -1,14 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  shadow,
-  material,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
+import { deskMedia } from "../../_design/layout.stylex";
+import { deskMaterial, objectShadow } from "../../_design/materials.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
 
 export const styles = stylex.create({
@@ -29,45 +27,45 @@ export const styles = stylex.create({
     top: "24px",
     width: {
       default: "175px",
-      [media.deskWide]: "clamp(122px, 19.5dvh, 175px)",
+      [deskMedia.wide]: "clamp(122px, 19.5dvh, 175px)",
     },
     height: {
       default: "217px",
-      [media.deskWide]: "clamp(151px, 24.2dvh, 217px)",
+      [deskMedia.wide]: "clamp(151px, 24.2dvh, 217px)",
     },
     borderTopLeftRadius: "3px",
     borderTopRightRadius: "6px",
     borderBottomRightRadius: "6px",
     borderBottomLeftRadius: "3px",
-    backgroundColor: material.bookBack,
+    backgroundColor: deskMaterial.bookBack,
     transform: "rotate(-12deg)",
-    boxShadow: shadow.contact,
+    boxShadow: objectShadow.contact,
     borderLeftWidth: "8px",
     borderLeftStyle: "solid",
-    borderLeftColor: material.bookSpine,
+    borderLeftColor: deskMaterial.bookSpine,
   },
   book: {
     position: "relative",
     width: {
       default: "175px",
-      [media.deskWide]: "clamp(122px, 19.5dvh, 175px)",
+      [deskMedia.wide]: "clamp(122px, 19.5dvh, 175px)",
     },
     height: {
       default: "224px",
-      [media.deskWide]: "clamp(156px, 25dvh, 224px)",
+      [deskMedia.wide]: "clamp(156px, 25dvh, 224px)",
     },
-    backgroundColor: material.book,
-    backgroundImage: material.cloth,
-    color: material.bookInk,
-    boxShadow: `${shadow.book}, ${shadow.lifted}`,
+    backgroundColor: deskMaterial.book,
+    backgroundImage: deskMaterial.cloth,
+    color: deskMaterial.bookInk,
+    boxShadow: `inset 6px 0 8px #172d1a35, inset 9px 0 1px #ffffff18, ${objectShadow.lifted}`,
     borderTopLeftRadius: "3px",
     borderTopRightRadius: "6px",
     borderBottomRightRadius: "6px",
     borderBottomLeftRadius: "3px",
-    paddingTop: { default: "24px", [media.deskShort]: "16px" },
-    paddingRight: { default: "24px", [media.deskShort]: "16px" },
-    paddingBottom: { default: "20px", [media.deskShort]: "14px" },
-    paddingLeft: { default: "28px", [media.deskShort]: "20px" },
+    paddingTop: { default: "24px", [deskMedia.wideShort]: "16px" },
+    paddingRight: { default: "24px", [deskMedia.wideShort]: "16px" },
+    paddingBottom: { default: "20px", [deskMedia.wideShort]: "14px" },
+    paddingLeft: { default: "28px", [deskMedia.wideShort]: "20px" },
     transform: {
       default: "rotate(-3deg)",
       [stylex.when.ancestor(":hover", objectMarker)]:
@@ -84,7 +82,7 @@ export const styles = stylex.create({
     justifyContent: "space-between",
     borderBottomWidth: "6px",
     borderBottomStyle: "double",
-    borderBottomColor: `${material.paperEdge}`,
+    borderBottomColor: `${deskMaterial.paperEdge}`,
   },
   bookIssue: {
     fontFamily: font.mono,
@@ -97,7 +95,7 @@ export const styles = stylex.create({
     fontFamily: font.display,
     fontSize: {
       default: "clamp(22px, 3.56dvh, 32px)",
-      [media.deskShort]: "22px",
+      [deskMedia.wideShort]: "22px",
     },
     fontWeight: font.regular,
     lineHeight: 1.05,

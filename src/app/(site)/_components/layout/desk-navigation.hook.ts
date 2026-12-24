@@ -14,6 +14,7 @@ import {
 } from "react";
 
 import { lockScrolling } from "#lib/client/scroll/scroll-lock.service";
+import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { shouldPlayIntro, shuffleGreetings } from "./intro.helper";
 import { navigation, introGreetings } from "./navigation.const";
@@ -34,7 +35,7 @@ const routeLabel = (href: string) =>
     (item) =>
       item.href === href ||
       (item.href !== "/" && href.startsWith(`${item.href}/`)),
-  )?.label ?? "Design system";
+  )?.label ?? defaultDictionary.meta.siteTitle;
 
 export function useDeskNavigation() {
   const urlPathname = usePathname();

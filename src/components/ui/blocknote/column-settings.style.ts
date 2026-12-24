@@ -1,6 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color, font, space, shape } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 export const columnSettingsStyles = stylex.create({
   dropdown: { overflowY: "auto", padding: 0 },

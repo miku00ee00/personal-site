@@ -2,7 +2,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 
-import { lampOff } from "#design/tokens.stylex";
 import type {
   DeskConfiguration,
   DeskItemType,
@@ -13,6 +12,7 @@ import { CompactHome } from "./compact-home.component";
 import { DeskItemFrame } from "./desk-item.component";
 import { renderDeskItem } from "./desk-item.registry";
 import { lampOnAtom } from "./lamp.atom";
+import { lampOff } from "./lamp.stylex";
 import { desk } from "./reading-desk.style";
 
 const readingOrder = [

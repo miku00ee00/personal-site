@@ -2,8 +2,9 @@ import * as stylex from "@stylexjs/stylex";
 import Image from "next/image";
 import { useState } from "react";
 
-import { shape, material } from "#design/tokens.stylex";
+import { shape } from "#design/tokens/layout.stylex";
 
+import { displayMaterial } from "../../_design/materials.stylex";
 import { getGuestbookAvatarUrl } from "./guestbook-avatar.helper";
 import { GuestbookFieldIcon } from "./guestbook-field-icon.component";
 
@@ -24,7 +25,7 @@ const styles = stylex.create({
     display: "grid",
     placeItems: "center",
     borderRadius: shape.round,
-    color: material.phosphor,
+    color: displayMaterial.phosphor,
     overflow: "hidden",
   },
   image: {

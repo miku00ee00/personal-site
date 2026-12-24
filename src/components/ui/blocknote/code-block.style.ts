@@ -1,6 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color, font, shape, space, shadow } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { shadow } from "#design/tokens/shadow.stylex";
+import { font } from "#design/tokens/typography.stylex";
+
+import { codeColor } from "./code-block.stylex";
 
 export const codeStyles = stylex.create({
   root: {
@@ -13,7 +18,7 @@ export const codeStyles = stylex.create({
     borderRadius: shape.control,
     overflow: "hidden",
     backgroundColor: color.surfaceMuted,
-    color: color.codeText,
+    color: codeColor.text,
   },
   toolbar: {
     display: "flex",

@@ -1,13 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import {
-  material,
-  media,
-  motionToken,
-  shadow,
-  shape,
-} from "#design/tokens.stylex";
+import { media, shape } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+
+import { objectShadow, recordMaterial } from "../../_design/materials.stylex";
 
 const spin = stylex.keyframes({
   from: { transform: "rotate(0deg)" },
@@ -20,17 +17,17 @@ const styles = stylex.create({
     position: "absolute",
     inset: 0,
     borderRadius: shape.round,
-    backgroundColor: material.vinyl,
-    backgroundImage: `repeating-radial-gradient(circle, transparent 0 2px, ${material.grooves} 3px, transparent 4px), ${material.vinylSheen}`,
-    boxShadow: shadow.lifted,
+    backgroundColor: recordMaterial.vinyl,
+    backgroundImage: `repeating-radial-gradient(circle, transparent 0 2px, ${recordMaterial.grooves} 3px, transparent 4px), ${recordMaterial.sheen}`,
+    boxShadow: objectShadow.lifted,
     borderWidth: "3px",
     borderStyle: "solid",
-    borderColor: `${material.vinyl}`,
+    borderColor: `${recordMaterial.vinyl}`,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     animationName: spin,
-    animationDuration: motionToken.record,
+    animationDuration: "8s",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
     animationPlayState: "paused",
@@ -41,25 +38,25 @@ const styles = stylex.create({
   hole: {
     width: "58px",
     height: "58px",
-    backgroundColor: material.recordMark,
+    backgroundColor: recordMaterial.mark,
     borderRadius: shape.round,
     borderWidth: "1px",
     borderStyle: "solid",
-    borderColor: material.recordLabel,
+    borderColor: recordMaterial.label,
     display: "grid",
     placeItems: "center",
     position: "absolute",
     left: "50%",
     top: "50%",
     transform: "translate(-50%, -50%)",
-    color: material.vinyl,
+    color: recordMaterial.vinyl,
     pointerEvents: "none",
   },
   spindle: {
     width: "7px",
     height: "7px",
     borderRadius: shape.round,
-    backgroundColor: material.vinyl,
+    backgroundColor: recordMaterial.vinyl,
   },
   arm: {
     pointerEvents: "none",
@@ -69,8 +66,8 @@ const styles = stylex.create({
     right: "32px",
     top: "-3px",
     borderRadius: "5px",
-    backgroundImage: material.tonearm,
-    boxShadow: shadow.detail,
+    backgroundImage: recordMaterial.tonearm,
+    boxShadow: objectShadow.detail,
     transform: "rotate(-12deg)",
     transformOrigin: "50% 12px",
     transitionProperty: "transform",
@@ -85,8 +82,8 @@ const styles = stylex.create({
     width: "27px",
     height: "27px",
     borderRadius: shape.round,
-    backgroundImage: material.pivot,
-    boxShadow: shadow.contact,
+    backgroundImage: recordMaterial.pivot,
+    boxShadow: objectShadow.contact,
   },
   needle: {
     position: "absolute",
@@ -94,7 +91,7 @@ const styles = stylex.create({
     left: "-2px",
     width: "13px",
     height: "27px",
-    backgroundColor: material.recordLabel,
+    backgroundColor: recordMaterial.label,
     borderRadius: "3px",
     transform: "rotate(-12deg)",
   },

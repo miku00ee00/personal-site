@@ -1,40 +1,39 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  color,
-  font,
-  layer,
-  media,
-  motionToken,
-  space,
-  shape,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { layer, media, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
+import { siteLayout } from "../../../_design/layout.stylex";
+
+export const tocWideQuery = "(min-width: 1280px)";
+export const tocExpandDurationMs = 440;
+
+const wide = `@media ${tocWideQuery}`;
 const top = "var(--toc-top, 50dvh)";
 const expandedWidth = "min(304px, calc(100vw - 48px))";
-const desktopLeft = `calc(50% + ${shape.reading} / 2 + ${space.md})`;
-const desktopWidth = `min(232px, calc(50vw - ${shape.reading} / 2 - ${space.md} - ${space.lg}))`;
+const desktopLeft = `calc(50% + ${siteLayout.readingWidth} / 2 + ${space.md})`;
+const desktopWidth = `min(232px, calc(50vw - ${siteLayout.readingWidth} / 2 - ${space.md} - ${space.lg}))`;
 const availableHeight = "var(--toc-available-height, calc(100dvh - 120px))";
 
 export const tocStyles = stylex.create({
   root: {
     position: "fixed",
     top,
-    right: { default: "8px", [media.tocWide]: "auto" },
-    left: { default: "auto", [media.tocWide]: desktopLeft },
-    width: { default: "32px", [media.tocWide]: desktopWidth },
+    right: { default: "8px", [wide]: "auto" },
+    left: { default: "auto", [wide]: desktopLeft },
+    width: { default: "32px", [wide]: desktopWidth },
     maxHeight: availableHeight,
-    paddingInline: { default: 0, [media.tocWide]: space.sm },
+    paddingInline: { default: 0, [wide]: space.sm },
     isolation: "isolate",
     zIndex: 15,
     contain: "layout style",
-    "--toc-motion-duration": motionToken.tocExpand,
-    "--toc-motion-easing": motionToken.ease,
   },
   surface: {
     position: "absolute",
     inset: "-16px -8px -16px -24px",
-    backgroundImage: color.tocVeil,
+    backgroundImage: `linear-gradient(90deg, transparent, ${color.canvas} 24px)`,
     opacity: 0,
     pointerEvents: "none",
     transformOrigin: "0 0",
@@ -45,7 +44,7 @@ export const tocStyles = stylex.create({
     "--toc-compact-row-height": `min(18px, calc(${availableHeight} / ${count}))`,
     height: {
       default: `min(${count * 18}px, ${availableHeight})`,
-      [media.tocWide]: "auto",
+      [wide]: "auto",
     },
   }),
   expanded: {
@@ -68,16 +67,16 @@ export const tocStyles = stylex.create({
     backgroundColor: "transparent",
     cursor: "pointer",
     zIndex: 2,
-    display: { default: "block", [media.tocWide]: "none" },
+    display: { default: "block", [wide]: "none" },
   },
   triggerHidden: { pointerEvents: "none", opacity: 0 },
   navigation: {
     maxHeight: {
       default: availableHeight,
-      [media.tocWide]: availableHeight,
+      [wide]: availableHeight,
     },
-    overflowY: { default: "clip", [media.tocWide]: "auto" },
-    overflowX: { default: "clip", [media.tocWide]: "hidden" },
+    overflowY: { default: "clip", [wide]: "auto" },
+    overflowX: { default: "clip", [wide]: "hidden" },
     overscrollBehavior: "contain",
     overflowAnchor: "none",
     scrollbarWidth: "none",
@@ -94,7 +93,7 @@ export const tocStyles = stylex.create({
     position: "relative",
     height: {
       default: "var(--toc-compact-row-height)",
-      [media.tocWide]: "30px",
+      [wide]: "30px",
     },
   },
   rowExpanded: {
@@ -118,18 +117,18 @@ export const tocStyles = stylex.create({
     width: "1px",
     height: {
       default: "min(2px, calc(var(--toc-compact-row-height) / 3))",
-      [media.tocWide]: "1px",
+      [wide]: "1px",
     },
     transformOrigin: "0 0",
     transform: {
       default: `translate(${16 - (10 + 18 * strength) / 2}px, calc((var(--toc-compact-row-height) - min(2px, calc(var(--toc-compact-row-height) / 3))) / 2)) scaleX(${10 + 18 * strength})`,
-      [media.tocWide]: "scaleY(30)",
+      [wide]: "scaleY(30)",
     },
-    opacity: { default: 0.24 + 0.76 * strength, [media.tocWide]: 1 },
-    backgroundColor: { default: color.text, [media.tocWide]: color.line },
+    opacity: { default: 0.24 + 0.76 * strength, [wide]: 1 },
+    backgroundColor: { default: color.text, [wide]: color.line },
     transitionProperty: "transform, opacity",
     transitionDuration: {
-      default: motionToken.tocExpand,
+      default: `${tocExpandDurationMs}ms`,
       [media.reduce]: "0s",
     },
     transitionTimingFunction: motionToken.ease,
@@ -142,7 +141,7 @@ export const tocStyles = stylex.create({
     backgroundColor: color.line,
   },
   indicatorCurrent: {
-    backgroundColor: { default: color.text, [media.tocWide]: color.accent },
+    backgroundColor: { default: color.text, [wide]: color.accent },
   },
   indicatorCurrentExpanded: { backgroundColor: color.accent },
   text: (depth: number) => ({
@@ -154,8 +153,8 @@ export const tocStyles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-    opacity: { default: 0, [media.tocWide]: 1 },
-    transform: { default: "translateX(16px)", [media.tocWide]: "none" },
+    opacity: { default: 0, [wide]: 1 },
+    transform: { default: "translateX(16px)", [wide]: "none" },
     transitionProperty: "opacity, transform",
     transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
     transitionTimingFunction: motionToken.ease,

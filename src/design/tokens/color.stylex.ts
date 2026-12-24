@@ -1,0 +1,28 @@
+import { defineVars } from "@stylexjs/stylex";
+
+export const color = defineVars({
+  canvas: "light-dark(#ffffff, #09090b)",
+  surface: "light-dark(#ffffff, #18181b)",
+  surfaceMuted: "light-dark(#f4f4f5, #18181b)",
+  surfaceHover: "light-dark(#ebebee, #27272a)",
+  surfaceStrong: "light-dark(#e4e4e7, #3f3f46)",
+  text: "light-dark(#18181b, #fafafa)",
+  secondary: "light-dark(#52525b, #d4d4d8)",
+  muted: "light-dark(#71717a, #a1a1aa)",
+  inverse: "light-dark(#ffffff, #09090b)",
+  line: "light-dark(#e4e4e7, #27272a)",
+  borderStrong: "light-dark(#d4d4d8, #52525b)",
+  scrollbar: "light-dark(#d4d4d8, #52525b)",
+  accent: "light-dark(#2563eb, #3b82f6)",
+  accentHover: "light-dark(#1d4ed8, #2563eb)",
+  accentText: "light-dark(#2563eb, #60a5fa)",
+  accentSurface: "light-dark(#eff6ff, #172554)",
+  onAccent: "#ffffff",
+  dangerText: "light-dark(#dc2626, #f87171)",
+  focus: "light-dark(#2563eb, #60a5fa)",
+  selection: "light-dark(#dbeafe, #1e3a5f)",
+  overlay: "#09090b80",
+  texture: "#18181b05",
+  warmGlow: "light-dark(#ffda8878, #ffce6333)",
+  warmWash: "light-dark(#ffda8640, #ffbc571a)",
+});

@@ -32,9 +32,7 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts",
-    "babel.config.js",
-    "next.config.mjs",
-    "postcss.config.mjs"
+    "babel.config.js"
   ],
   "exclude": ["node_modules"]
 }

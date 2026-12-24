@@ -1,6 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { font, shape, space, material } from "#design/tokens.stylex";
+import { shape, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
+
+import { deskMaterial, displayMaterial } from "../../_design/materials.stylex";
 
 export const panel = stylex.create({
   statLink: {
@@ -24,7 +27,7 @@ export const panel = stylex.create({
     paddingBlock: "2px",
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
-    borderBottomColor: material.highlight,
+    borderBottomColor: deskMaterial.highlight,
   },
   value: {
     fontSize: font.large,
@@ -44,7 +47,7 @@ export const panel = stylex.create({
     borderWidth: 0,
     borderRadius: shape.small,
     backgroundColor: "transparent",
-    color: material.phosphor,
+    color: displayMaterial.phosphor,
     fontFamily: font.mono,
     fontSize: font.small,
     opacity: { default: 0.75, ":hover": 1, ":focus-visible": 1 },
@@ -80,7 +83,7 @@ export const panel = stylex.create({
     paddingBottom: space.sm,
     borderBottomWidth: "1px",
     borderBottomStyle: "solid",
-    borderBottomColor: material.highlight,
+    borderBottomColor: deskMaterial.highlight,
     fontSize: font.small,
     overflowWrap: "anywhere",
   },
@@ -154,16 +157,16 @@ export const panel = stylex.create({
     paddingBlock: space.xxs,
     paddingInline: 0,
     backgroundColor: "transparent",
-    color: material.phosphor,
+    color: displayMaterial.phosphor,
     fontFamily: font.mono,
     fontSize: font.small,
     lineHeight: 1.6,
-    caretColor: material.phosphor,
+    caretColor: displayMaterial.phosphor,
     // oxlint-disable-next-line @stylexjs/valid-styles -- Progressive CSS caret-shape is not yet in StyleX's property list.
     caretShape: "block",
-    "::placeholder": { color: material.phosphor, opacity: 0.5 },
+    "::placeholder": { color: displayMaterial.phosphor, opacity: 0.5 },
     outlineStyle: "none",
-    textShadow: { ":focus": `0 0 8px ${material.highlight}` },
+    textShadow: { ":focus": `0 0 8px ${deskMaterial.highlight}` },
   },
   textarea: { height: "100%", minHeight: 0, resize: "none", overflowY: "auto" },
   submitRow: {

@@ -8,31 +8,19 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 const entry = "README.md";
 const markdown = /\.(?:md|mdx|markdown)$/i;
 
-// Only links in the README's Documentation list count as index entries.
+// Only rendered links count. Definitions, images and code examples cannot
+// make a page reachable on their own.
 const markdownLinks = (source: string) => {
   const definitions = new Map<string, string>();
-  const links: { node: Link | LinkReference; indexed: boolean }[] = [];
-  const visit = (node: Nodes, indexed: boolean) => {
+  const links: (Link | LinkReference)[] = [];
+  const visit = (node: Nodes) => {
     if (node.type === "definition" && !definitions.has(node.identifier))
       definitions.set(node.identifier, node.url);
-    if (node.type === "link" || node.type === "linkReference")
-      links.push({ node, indexed });
-    if ("children" in node)
-      node.children.forEach((child) => visit(child, indexed));
+    if (node.type === "link" || node.type === "linkReference") links.push(node);
+    if ("children" in node) node.children.forEach(visit);
   };
-  let inIndex = false;
-  for (const block of fromMarkdown(source).children) {
-    if (block.type === "heading" && block.depth <= 2) {
-      const title = block.children.at(0);
-      inIndex =
-        block.depth === 2 &&
-        title?.type === "text" &&
-        title.value === "Documentation";
-    }
-    visit(block, inIndex && block.type === "list");
-  }
-  return links.map(({ node, indexed }) => ({
-    indexed,
+  visit(fromMarkdown(source));
+  return links.map((node) => ({
     url: node.type === "link" ? node.url : definitions.get(node.identifier),
     line: node.position?.start.line ?? 1,
   }));
@@ -58,11 +46,10 @@ const checkDocs = (errors: Set<string>) => {
     errors.add(`Missing documentation entry point ${entry}`);
     return;
   }
-  const listed = new Set<string>();
-  for (const page of docs) {
-    for (const { url, line, indexed } of markdownLinks(
-      readFileSync(page, "utf8"),
-    )) {
+  const reached = new Set([entry]);
+  // Set iteration also visits newly added paths, once each even in cycles.
+  for (const page of reached) {
+    for (const { url, line } of markdownLinks(readFileSync(page, "utf8"))) {
       if (!url || /^(?:[a-z][a-z0-9+.-]*:|\/\/|[?#])/i.test(url)) continue;
       let path: string;
       try {
@@ -75,19 +62,14 @@ const checkDocs = (errors: Set<string>) => {
         ? posix.normalize(path).slice(1)
         : posix.join(posix.dirname(page), path);
       const doc = markdown.test(target) ? target : posix.join(target, entry);
-      if (page === entry && indexed && docs.has(doc)) listed.add(doc);
-      if (markdown.test(target) && !docs.has(doc))
+      if (docs.has(doc)) reached.add(doc);
+      else if (markdown.test(target))
         errors.add(`${page}:${line} missing document ${target}`);
     }
   }
   for (const doc of docs) {
-    if (!listed.has(doc))
-      errors.add(`Missing from ${entry} under ## Documentation: ${doc}`);
+    if (!reached.has(doc)) errors.add(`Unreachable from ${entry}: ${doc}`);
   }
-  if (!errors.size)
-    console.log(
-      `Checked ${docs.size} Markdown files against the ${entry} index.`,
-    );
 };
 
 const errors = new Set<string>();

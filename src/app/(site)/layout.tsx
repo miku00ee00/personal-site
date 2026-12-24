@@ -3,8 +3,6 @@ import { unstable_rethrow } from "next/navigation";
 import { after, connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
-import ThemeScript from "#components/shared/theme-script.component";
-import { lightThemeClasses } from "#design/theme.helper";
 import { readPublicPlaylist } from "#lib/server/audio/audio-assets.service";
 import { increment } from "#lib/server/statistics/statistics.service";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
@@ -14,11 +12,10 @@ import {
 } from "#lib/shared/routes/site-metadata.helper";
 
 import { DeskShell } from "./_components/layout/desk-shell.component";
+import { RingCursor } from "./_components/layout/ring-cursor.component";
 import { Playback } from "./_components/record-player/playback.component";
 
 import "lenis/dist/lenis.css";
-import "./reset.css";
-import "#design/stylex.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
@@ -55,28 +52,17 @@ export default function SiteLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={lightThemeClasses.join(" ")}
-    >
-      <head>
-        <ThemeScript />
-      </head>
-      <body>
-        <Suspense fallback={null}>
-          <VisitCounter />
-        </Suspense>
-        <DeskShell
-          playback={
-            <Suspense fallback={null}>
-              <PublicPlayback />
-            </Suspense>
-          }
-        >
-          {children}
-        </DeskShell>
-      </body>
-    </html>
+    <>
+      <Suspense fallback={null}>
+        <VisitCounter />
+      </Suspense>
+      <RingCursor />
+      <Suspense fallback={null}>
+        <PublicPlayback />
+      </Suspense>
+      <Suspense fallback={null}>
+        <DeskShell>{children}</DeskShell>
+      </Suspense>
+    </>
   );
 }

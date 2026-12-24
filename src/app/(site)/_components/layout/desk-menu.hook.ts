@@ -8,9 +8,9 @@ import {
   type PointerEvent,
 } from "react";
 
-import { media } from "#design/tokens.stylex";
+import { phoneQuery } from "#design/index";
 
-const queryString = media.phone.replace("@media ", "");
+import { deskWideQuery } from "../../_design/layout.stylex";
 
 type Panel = "navigation" | "music";
 
@@ -37,7 +37,7 @@ export function useDeskMenu(pathname: string) {
   }, [pathname]);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    const query = matchMedia(queryString);
+    const query = matchMedia(phoneQuery);
     const update = () => {
       setPhone(query.matches);
       setPanel(null);
@@ -48,7 +48,7 @@ export function useDeskMenu(pathname: string) {
   }, []);
   useEffect(() => {
     if (pathname !== "/") return;
-    const wide = matchMedia(media.deskWide.replace("@media ", ""));
+    const wide = matchMedia(deskWideQuery);
     const closeOnWide = () => {
       if (wide.matches) setPanel(null);
     };

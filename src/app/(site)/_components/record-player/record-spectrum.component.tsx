@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, type RefObject } from "react";
 
-import { color, media } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media } from "#design/tokens/layout.stylex";
 import { sampleSpectrum } from "#lib/shared/audio/spectrum.helper";
 
 import { useRecordSpectrum } from "./use-record-spectrum.hook";

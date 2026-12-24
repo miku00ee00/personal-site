@@ -1,17 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  color,
-  font,
-  space,
-  shape,
-  media,
-  motionToken,
-  lampIntensity,
-  material,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
+import { deskMedia } from "../../_design/layout.stylex";
+import { deskMaterial } from "../../_design/materials.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
+import { lampIntensity } from "./lamp.stylex";
 
 const styles = stylex.create({
   cord: {
@@ -25,18 +22,18 @@ const styles = stylex.create({
   },
   button: {
     position: "absolute",
-    top: { default: "30px", [media.compactShort]: "4px" },
+    top: { default: "30px", [deskMedia.narrowShort]: "4px" },
     left: "50%",
     transform: "translateX(-50%)",
-    width: { default: "120px", [media.compactShort]: "78px" },
-    height: { default: "80px", [media.compactShort]: "52px" },
+    width: { default: "120px", [deskMedia.narrowShort]: "78px" },
+    height: { default: "80px", [deskMedia.narrowShort]: "52px" },
     padding: 0,
     borderWidth: 0,
     borderStyle: "solid",
     backgroundColor: "transparent",
     pointerEvents: "none",
     outline: "none",
-    zIndex: motionToken.tooltip,
+    zIndex: 10,
   },
   drawing: {
     width: "100%",
@@ -53,17 +50,23 @@ const styles = stylex.create({
     transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
     transitionTimingFunction: motionToken.ease,
   },
-  shade: { fill: material.lamp, pointerEvents: "visiblePainted" },
-  neck: { fill: material.lampShade, pointerEvents: "visiblePainted" },
+  shade: {
+    fill: "light-dark(#a5513e, #8f4938)",
+    pointerEvents: "visiblePainted",
+  },
+  neck: {
+    fill: "light-dark(#733f32, #4a2b24)",
+    pointerEvents: "visiblePainted",
+  },
   bulb: {
-    fill: material.bulb,
+    fill: "light-dark(#ffe5a2, #ffdf92)",
     opacity: lampIntensity.bulbOpacity,
     pointerEvents: "visiblePainted",
     transitionProperty: "opacity",
     transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
     transitionTimingFunction: "ease",
   },
-  highlight: { fill: material.highlight, pointerEvents: "none" },
+  highlight: { fill: deskMaterial.highlight, pointerEvents: "none" },
   hint: {
     position: "absolute",
     right: "calc(100% + 12px)",

@@ -1,8 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 
-import type { StyleInput } from "#design/style.type";
-
 import { foundation } from "../../_design/foundation.style";
 import {
   cyclePlaybackMode,
@@ -23,7 +21,7 @@ const styles = stylex.create({
 export function RecordMode({
   xstyle,
   iconStyle,
-}: Readonly<{ xstyle: StyleInput; iconStyle?: StyleInput }>) {
+}: Readonly<{ xstyle: stylex.StyleXStyles; iconStyle?: stylex.StyleXStyles }>) {
   const [mode, setMode] = useAtom(playbackModeAtom);
   return (
     <button

@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import * as motion from "framer-motion/m";
 import { useRef } from "react";
 
-import { color } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
 
 import { useRingCursor } from "./ring-cursor.hook";
 

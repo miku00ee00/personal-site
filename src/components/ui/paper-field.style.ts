@@ -1,6 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color, font, motionToken, media, space } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 export const paperFieldStyles = stylex.create({
   field: { minWidth: 0, width: "100%" },

@@ -4,11 +4,10 @@ import * as stylex from "@stylexjs/stylex";
 import { ImageOff } from "lucide-react";
 import { useCallback, useState, type ComponentPropsWithoutRef } from "react";
 
-import { lightbox } from "#design/interaction.stylex";
-import type { StyleInput } from "#design/style.type";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { styles } from "./image.style";
+import { lightbox } from "./image.stylex";
 
 interface Props extends ComponentPropsWithoutRef<"div"> {
   /** Image source URL. */
@@ -21,7 +20,7 @@ interface Props extends ComponentPropsWithoutRef<"div"> {
   /** Optional controls rendered over the image container. */
   actionRender?: () => React.ReactNode;
   /** Composable styles for the outer image container. */
-  xstyle?: StyleInput;
+  xstyle?: stylex.StyleXStyles;
   /** Image object-fit mode. */
   fit?: "cover" | "contain";
   /** Shows a hover dim overlay when enabled. Disabled by default. */

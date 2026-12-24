@@ -1,9 +1,11 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 
-import { font, material, media, space } from "#design/tokens.stylex";
+import { media, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
+import { displayMaterial } from "../../_design/materials.stylex";
 import { useTypewriter } from "./use-typewriter.hook";
 const blink = stylex.keyframes({
   "0%, 49%": { opacity: 1 },
@@ -27,7 +29,7 @@ const styles = stylex.create({
     width: "8px",
     height: "15px",
     verticalAlign: "middle",
-    backgroundColor: material.phosphor,
+    backgroundColor: displayMaterial.phosphor,
     marginLeft: "2px",
   },
   blinking: {

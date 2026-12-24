@@ -1,15 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  space,
-  lighting,
-  lampIntensity,
-  material,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
+
+import { deskMedia } from "../../_design/layout.stylex";
+import { lampIntensity } from "./lamp.stylex";
 
 const wave = stylex.keyframes({
   "0%, 35%, 100%": { transform: "rotate(0deg)" },
@@ -37,7 +34,7 @@ export const desk = stylex.create({
     top: "-6%",
     left: "50%",
     transform: "translateX(-50%)",
-    backgroundImage: `radial-gradient(ellipse, ${material.glow} 0%, ${lighting.warmth} 40%, transparent 70%)`,
+    backgroundImage: `radial-gradient(ellipse, ${color.warmGlow} 0%, ${color.warmWash} 40%, transparent 70%)`,
     opacity: lampIntensity.glowOpacity,
     transitionProperty: "opacity",
     transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
@@ -50,16 +47,16 @@ export const desk = stylex.create({
     overflowWrap: "anywhere",
   },
   eyebrow: {
-    display: { default: "block", [media.compactShort]: "none" },
+    display: { default: "block", [deskMedia.narrowShort]: "none" },
     fontFamily: font.mono,
-    fontSize: { default: "18px", [media.deskCompact]: font.large },
+    fontSize: { default: "18px", [deskMedia.compact]: font.large },
     letterSpacing: "0.05em",
     color: color.muted,
-    marginBottom: { default: "10px", [media.deskCompact]: space.md },
+    marginBottom: { default: "10px", [deskMedia.compact]: space.md },
   },
   wave: {
     display: "inline-block",
-    fontSize: { default: "23px", [media.deskCompact]: "28px" },
+    fontSize: { default: "23px", [deskMedia.compact]: "28px" },
     marginRight: space.xs,
     transformOrigin: "70% 75%",
     animationName: { default: wave, [media.reduce]: "none" },
@@ -71,9 +68,9 @@ export const desk = stylex.create({
     fontFamily: font.handwritten,
     fontSize: {
       default: "clamp(46px, 13cqw, 72px)",
-      [media.deskWide]: "clamp(58px, 5cqw, 72px)",
-      [media.deskShort]: "58px",
-      [media.compactShort]: "clamp(32px, 12dvh, 48px)",
+      [deskMedia.wide]: "clamp(58px, 5cqw, 72px)",
+      [deskMedia.wideShort]: "58px",
+      [deskMedia.narrowShort]: "clamp(32px, 12dvh, 48px)",
     },
     letterSpacing: "-0.035em",
     fontWeight: font.regular,
@@ -88,22 +85,22 @@ export const desk = stylex.create({
   },
   role: {
     fontFamily: font.display,
-    fontSize: { default: "17px", [media.deskCompact]: "18px" },
+    fontSize: { default: "17px", [deskMedia.compact]: "18px" },
     marginTop: {
       default: space.md,
-      [media.deskWide]: "10px",
-      [media.compactShort]: 0,
+      [deskMedia.wide]: "10px",
+      [deskMedia.narrowShort]: 0,
     },
     marginBottom: {
       default: space.md,
-      [media.deskWide]: "12px",
-      [media.compactShort]: 0,
+      [deskMedia.wide]: "12px",
+      [deskMedia.narrowShort]: 0,
     },
   },
   body: {
     fontFamily: font.mono,
     fontSize: "13px",
-    lineHeight: { default: 1.8, [media.deskCompact]: 1.95 },
+    lineHeight: { default: 1.8, [deskMedia.compact]: 1.95 },
     color: color.muted,
     maxWidth: "400px",
     marginInline: "auto",

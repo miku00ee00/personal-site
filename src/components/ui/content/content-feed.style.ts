@@ -1,13 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { color, font, space } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, space } from "#design/tokens/layout.stylex";
+import { font } from "#design/tokens/typography.stylex";
 export const feedStyles = stylex.create({
   entryActions: { display: "flex", alignItems: "center", gap: space.sm },
   feed: {
     borderLeftWidth: 1,
     borderLeftStyle: "solid",
     borderLeftColor: color.line,
-    paddingLeft: { default: space.lg, "@media (max-width: 767px)": space.sm },
+    paddingLeft: { default: space.lg, [media.tablet]: space.sm },
     marginTop: space.lg,
   },
   thought: {

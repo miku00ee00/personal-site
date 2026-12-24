@@ -3,8 +3,6 @@ import { useMotionValue } from "framer-motion";
 import type Lenis from "lenis";
 import { useEffect, useRef, useState } from "react";
 
-import { motionToken } from "#design/tokens.stylex";
-
 export function useDeskScroll(locked: boolean, homepage: boolean) {
   const instance = useRef<Lenis | null>(null);
   const lock = useRef(locked);
@@ -24,7 +22,7 @@ export function useDeskScroll(locked: boolean, homepage: boolean) {
       if (request !== revision) return;
       const lenis = new Lenis({
         autoRaf: true,
-        lerp: motionToken.scrollLerp,
+        lerp: 0.12,
         smoothWheel: true,
         syncTouch: false,
         anchors: true,

@@ -1,7 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { lightbox } from "#design/interaction.stylex";
-import { color, media, motionToken, shape } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, shape } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+
+import { viewer, lightbox } from "./image.stylex";
 
 const sunrise = stylex.keyframes({
   "0%": { transform: "translateY(0px)", opacity: 0.65 },
@@ -140,7 +143,7 @@ export const styles = stylex.create({
     backgroundColor: {
       default: "transparent",
       [stylex.when.ancestor(":hover", lightbox)]:
-        `color-mix(in srgb, ${color.viewerCanvas} 10%, transparent)`,
+        `color-mix(in srgb, ${viewer.canvas} 10%, transparent)`,
     },
     transitionProperty:
       "color, background-color, border-color, text-decoration-color",

@@ -2,17 +2,14 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { Magnetic } from "#components/ui/magnetic.component";
-import {
-  color,
-  font,
-  media,
-  motionToken,
-  shape,
-  space,
-} from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { media, shape, space } from "#design/tokens/layout.stylex";
+import { motionToken } from "#design/tokens/motion.stylex";
+import { font } from "#design/tokens/typography.stylex";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { foundation } from "../../_design/foundation.style";
+import { siteLayout } from "../../_design/layout.stylex";
 import { signature } from "../../_design/object-feedback.stylex";
 import { DeskLink } from "./desk-navigation.component";
 import { useSignatureSize } from "./use-signature-size.hook";
@@ -26,7 +23,7 @@ const styles = stylex.create({
     fontFamily: font.mono,
     fontSize: {
       default: font.navigation,
-      [media.phone]: `min(15px, calc(max(100vw, ${shape.publicMinWidth}) * 0.0385))`,
+      [media.phone]: `min(15px, calc(max(100vw, ${siteLayout.minWidth}) * 0.0385))`,
     },
     color: color.text,
     whiteSpace: "nowrap",

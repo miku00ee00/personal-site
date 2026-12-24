@@ -2,7 +2,7 @@ services:
   web:
     build:
       dockerfile_inline: |
-        FROM oven/bun:1.3.14 AS bun
+        FROM oven/bun:1.5.0 AS bun
         FROM node:24-bookworm-slim
         RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
         COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
@@ -20,8 +20,8 @@ services:
       - next:/app/.next
     env_file: .env.example
     environment:
-      DATABASE_URL: postgresql://site:site-local@postgres:5432/personal_site
-      DATABASE_MIGRATION_URL: ""
+      DATABASE_URL: &database-url postgresql://site:site-local@postgres:5432/personal_site
+      DATABASE_MIGRATION_URL: *database-url
     command: >
       sh -ec 'bun install --frozen-lockfile &&
       bun run storage:audio &&

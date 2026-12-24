@@ -2,12 +2,13 @@
 
 import * as stylex from "@stylexjs/stylex";
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- Anchor-bound overlays must remain in the document layer; native dialog top-layer behavior would change the existing boundary contract. */
-import { AnimatePresence, LazyMotion, domAnimation } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import * as motion from "framer-motion/m";
 import { createContext, type ReactNode, useContext } from "react";
 
 import { MODAL_BOUNDARY } from "#components/ui/modal.const";
-import { color, layer } from "#design/tokens.stylex";
+import { color } from "#design/tokens/color.stylex";
+import { layer } from "#design/tokens/layout.stylex";
 const styles = stylex.create({
   overlay: {
     position: "fixed",
@@ -49,83 +50,81 @@ export function useModal() {
 export default function ModalProvider({ children }: { children: ReactNode }) {
   const { modals, close, value } = useModalStack();
   return (
-    <LazyMotion features={domAnimation}>
-      <ModalContext.Provider value={value}>
-        {children}
-        <AnimatePresence>
-          {modals.map((modal, index) => {
-            const isTop = index === modals.length - 1;
-            const { boundary, positionAnchor, containerStyles } = modal.options;
-            return (
+    <ModalContext.Provider value={value}>
+      {children}
+      <AnimatePresence>
+        {modals.map((modal, index) => {
+          const isTop = index === modals.length - 1;
+          const { boundary, positionAnchor, containerStyles } = modal.options;
+          return (
+            <motion.div
+              key={modal.id}
+              initial={{
+                opacity: 0,
+              }}
+              animate={{
+                opacity: 1,
+              }}
+              exit={{
+                opacity: 0,
+              }}
+              transition={{
+                duration: 0.18,
+                ease: "easeOut",
+              }}
+              style={{
+                pointerEvents: isTop ? "auto" : "none",
+                positionAnchor:
+                  boundary === MODAL_BOUNDARY.ANCHOR
+                    ? positionAnchor
+                    : undefined,
+                zIndex: `calc(${layer.modal} + ${index * 2})`,
+              }}
+              data-modal-layer={modal.id}
+              role="dialog"
+              aria-modal={isTop}
+              aria-label="Dialog"
+              tabIndex={-1}
+              aria-hidden={!isTop}
+              {...stylex.props([
+                styles.overlay,
+                boundary === MODAL_BOUNDARY.ANCHOR
+                  ? styles.anchored
+                  : styles.viewport,
+              ])}
+            >
               <motion.div
-                key={modal.id}
+                onClick={(event) => {
+                  if (event.target === event.currentTarget) {
+                    if (isTop) close();
+                    return;
+                  }
+                  event.stopPropagation();
+                }}
                 initial={{
                   opacity: 0,
+                  scale: 0.9,
                 }}
                 animate={{
                   opacity: 1,
+                  scale: 1,
                 }}
                 exit={{
                   opacity: 0,
+                  scale: 0.95,
                 }}
                 transition={{
-                  duration: 0.18,
+                  duration: 0.2,
                   ease: "easeOut",
                 }}
-                style={{
-                  pointerEvents: isTop ? "auto" : "none",
-                  positionAnchor:
-                    boundary === MODAL_BOUNDARY.ANCHOR
-                      ? positionAnchor
-                      : undefined,
-                  zIndex: `calc(${layer.modal} + ${index * 2})`,
-                }}
-                data-modal-layer={modal.id}
-                role="dialog"
-                aria-modal={isTop}
-                aria-label="Dialog"
-                tabIndex={-1}
-                aria-hidden={!isTop}
-                {...stylex.props([
-                  styles.overlay,
-                  boundary === MODAL_BOUNDARY.ANCHOR
-                    ? styles.anchored
-                    : styles.viewport,
-                ])}
+                {...stylex.props([styles.surface, containerStyles])}
               >
-                <motion.div
-                  onClick={(event) => {
-                    if (event.target === event.currentTarget) {
-                      if (isTop) close();
-                      return;
-                    }
-                    event.stopPropagation();
-                  }}
-                  initial={{
-                    opacity: 0,
-                    scale: 0.9,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                  }}
-                  exit={{
-                    opacity: 0,
-                    scale: 0.95,
-                  }}
-                  transition={{
-                    duration: 0.2,
-                    ease: "easeOut",
-                  }}
-                  {...stylex.props([styles.surface, containerStyles])}
-                >
-                  {modal.content}
-                </motion.div>
+                {modal.content}
               </motion.div>
-            );
-          })}
-        </AnimatePresence>
-      </ModalContext.Provider>
-    </LazyMotion>
+            </motion.div>
+          );
+        })}
+      </AnimatePresence>
+    </ModalContext.Provider>
   );
 }
