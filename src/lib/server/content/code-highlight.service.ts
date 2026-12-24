@@ -9,7 +9,7 @@ const grammars = new Map(Object.entries(bundledLanguages));
 let highlighter: ReturnType<typeof createHighlighter> | undefined;
 
 // Published articles retain every language, including those outside the editor preset.
-export async function highlightCode(source: string, language: string) {
+export const highlightCode = async (source: string, language: string) => {
   highlighter ??= createHighlighter({
     themes: [createCssVariablesTheme({ name: "site" })],
     langs: [],
@@ -22,4 +22,4 @@ export async function highlightCode(source: string, language: string) {
     lang: grammar ? id : "text",
     theme: "site",
   });
-}
+};

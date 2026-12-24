@@ -4,15 +4,12 @@ import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import Button from "#components/ui/button.component";
-import type { AudioAsset } from "#lib/shared/audio/audio.schema";
+import type { AudioTrack } from "#lib/shared/audio/audio.schema";
+import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
 
 import { editorStyles as styles } from "./home-editor.style";
 
-export function recordingTime(seconds: number) {
-  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-}
-
-export function RecordPreview({ asset }: Readonly<{ asset: AudioAsset }>) {
+export function RecordPreview({ asset }: Readonly<{ asset: AudioTrack }>) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
@@ -21,12 +18,11 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioAsset }>) {
     const node = audio.current;
     return () => node?.pause();
   }, []);
-  if (!asset.src)
-    return <p {...stylex.props(styles.muted)}>Preparing audio…</p>;
   return (
     <div {...stylex.props(styles.group)}>
       <audio
         ref={audio}
+        crossOrigin="anonymous"
         src={asset.src}
         hidden
         preload="none"
@@ -69,7 +65,7 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioAsset }>) {
           type="range"
           aria-label="Preview position"
           min={0}
-          max={asset.duration ?? 0}
+          max={asset.duration}
           step={0.1}
           value={position}
           onChange={(event) => {
@@ -80,7 +76,7 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioAsset }>) {
           {...stylex.props(styles.seek)}
         />
         <span {...stylex.props(styles.previewTime)}>
-          {recordingTime(position)} / {recordingTime(asset.duration ?? 0)}
+          {formatPlaybackTime(position)} / {formatPlaybackTime(asset.duration)}
         </span>
       </div>
       {error && (

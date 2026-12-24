@@ -2,11 +2,11 @@ import { atomWithStorage, createJSONStorage } from "jotai/utils";
 import type { z } from "zod";
 
 /** Keep storage failures local: preferences remain usable in memory. */
-export function storedPreference<Value>(
+export const storedPreference = <Value>(
   key: string,
   initialValue: Value,
   schema: z.ZodType<Value>,
-) {
+) => {
   const storage = createJSONStorage<Value>(
     () => ({
       getItem: (name) => {
@@ -58,4 +58,4 @@ export function storedPreference<Value>(
     return () => window.removeEventListener("storage", onStorage);
   };
   return atomWithStorage(key, initialValue, storage);
-}
+};

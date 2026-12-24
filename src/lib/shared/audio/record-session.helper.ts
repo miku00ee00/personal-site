@@ -1,3 +1,4 @@
+import { clamp, isEqual } from "es-toolkit";
 import * as z from "zod";
 
 import type { AudioTrack } from "./audio.schema";
@@ -15,15 +16,12 @@ export const defaultRecordSession: RecordSession = {
   trackId: playlist[0].id,
   positions: {},
 };
-export function clampPosition(value: number, duration: number): number {
-  return Number.isFinite(value)
-    ? Math.max(0, Math.min(value, Math.max(0, duration - 0.05)))
-    : 0;
-}
-export function normalizeRecordSession(
+export const clampPosition = (value: number, duration: number): number =>
+  Number.isFinite(value) ? clamp(value, 0, Math.max(0, duration - 0.05)) : 0;
+export const normalizeRecordSession = (
   value: RecordSession,
   tracks: readonly AudioTrack[],
-): RecordSession {
+): RecordSession => {
   const trackId = tracks.some((track) => track.id === value.trackId)
     ? value.trackId
     : (tracks[0]?.id ?? value.trackId);
@@ -34,28 +32,22 @@ export function normalizeRecordSession(
     ]),
   );
   // Preserve identity for this tab's own writes; subscribers must not pause playback.
-  if (
-    trackId === value.trackId &&
-    Object.keys(positions).length === Object.keys(value.positions).length &&
-    Object.entries(positions).every(
-      ([id, position]) => value.positions[id] === position,
-    )
-  )
+  if (trackId === value.trackId && isEqual(positions, value.positions))
     return value;
   return { ...value, trackId, positions };
-}
-export function adjacentTrack(
+};
+export const adjacentTrack = (
   playlist: readonly AudioTrack[],
   id: RecordSession["trackId"],
   direction: -1 | 1,
-) {
+) => {
   const index = playlist.findIndex((track) => track.id === id);
   return (
     playlist[(index + direction + playlist.length) % playlist.length] ??
     playlist[0]
   );
-}
-export function formatPlaybackTime(seconds: number): string {
+};
+export const formatPlaybackTime = (seconds: number): string => {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
-}
+};

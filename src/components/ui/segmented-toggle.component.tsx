@@ -92,7 +92,7 @@ const styles = stylex.create({
     pointerEvents: "none",
   },
 });
-export type SegmentedOption<T extends string> = {
+type SegmentedOption<T extends string> = {
   value: T;
   label: string;
 };

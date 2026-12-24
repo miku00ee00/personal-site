@@ -1,150 +1,80 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
-
+import { and, inArray, like, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
-import {
-  AUDIO_BUCKET,
-  AUDIO_JOB_MS,
-  audioUploadSchema,
-  audioTrackSchema,
-  type AudioTrack,
-  type AudioAsset,
-} from "#lib/shared/audio/audio.schema";
-import { playlist } from "#lib/shared/audio/playlist.const";
+import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 
-import { InputError } from "../actions/action.service";
-import { deskConfigurationTag } from "../desk/desk-configuration.service";
-import { makeAdminClient, makePublicClient } from "../supabase.client";
+import { requireAdmin } from "../auth/session.service";
+import { db } from "../db/db.instance";
+import { configs } from "../db/db.table";
+import {
+  readPublicDeskConfiguration,
+  deskConfigurationTag,
+} from "../desk/desk-configuration.service";
+import { getPublicUrl } from "../s3/s3.service";
 import {
   audioAssetKey,
   audioRecordSchema,
-  audioRecordDefaults,
   parseAudioRecord,
   type AudioRecord,
 } from "./audio-record.schema";
 
-export const audioCacheTag = "desk:audio";
-type AudioRow = AudioRecord & { readonly id: string };
-export function toAudioAsset(row: AudioRow): AudioAsset {
-  const expired =
-    row.run_id !== null &&
-    row.started_at !== null &&
-    Date.now() - Date.parse(row.started_at) > AUDIO_JOB_MS;
-  return {
-    id: row.id,
-    title: row.title,
-    artist: row.artist,
-    src: row.src,
-    duration: row.duration,
-    spectrumSrc: row.spectrum_src,
-    descriptionSrc: row.description_src,
-    status: row.status === "ready" ? "ready" : expired ? "failed" : row.status,
-    spectrumStatus:
-      expired && row.spectrum_status !== "ready"
-        ? "failed"
-        : row.spectrum_status,
-    error: expired ? "Processing timed out. Retry this recording." : row.error,
-    startedAt: row.started_at,
-  };
-}
-export async function listAudioAssets(): Promise<AudioAsset[]> {
-  const { data, error } = await makeAdminClient()
-    .from("configs")
-    .select("key,value")
-    .like("key", "audio.asset.%")
-    .order("value->>created_at", { ascending: false });
-  if (error) throw error;
-  return data.map((row) => toAudioAsset(parseAudioRecord(row)));
-}
-export async function readPublicPlaylist(): Promise<readonly AudioTrack[]> {
+const audioUrl = (path: string) => getPublicUrl(`audio/${path}`);
+
+const readAssets = async (ids?: readonly string[]): Promise<AudioTrack[]> => {
+  if (ids?.length === 0) return [];
+  const rows = await db
+    .select()
+    .from(configs)
+    .where(
+      and(
+        ids
+          ? inArray(configs.key, ids.map(audioAssetKey))
+          : like(configs.key, "audio.asset.%"),
+        sql`${configs.value}->>'status' = 'ready'`,
+      ),
+    )
+    .orderBy(sql`${configs.value}->>'created_at' desc`);
+
+  return rows.map(parseAudioRecord).map((record) => ({
+    id: record.id,
+    title: record.title,
+    artist: record.artist,
+    src: audioUrl(record.playback_path),
+    duration: record.duration,
+    descriptionSrc: record.description_path
+      ? audioUrl(record.description_path)
+      : null,
+    spectrumSrc: record.spectrum_path ? audioUrl(record.spectrum_path) : null,
+  }));
+};
+
+export const listAudioAssets = async () => {
+  await requireAdmin();
+  return readAssets();
+};
+
+export const readPublicPlaylist = async (): Promise<readonly AudioTrack[]> => {
   "use cache";
   cacheLife("hours");
-  cacheTag(audioCacheTag, deskConfigurationTag);
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY)
-    return playlist;
-  const { data, error } = await makePublicClient().rpc("read_desk_audio");
-  if (error) throw error;
-  return data.flatMap(({ spectrum_src, description_src, ...track }) => {
-    const parsed = audioTrackSchema.safeParse({
-      ...track,
-      spectrumSrc: spectrum_src,
-      descriptionSrc: description_src,
-    });
-    return parsed.success ? [parsed.data] : [];
+  cacheTag(deskConfigurationTag);
+  const desk = await readPublicDeskConfiguration();
+  const tracks =
+    desk.items.find((item) => item.type === "record")?.config.tracks ?? [];
+  const assets = await readAssets(tracks.map((track) => track.assetId));
+  const byId = new Map(assets.map((asset) => [asset.id, asset]));
+  return tracks.flatMap(({ assetId, title, artist }) => {
+    const media = byId.get(assetId);
+    return media ? [{ ...media, title, artist }] : [];
   });
-}
-export async function signAudioUpload(input: unknown) {
-  const file = audioUploadSchema.parse(input);
-  const id = randomUUID();
-  const path = `${id}/source.${file.name.split(".").at(-1)?.toLowerCase()}`;
-  const client = makeAdminClient();
-  await createAudioRecord(id, {
-    title: file.name.replace(/\.[^.]+$/, ""),
-    source_path: path,
-    status: "uploading",
-  });
-  const result = await client.storage
-    .from(AUDIO_BUCKET)
-    .createSignedUploadUrl(path, { upsert: false });
-  if (result.error) throw result.error;
-  return { id, signedUrl: result.data.signedUrl };
-}
-export async function validateAudioReferences(ids: readonly string[]) {
-  if (!ids.length) return;
-  const { data, error } = await makeAdminClient()
-    .from("configs")
-    .select("key,value")
-    .in("key", [...new Set(ids)].map(audioAssetKey));
-  if (error) throw error;
-  const assets = data.map(parseAudioRecord);
-  if (
-    ids.some(
-      (id) =>
-        !assets.some(
-          (row) =>
-            row.id === id && row.status === "ready" && row.src && row.duration,
-        ),
-    )
-  )
-    throw new InputError(
-      "Wait until every selected recording is ready to play.",
-    );
-}
+};
 
-export async function createAudioRecord(
-  id: string,
-  input: Partial<AudioRecord>,
-) {
-  const value = audioRecordSchema.parse({
-    ...audioRecordDefaults,
-    created_at: new Date().toISOString(),
-    ...input,
+export const areAudioReferencesReady = async (ids: readonly string[]) =>
+  (await readAssets(ids)).length === new Set(ids).size;
+
+export const createAudioRecord = async (id: string, record: AudioRecord) => {
+  await db.insert(configs).values({
+    key: audioAssetKey(id),
+    value: audioRecordSchema.parse(record),
   });
-  const { error } = await makeAdminClient()
-    .from("configs")
-    .insert({ key: audioAssetKey(id), value });
-  if (error) throw error;
-}
-export async function readAudioRecord(id: string) {
-  const { data, error } = await makeAdminClient()
-    .from("configs")
-    .select("key,value")
-    .eq("key", audioAssetKey(id))
-    .single();
-  if (error) throw error;
-  return parseAudioRecord(data);
-}
-export async function updateAudioRecord(
-  id: string,
-  runId: string | null,
-  patch: Partial<AudioRecord>,
-) {
-  const { data, error } = await makeAdminClient().rpc("update_audio_asset", {
-    asset_id: id,
-    ...(runId === null ? {} : { expected_run_id: runId }),
-    patch: audioRecordSchema.partial().parse(patch),
-  });
-  if (error) throw error;
-  return data === null ? null : audioRecordSchema.parse(data);
-}
+};

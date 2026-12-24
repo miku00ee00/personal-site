@@ -17,7 +17,7 @@ import {
 
 import type { CmsEditor } from "./blocknote.schema";
 
-export function findColumnList(editor: CmsEditor, id: string) {
+function findColumnList(editor: CmsEditor, id: string) {
   let block = editor.getBlock(id);
   while (block) {
     if (block.type === "columnList") return block;

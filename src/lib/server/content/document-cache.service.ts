@@ -8,13 +8,13 @@ import {
   renderDocument,
 } from "./document-render.service";
 
-export async function renderCachedDocument(document: BlockDocument) {
+export const renderCachedDocument = async (document: BlockDocument) => {
   "use cache";
   cacheLife("hours");
   return renderDocument(document);
-}
-export async function renderCachedArticle(document: BlockDocument) {
+};
+export const renderCachedArticle = async (document: BlockDocument) => {
   "use cache";
   cacheLife("hours");
   return renderArticleDocument(document);
-}
+};

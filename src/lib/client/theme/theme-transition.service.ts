@@ -7,7 +7,7 @@ let transition: ViewTransition | undefined;
 let revision = 0;
 
 /** Commit one complete appearance before the new snapshot is captured. */
-export function applyThemeChange(apply: () => void, animate: boolean) {
+export const applyThemeChange = (apply: () => void, animate: boolean) => {
   const current = ++revision;
   transition?.skipTransition();
   const commit = () => {
@@ -61,4 +61,4 @@ export function applyThemeChange(apply: () => void, animate: boolean) {
   void active.finished.finally(() => {
     if (transition === active) transition = undefined;
   });
-}
+};

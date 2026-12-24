@@ -7,7 +7,10 @@ import {
   type FormEvent,
 } from "react";
 
-import { readGuestbook, submitGuestbook } from "#lib/client/desk/desk.service";
+import {
+  readGuestbook,
+  submitGuestbook,
+} from "#lib/server/actions/visitor.actions";
 import {
   guestbookSubmissionSchema,
   type GuestbookEntry,
@@ -26,15 +29,14 @@ export function useGuestbook() {
   const [loading, setLoading] = useState(tab === "read");
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
-  const request = useRef<AbortController | null>(null);
+  const latestRead = useRef<ReturnType<typeof readGuestbook> | null>(null);
   const load = useCallback(async (nextPage: number) => {
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
+    const read = readGuestbook(nextPage);
+    latestRead.current = read;
     setLoading(true);
     try {
-      const data = await readGuestbook(nextPage, controller.signal);
-      if (controller.signal.aborted) return;
+      const data = await read;
+      if (read !== latestRead.current) return;
       setEntries((previous) =>
         nextPage === 0
           ? data.entries
@@ -49,14 +51,16 @@ export function useGuestbook() {
       setPage(nextPage);
       setNotice("");
     } catch {
-      if (!controller.signal.aborted) setNotice(copy.notesUnavailable);
+      if (read === latestRead.current) setNotice(copy.notesUnavailable);
     } finally {
-      if (!controller.signal.aborted) setLoading(false);
+      if (read === latestRead.current) setLoading(false);
     }
   }, []);
   useLayoutEffect(() => {
     if (tab === "read") void load(0);
-    return () => request.current?.abort();
+    return () => {
+      latestRead.current = null;
+    };
   }, [load, tab]);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

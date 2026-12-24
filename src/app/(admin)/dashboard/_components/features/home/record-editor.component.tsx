@@ -5,7 +5,6 @@ import {
   Check,
   Link,
   Plus,
-  RefreshCw,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -14,19 +13,19 @@ import { useRef, useState } from "react";
 import Button from "#components/ui/button.component";
 import Loading from "#components/ui/loading.component";
 import { PaperField } from "#components/ui/paper-field.component";
-import type { AudioAsset, TrackEntry } from "#lib/shared/audio/audio.schema";
+import type { AudioTrack, TrackEntry } from "#lib/shared/audio/audio.schema";
+import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
 
-import { useAudioLibrary } from "./audio-library.hook";
+import type { useAudioLibrary } from "./audio-library.hook";
 import { editorStyles as styles } from "./home-editor.style";
-import { recordingTime, RecordPreview } from "./record-preview.component";
+import { RecordPreview } from "./record-preview.component";
 
 type Props = Readonly<{
   tracks: readonly TrackEntry[];
   change: (tracks: TrackEntry[]) => void;
-  assets: readonly AudioAsset[];
-  onAssets: (assets: readonly AudioAsset[]) => void;
+  assets: readonly AudioTrack[];
+  library: ReturnType<typeof useAudioLibrary>;
   errors: Readonly<Record<string, string>>;
-  onBusy: (busy: boolean) => void;
 }>;
 
 function RecordingRow({
@@ -60,7 +59,7 @@ function RecordingRow({
             {track.title || "Untitled recording"}
           </span>
           <span {...stylex.props(styles.muted)}>
-            {duration ? recordingTime(duration) : "Preparing…"}
+            {duration ? formatPlaybackTime(duration) : "Preparing…"}
           </span>
         </span>
       </button>
@@ -72,15 +71,13 @@ export function RecordEditor({
   tracks,
   change,
   assets,
-  onAssets,
+  library,
   errors,
-  onBusy,
 }: Props) {
   const [url, setUrl] = useState("");
   const [selected, setSelected] = useState(tracks[0]?.assetId ?? "");
   const [adding, setAdding] = useState(tracks.length === 0);
   const upload = useRef<HTMLInputElement>(null);
-  const library = useAudioLibrary(assets, onAssets, onBusy);
   const index = Math.max(
     0,
     tracks.findIndex((track) => track.assetId === selected),
@@ -133,22 +130,6 @@ export function RecordEditor({
               }
             />
             {asset && <RecordPreview key={asset.id} asset={asset} />}
-            {asset && asset.spectrumStatus !== "ready" && (
-              <div {...stylex.props(styles.row)}>
-                <span {...stylex.props(styles.muted)}>
-                  Spectrum {asset.spectrumStatus}
-                </span>
-                {asset.spectrumStatus === "failed" && (
-                  <Button
-                    disabled={library.busy}
-                    onClick={() => void library.retry(asset.id)}
-                  >
-                    <RefreshCw size={14} />
-                    Retry
-                  </Button>
-                )}
-              </div>
-            )}
             <div {...stylex.props(styles.row)}>
               <Button
                 aria-label="Move recording up"
@@ -211,7 +192,7 @@ export function RecordEditor({
               disabled={library.busy}
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) void library.upload(file);
+                if (file) library.addRecording(file);
                 event.target.value = "";
               }}
             />
@@ -238,7 +219,7 @@ export function RecordEditor({
               aria-label="Import URL"
               title="Import URL"
               disabled={!url || library.busy}
-              onClick={() => void library.importUrl(url)}
+              onClick={() => library.addRecording(url)}
             >
               <Link size={18} />
             </Button>
@@ -246,16 +227,6 @@ export function RecordEditor({
           {library.busy && <Loading compact />}
           {library.notice && (
             <output {...stylex.props(styles.muted)}>{library.notice}</output>
-          )}
-          {library.unauthorized && (
-            <a
-              href="/auth"
-              target="_blank"
-              rel="noreferrer"
-              {...stylex.props(styles.link)}
-            >
-              Sign in in a new tab
-            </a>
           )}
           <h3 {...stylex.props(styles.sectionTitle)}>Audio library</h3>
           <ul {...stylex.props(styles.libraryList)}>
@@ -271,42 +242,13 @@ export function RecordEditor({
                     </span>
                     <span {...stylex.props(styles.muted)}>
                       {recording.artist}
-                      {recording.duration
-                        ? ` · ${recordingTime(recording.duration)}`
-                        : ""}
+                      {` · ${formatPlaybackTime(recording.duration)}`}
                     </span>
-                    {(recording.status !== "ready" ||
-                      recording.spectrumStatus !== "ready") && (
-                      <span {...stylex.props(styles.muted)}>
-                        Audio {recording.status} · Spectrum{" "}
-                        {recording.spectrumStatus}
-                      </span>
-                    )}
-                    {recording.error && (
-                      <span {...stylex.props(styles.error)}>
-                        {recording.error}
-                      </span>
-                    )}
                   </div>
                   <div {...stylex.props(styles.row)}>
-                    {(recording.status === "failed" ||
-                      recording.status === "uploading" ||
-                      recording.spectrumStatus === "failed") && (
-                      <Button
-                        aria-label={`Retry ${recording.title}`}
-                        disabled={library.busy}
-                        onClick={() => void library.retry(recording.id)}
-                      >
-                        <RefreshCw size={16} />
-                      </Button>
-                    )}
                     <Button
                       aria-label={`${included ? "Added" : "Add"} ${recording.title}`}
-                      disabled={
-                        included ||
-                        recording.status !== "ready" ||
-                        tracks.length >= 100
-                      }
+                      disabled={included || tracks.length >= 100}
                       onClick={() => {
                         change([
                           ...tracks,

@@ -1,20 +1,13 @@
-import { describe, expect, mock, test } from "bun:test";
+import { beforeAll, describe, expect, mock, test } from "bun:test";
+import { rejects } from "node:assert/strict";
 
 import {
   createSessionToken,
   isValidSession,
-  matchesAdminToken,
   SESSION_SECONDS,
 } from "./session.helper";
 const now = new Date("2026-09-13T00:00:00Z");
 describe("single-token admin sessions", () => {
-  test("accepts a one-character token without trimming or complexity requirements", () => {
-    expect(matchesAdminToken("x", "x")).toBe(true);
-    expect(matchesAdminToken(" x ", " x ")).toBe(true);
-    expect(matchesAdminToken("x", " x ")).toBe(false);
-    expect(matchesAdminToken("", undefined)).toBe(false);
-    expect(matchesAdminToken("", "")).toBe(false);
-  });
   test("validates a signed session and never embeds the access token", async () => {
     const token = "test-private-value";
     const session = await createSessionToken(token, now);
@@ -23,13 +16,12 @@ describe("single-token admin sessions", () => {
       Buffer.from(session.split(".")[1], "base64url").toString(),
     ).not.toContain(token);
   });
-  test("rejects tampering, expiry, missing configuration, and token rotation", async () => {
+  test("rejects missing, tampered, expired and rotated sessions", async () => {
     const session = await createSessionToken("x", now);
     expect(await isValidSession(`${session.slice(0, -4)}AAAA`, "x", now)).toBe(
       false,
     );
     expect(await isValidSession(session, "y", now)).toBe(false);
-    expect(await isValidSession(session, undefined, now)).toBe(false);
     expect(await isValidSession(undefined, "x", now)).toBe(false);
     expect(
       await isValidSession(
@@ -39,65 +31,103 @@ describe("single-token admin sessions", () => {
       ),
     ).toBe(false);
   });
-  test("desk actions deny anonymous editing reads and writes before validating input", async () => {
+});
+
+describe("dashboard authentication", () => {
+  const token = "test-admin-token";
+  let session: string | undefined;
+
+  beforeAll(async () => {
     await mock.module("server-only", () => ({}));
+    await mock.module("../env.schema", () => ({ ENV: { ADMIN_TOKEN: token } }));
     await mock.module("next/headers", () => ({
-      cookies: async () => ({ get: () => undefined }),
+      cookies: async () => ({
+        get: () => (session ? { value: session } : undefined),
+      }),
     }));
-    const { updateDeskConfiguration } =
-      await import("../desk/desk-configuration.actions");
-    const { readAudioLibrary, createAudioUpload } =
-      await import("../audio/audio.actions");
-    for (const result of [
-      await readAudioLibrary(),
-      await createAudioUpload({}),
-      await updateDeskConfiguration({}),
-    ]) {
-      expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.unauthorized).toBe(true);
+  });
+
+  test("login rejects empty, incorrect and whitespace-padded tokens", async () => {
+    const { login } = await import("../actions/auth.actions");
+    for (const input of ["", "wrong", ` ${token} `]) {
+      expect(await login(input)).toEqual({ error: "Invalid token." });
     }
   });
 
-  test("content and file actions deny anonymous requests before validating input", async () => {
-    await mock.module("server-only", () => ({}));
-    await mock.module("next/headers", () => ({
-      cookies: async () => ({ get: () => undefined }),
-    }));
+  test("withAuth preserves arguments, return values and errors for an admin", async () => {
+    const { withAuth } = await import("./session.service");
+    const failure = new Error("Missing file");
+    const file = { path: "files/photo.jpg" };
+    const read = withAuth(async (folder: string, name: string) => {
+      if (file.path !== `${folder}/${name}`) throw failure;
+      return file;
+    });
+
+    session = await createSessionToken(token, new Date());
+    try {
+      expect(await read("files", "photo.jpg")).toBe(file);
+      await rejects(
+        () => read("files", "missing.jpg"),
+        (error) => error === failure,
+      );
+    } finally {
+      session = undefined;
+    }
+  });
+
+  test("actions require a session before validating input", async () => {
+    const { saveHomepage } =
+      await import("../actions/desk-configuration.actions");
+    const { deleteGuestbookEntry } =
+      await import("../actions/guestbook.actions");
+    const { importAudio } = await import("../actions/audio.actions");
+    const { loadLinkMetadata } =
+      await import("../actions/link-metadata.actions");
     const { loadContent, saveContent, deleteContent, setContentStatus } =
-      await import("../content/content.actions");
-    const { createFileUpload, deleteFile } =
-      await import("../files/files.actions");
-    for (const result of [
-      await loadContent({}),
-      await saveContent({}),
-      await deleteContent({}),
-      await setContentStatus({}),
-      await createFileUpload({}),
-      await deleteFile("../private"),
+      await import("../actions/content.actions");
+    const { createFolder, deleteObject, signObjectUpload } =
+      await import("../actions/s3.actions");
+    const { AdminAccessError } = await import("./session.service");
+    const target = { kind: "posts", id: "invalid" } as const;
+    for (const action of [
+      () => importAudio("invalid"),
+      () => saveHomepage({ items: [] }),
+      () => deleteGuestbookEntry(""),
+      () => loadLinkMetadata(""),
+      () => loadContent(target),
+      () =>
+        saveContent({
+          ...target,
+          content: [],
+          status: "hide",
+          published_at: "",
+        }),
+      () => deleteContent(target),
+      () => setContentStatus({ ...target, status: "show" }),
+      () => signObjectUpload({ name: "", size: 0, type: "" }),
+      () => createFolder("photos/"),
+      () => deleteObject("../private"),
     ]) {
-      expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.unauthorized).toBe(true);
+      await rejects(action, AdminAccessError);
     }
   });
 
   test("direct dashboard reads require an admin session", async () => {
-    await mock.module("server-only", () => ({}));
-    await mock.module("next/headers", () => ({
-      cookies: async () => ({ get: () => undefined }),
-    }));
+    const { readAdminDeskConfiguration } =
+      await import("../desk/desk-configuration.service");
+    const { listManagedGuestbook } = await import("../desk/guestbook.service");
     const { listContent, readContent } =
       await import("../content/content.service");
-    const { listFiles } = await import("../files/files.service");
+    const { listAudioAssets } = await import("../audio/audio-assets.service");
     const { AdminAccessError } = await import("./session.service");
-    const results = await Promise.allSettled([
-      listContent("posts"),
-      readContent("posts", "a2463c5a-e290-42c0-9856-66eb31b8aafe"),
-      listFiles({ page: 0, sort: "time", direction: "desc", search: "" }),
-    ]);
-    for (const result of results) {
-      expect(result.status).toBe("rejected");
-      if (result.status === "rejected")
-        expect(result.reason).toBeInstanceOf(AdminAccessError);
+    for (const read of [
+      () => readAdminDeskConfiguration(),
+      () => listManagedGuestbook(0),
+      () => listContent("posts"),
+      () => readContent("posts", "a2463c5a-e290-42c0-9856-66eb31b8aafe"),
+      () => listAudioAssets(),
+    ]) {
+      await rejects(read, AdminAccessError);
     }
   });
 });

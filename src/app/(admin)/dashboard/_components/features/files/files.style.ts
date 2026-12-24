@@ -3,55 +3,44 @@ import * as stylex from "@stylexjs/stylex";
 import { color, font, shadow, space } from "#design/tokens.stylex";
 export const styles = stylex.create({
   list: { display: "flex", flexDirection: "column", gap: "20px" },
-  toolbar: {
+  path: {
     display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
     flexWrap: "wrap",
-    gap: space.md,
+    alignItems: "center",
+    gap: space.xs,
+    color: color.muted,
+    fontSize: font.control,
   },
-  sorting: {
-    display: "inline-flex",
-    gap: "4px",
-    padding: "4px",
-    borderRadius: "9px",
-    backgroundColor: color.surfaceMuted,
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: color.line,
-  },
-  sort: {
+  crumb: {
     display: "inline-flex",
     alignItems: "center",
     gap: space.xs,
-    paddingBlock: "7px",
-    paddingInline: "12px",
-    color: color.muted,
-    borderRadius: "6px",
-    fontSize: "14px",
+    overflowWrap: "anywhere",
+    color: {
+      default: color.secondary,
+      ":hover": color.accentText,
+      ':is([aria-current="page"])': color.text,
+    },
   },
-  selected: {
-    backgroundColor: color.surfaceSelected,
-    color: color.text,
-    boxShadow: shadow.subtle,
-  },
-  badges: {
+  newFolder: {
     display: "flex",
     alignItems: "center",
     gap: space.xs,
-    marginLeft: "auto",
+    maxWidth: "460px",
   },
-  badge: {
-    paddingBlock: "3px",
-    paddingInline: "10px",
+  folder: {
+    minWidth: 0,
+    display: "flex",
+    alignItems: "center",
+    gap: space.sm,
+    padding: "14px",
     borderWidth: 1,
     borderStyle: "solid",
     borderColor: color.line,
-    borderRadius: "999px",
-    fontSize: "12px",
-    color: color.secondary,
-    boxShadow: shadow.subtle,
+    borderRadius: "9px",
+    backgroundColor: { default: color.surface, ":hover": color.surfaceHover },
   },
+  folderIcon: { color: color.accentText, flexShrink: 0 },
   grid: {
     display: "grid",
     gridTemplateColumns: {

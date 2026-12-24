@@ -1,26 +1,14 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 
 import { jwtVerify, SignJWT } from "jose";
 
 export const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const issuer = "personal-site";
 const audience = "dashboard";
-const digest = (value: string) => createHash("sha256").update(value).digest();
 const signingKey = (token: string) =>
-  digest(`personal-site:admin-session:${token}`);
+  createHash("sha256").update(`personal-site:admin-session:${token}`).digest();
 
-export function matchesAdminToken(
-  candidate: string,
-  configured: string | undefined,
-) {
-  return (
-    Boolean(configured) &&
-    timingSafeEqual(digest(candidate), digest(configured ?? ""))
-  );
-}
-
-export async function createSessionToken(token: string, now: Date) {
-  if (!token) throw new Error("Admin login is not configured.");
+export const createSessionToken = async (token: string, now: Date) => {
   const issuedAt = Math.floor(now.getTime() / 1000);
   return new SignJWT({})
     .setProtectedHeader({ alg: "HS256" })
@@ -30,16 +18,16 @@ export async function createSessionToken(token: string, now: Date) {
     .setIssuedAt(issuedAt)
     .setExpirationTime(issuedAt + SESSION_SECONDS)
     .sign(signingKey(token));
-}
+};
 
-export async function isValidSession(
+export const isValidSession = async (
   value: string | undefined,
-  token: string | undefined,
+  token: string,
   now: Date,
-) {
-  if (!value || !token) return false;
+) => {
+  if (!value) return false;
   try {
-    const { payload } = await jwtVerify(value, signingKey(token), {
+    await jwtVerify(value, signingKey(token), {
       algorithms: ["HS256"],
       issuer,
       audience,
@@ -48,8 +36,8 @@ export async function isValidSession(
       maxTokenAge: SESSION_SECONDS,
       requiredClaims: ["iat", "exp"],
     });
-    return typeof payload.exp === "number";
+    return true;
   } catch {
     return false;
   }
-}
+};

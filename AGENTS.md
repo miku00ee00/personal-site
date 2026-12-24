@@ -1,105 +1,91 @@
 # AGENTS.md
 
-English-only personal site and CMS using Next.js 16, React 19, Supabase, StyleX,
-and Bun. Public and administration roots share design tokens.
+English-only personal site and CMS. Use Bun and the scripts in `package.json`.
+Keep setup and operations in [README.md](./README.md), development rules here
+and deferred work in `handoffs/`. Update affected docs in English and list every
+Markdown file in the [documentation index](./README.md#documentation).
 
-## Constraints
+## Boundaries
 
-- Use Bun and `package.json` scripts. Preserve unrelated changes; avoid destructive
-  Git operations unless requested.
-- Authenticate dashboard reads and Server Actions with the admin token session.
-  Keep the Supabase SDK and keys on the server. Use fixed Next.js routes for
-  visitor operations and signed browser uploads for file and audio transfers.
-- Keep English defaults in the shared dictionary, routes without locale prefixes,
-  and business content in its original language. No AI translation.
-- Update cache tags, consumers, and invalidation together. Maintain schemas in
-  `supabase/schemas`, fixtures in `supabase/seed.sql`, and regenerate Supabase types.
+- Authenticate dashboard reads and admin actions with the admin token session.
+  Keep PostgreSQL, S3 credentials and signing on the server. Read initial data
+  directly from Server Components. Use [visitor Server Functions](./src/lib/server/actions/visitor.actions.ts)
+  for desk interactions. Validate inputs on the server and expose only public
+  data. Keep moderation in authenticated actions. Update the
+  [request flow](./README.md#request-flow) when changing these boundaries.
+  Sign browser uploads and keep editor uploads under `files/`.
+- Define tables in [db.table.ts](./src/lib/server/db/db.table.ts)
+  and views in [db.view.ts](./src/lib/server/db/db.view.ts).
+  Infer types from Drizzle. Keep initial records and opt-in test data in
+  [seed.ts](./scripts/seed.ts). Keep database resets independent of S3.
   Follow the [database workflow](./README.md#database).
-- Write English comments and documentation. Keep setup/operations in README.md,
-  development rules here, and deferred work in handoffs; update docs with changes.
+  Change cache tags, consumers and invalidation together.
+- Use unprefixed routes and import English defaults from the shared dictionary.
+  Preserve business content in its original language. No AI translation.
+- Persist content, visibility and publish time. Derive titles from the first
+  top-level heading. Read public content from published views and derive
+  summaries with shared document helpers. Render read-only documents on the
+  server and isolate interactive controls from the dashboard editor.
+- Persist only desk item IDs, types, names and content configuration. The public
+  desk owns responsive composition and interactions. Keep geometry and
+  appearance in components. No visitor layout storage or public admin state.
+- Keep each recording in private `audio.asset.<id>` config, separate from desk
+  state. Check task ownership atomically. Expose only selected, ready recordings
+  through the public playlist service. Keep playback, spectra and captions in S3.
+  Keep FFmpeg imports scoped to the homepage editor.
 
-## Code Style
+## Organization
 
-- Use small functions with explicit inputs/returns; pure transformations, service
-  I/O, and hook effects. Prefer `const`, immutable inputs/state, and readonly shared
-  boundaries; contained mutation is fine when clearer.
-- Prefer named transformations, `map`/`filter`, and existing `es-toolkit` helpers;
-  simple branches/loops are fine. Derive UI values and use functional state updates.
-- Model distinct states with discriminated unions and complex exhaustive matching
-  with `ts-pattern`. Validate external inputs with Zod; prefer inferred types to
-  assertions. Add abstractions/dependencies only for concrete needs.
+- `src/app` owns routes, layouts and handlers. Colocate local UI in `_components`
+  and page or route hooks in `_hooks`. Keep editor-private hooks with the editor.
+  Put named UI in components, avoiding `page.client.tsx`.
+- Public and admin roots own their shells, providers, scrolling and assets.
+  Never import between their route components. Group public UI under `layout`,
+  `desk`, `record-player` and `display`. Keep the system guide local.
+  Dashboard features live in `src/app/(admin)/dashboard/_components/features/`.
+  Homepage editors and the audio library belong in `home`.
+- `src/components/ui` holds reusable primitives and editors. Use
+  `src/components/shared` for site-wide UI, including neutral theme controls.
+- `src/lib/client` owns browser adapters for `images`, `files` and `theme`.
+  Group Server Actions by domain in `src/lib/server/actions`. Keep domain
+  services and caches in their feature directories under `src/lib/server`. Keep `src/lib/shared` and utility
+  barrels environment-neutral. Import auth and image services from their owners.
+  Shared modules and scripts must never import routes.
+- Use `#components/*`, `#design/*`, `#lib/*` and `#types/*` across areas and
+  relative imports inside features. Keep domain types, schemas, helpers, tests
+  and styles together. Reserve `src/types` for cross-domain types and declarations.
 
-## Naming and Placement
+## Implementation
 
-New files use lowercase kebab-case `<subject>.<role>.ts(x)`; components use
-PascalCase and hooks `useXxx`. Roles: `.type` (types), `.const` (defaults), `.schema`
-(validation), `.helper` (pure transformations), `.service` (I/O), `.component` (UI),
-and `.hook` (state/effects). Use `.helper`, not `.utils`/`.util`; `.type`, not `.types`.
-Specialized `.extension`, `.registry`, and `.atom` suffixes are valid.
-
-Supabase factories use `supabase.client.ts`; add `.client`/`.server` only for runtime
-boundaries and `.test` for tests. Preserve framework/tool/generated/declaration and
-`index` filenames; never edit generated files. `page.client.tsx` is not a framework
-filename: put named UI in `_components`. Styles share the component basename:
-`.style.ts` for StyleX, `.css` for adapters. Directories use lowercase kebab-case,
-except route/framework conventions.
-
-- `src/app`: Routes/layouts/handlers; local UI in `_components`, page-level or
-  route-shared hooks in `_hooks`. Editor-private hooks stay beside the editor.
-- `src/components/ui` and `shared`: Reusable primitives/editors and site-wide UI.
-- `src/app/(admin)/dashboard/_components/features/<feature>`: Dashboard feature UI
-  and private modules, including Homepage editors/audio library in `home`.
-- `src/lib/client`, `server`, `shared`: Browser adapters, server services/caches,
-  and environment-neutral domains. Auth/content/storage I/O stays server-side;
-  browser image compression belongs in `client/images`, uploads in `client/files`,
-  and appearance state in `client/theme`.
-- `src/types`: Cross-domain/generated types and declarations; `src/design`: tokens,
-  themes, and style input types. `scripts`, `supabase`, and `public` hold maintenance
-  tools, database sources, and URL-addressed assets.
-
-Colocate domain types, schemas, helpers, tests, and styles with their owner; keep
-layout content beside its layout. Share for actual reuse and split independent
-responsibilities/runtime dependencies, not every private declaration. Shared
-utility barrels export only environment-neutral utilities; import auth/image
-services from their owners. Server Actions authenticate before services.
-
-The public desk owns fixed responsive composition and visitor interactions.
-Persist only item IDs, types, names, and content config; geometry/appearance stay
-in public components. No visitor layout storage, public admin state, or imports
-between public and dashboard route components. Derive content titles from the
-first top-level heading; persist only content, visibility, and publish time.
-Keep the SQL summary projection aligned with the shared document text helpers.
-Render read-only documents on the server and isolate interactive controls from
-the dashboard editor.
-Store each recording in private `audio.asset.<id>` config, separate from desk
-state; use the task-owner RPC for atomic updates and expose only selected, ready
-recordings through the public audio RPC.
-
-## Imports and Styling
-
-- Use `#components/*`, `#design/*`, `#lib/*`, and `#types` aliases across areas;
-  relative imports within features. Import shared English copy directly.
-- Use StyleX; all tokens, scene materials, lighting, and light/dark overrides live
-  in `src/design/tokens.stylex.ts`. Scene composition and interaction markers stay
-  in `(site)/_design`; geometry stays with components, rendered colors in tokens.
-- Compose typed `xstyle`, explicit variants, and sizes. Plain CSS is only for root
-  resets/scoped third-party adapters consuming StyleX variables. No Tailwind/Sass.
-- Group public UI under `layout`, `desk`, `record-player`, and `display`; keep the
-  system guide local. Shared modules/scripts must not import route modules.
-- Public and admin roots own their shells, providers, scrolling, and assets; reuse
-  environment-neutral theme controls without importing admin providers publicly.
+- Write small functions with explicit inputs and returns. Separate pure
+  transformations, service I/O and hook effects. Prefer `const`, readonly
+  boundaries, derived UI values and functional state updates. Local mutation
+  and simple loops are fine when clearer.
+- Prefer named transformations, `map`, `filter` and existing `es-toolkit` helpers.
+  Use discriminated unions and `ts-pattern` for complex exhaustive matching.
+  Validate external inputs with Zod and prefer inference to assertions.
+  Add abstractions and dependencies only for concrete needs.
+- Use lowercase kebab-case directories and `<subject>.<role>.ts(x)` files.
+  Roles include `.component`, `.hook`, `.type`, `.const`, `.schema`, `.helper`,
+  `.service`, `.extension`, `.registry` and `.atom`. Use PascalCase components
+  and `useXxx` hooks. Reserve `.client` and `.server` for runtime boundaries and
+  `.test` for tests. Preserve framework, tool, declaration, generated and index
+  filenames. Never edit generated files.
+- Use StyleX with typed `xstyle`, explicit variants and sizes. Match the
+  component basename for `.style.ts` and adapter `.css`. Keep colors, materials,
+  lighting and theme overrides in `src/design/tokens.stylex.ts`. Scene composition
+  and interaction markers belong in `(site)/_design`. Limit CSS to root resets
+  and scoped third-party adapters consuming StyleX variables. No Tailwind or Sass.
 
 ## Verification
 
-Follow [README commands](./README.md#development) and
-[verification](./README.md#verification): fix formatting/lint on affected files,
-then run relevant non-mutating checks. Use existing checks for simple changes;
-add meaningful behavior/regression tests near their domain/runtime, prioritizing
-integrity, authorization, compatibility, and algorithms. Verify UI and desktop
-interactions through targeted browser scenarios.
-
-Use focused Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`)
-with imperative subjects. Include task-related changes only and report unrun checks.
+Preserve unrelated changes and avoid destructive Git operations unless requested.
+[Format and lint affected files](./README.md#development), then follow
+[verification](./README.md#verification). Reuse checks for simple changes.
+Test behavior near its owner, prioritizing integrity, authorization, compatibility
+and algorithms. Verify changed UI and desk interactions in a browser.
+Report unrun checks. Keep commits focused with imperative Conventional Commit
+subjects (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

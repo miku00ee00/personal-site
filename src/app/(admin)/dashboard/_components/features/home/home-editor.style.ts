@@ -67,15 +67,6 @@ export const editorStyles = stylex.create({
     fontSize: font.small,
     fontWeight: font.medium,
   },
-  fieldsGrid: {
-    display: "grid",
-    gridTemplateColumns: {
-      default: "repeat(2, minmax(0, 1fr))",
-      [media.phone]: "minmax(0, 1fr)",
-    },
-    rowGap: space.sm,
-    columnGap: space.lg,
-  },
   passages: {
     display: "grid",
     gridTemplateColumns: {

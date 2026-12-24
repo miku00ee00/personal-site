@@ -1,6 +1,6 @@
 import type { CmsBlock } from "./blocknote.schema";
 
-function inlineText(value: unknown): string {
+const inlineText = (value: unknown): string => {
   if (typeof value === "string") return value;
   if (Array.isArray(value)) return value.map(inlineText).join("");
   if (!value || typeof value !== "object") return "";
@@ -11,7 +11,7 @@ function inlineText(value: unknown): string {
   if ("cells" in value && Array.isArray(value.cells))
     return value.cells.map(inlineText).join(" ");
   return "";
-}
+};
 export const documentText = (blocks: readonly CmsBlock[]): string =>
   blocks
     .map((block) => {

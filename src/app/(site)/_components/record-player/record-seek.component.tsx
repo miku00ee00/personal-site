@@ -1,5 +1,6 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- Curved SVG geometry implements slider keyboard and ARIA semantics. */
 import * as stylex from "@stylexjs/stylex";
+import { clamp } from "es-toolkit";
 import { useId, type PointerEvent } from "react";
 
 import { formatPlaybackTime } from "#lib/shared/audio/record-session.helper";
@@ -22,8 +23,7 @@ export function RecordSeek({
   pinned: boolean;
 }>) {
   const id = useId();
-  const progress =
-    duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0;
+  const progress = duration > 0 ? clamp(position / duration, 0, 1) : 0;
   const dot = arcPoint(progress);
   const seekAtPointer = (event: PointerEvent<SVGPathElement>) => {
     const matrix = event.currentTarget.ownerSVGElement?.getScreenCTM();

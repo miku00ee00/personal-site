@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import { groupBy } from "es-toolkit";
+import { groupBy, sumBy } from "es-toolkit";
 
+import { formatTime } from "#lib/client/date.helper";
 import { listPublicPosts } from "#lib/server/content/public-content.service";
-import { formatTime } from "#lib/shared/utils/date.helper";
 
 import { ContentShell } from "../../_components/layout/content-shell.component";
 import { DeskLink } from "../../_components/layout/desk-navigation.component";
@@ -13,10 +13,7 @@ import { postsStyles as styles } from "./posts-index.style";
 
 export async function PostsIndex() {
   const items = await listPublicPosts();
-  const characters = items.reduce(
-    (total, item) => total + item.characterCount,
-    0,
-  );
+  const characters = sumBy(items, (item) => item.characterCount);
   const years = Object.entries(
     groupBy(items, (item) => formatTime(item.published_at, "YYYY")),
   ).sort(([first], [second]) => Number(second) - Number(first));

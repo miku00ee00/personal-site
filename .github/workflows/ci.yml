@@ -9,9 +9,6 @@ on:
 permissions:
   contents: read
 
-env:
-  HUSKY: "0"
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -50,6 +47,9 @@ jobs:
 
       - name: Run type checks
         run: bun run typecheck
+
+      - name: Check documentation links
+        run: bun run check-doc
 
       - name: Run tests
         run: bun run test

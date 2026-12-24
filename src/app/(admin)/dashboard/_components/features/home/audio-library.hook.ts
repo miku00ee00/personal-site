@@ -1,113 +1,42 @@
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
 
-import {
-  startAudioImport,
-  uploadAudio,
-} from "#lib/client/audio/audio-import.service";
-import { readAudioLibrary } from "#lib/server/audio/audio.actions";
-import type { ActionResult } from "#lib/shared/actions/action.type";
-import type { AudioAsset } from "#lib/shared/audio/audio.schema";
+import { uploadFile } from "#lib/client/files/files.service";
+import { importAudio } from "#lib/server/actions/audio.actions";
+import { MAX_DOWNLOAD_BYTES } from "#lib/shared/files/file.schema";
 
-export function useAudioLibrary(
-  assets: readonly AudioAsset[],
-  onAssets: (assets: readonly AudioAsset[]) => void,
-  onBusy: (busy: boolean) => void,
-) {
-  const [busy, setBusy] = useState(false);
-  const [pendingRefresh, setPendingRefresh] = useState(false);
+export const useAudioLibrary = () => {
+  const router = useRouter();
+  const [busy, startTransition] = useTransition();
   const [notice, setNotice] = useState("");
-  const [refreshNotice, setRefreshNotice] = useState("");
-  const [unauthorized, setUnauthorized] = useState(false);
-  const mounted = useRef(true);
-  const hasJobs = assets.some(
-    (asset) =>
-      ["pending", "processing"].includes(asset.status) ||
-      (asset.status === "ready" &&
-        ["pending", "processing"].includes(asset.spectrumStatus)),
-  );
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-  useEffect(() => {
-    if (busy || (!pendingRefresh && !hasJobs)) return;
-    let active = true;
-    let inFlight = false;
-    const refresh = async () => {
-      if (inFlight || document.hidden) return;
-      inFlight = true;
-      try {
-        const result = await readAudioLibrary();
-        if (active) {
-          if (result.ok) {
-            onAssets(result.data);
-            setPendingRefresh(false);
-            setRefreshNotice("");
-            setUnauthorized(false);
-          } else {
-            setPendingRefresh(true);
-            setRefreshNotice(result.error);
-            setUnauthorized(Boolean(result.unauthorized));
-          }
-        }
-      } catch {
-        if (active) {
-          setPendingRefresh(true);
-          setRefreshNotice("Unable to refresh the audio library. Retrying…");
-        }
-      } finally {
-        inFlight = false;
-      }
-    };
-    if (pendingRefresh) void refresh();
-    const timer = setInterval(() => void refresh(), 3000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [busy, hasJobs, pendingRefresh, onAssets]);
-  const run = async (operation: () => Promise<ActionResult<string>>) => {
+
+  const addRecording = (source: File | string) => {
     if (busy) return;
-    setBusy(true);
-    setPendingRefresh(true);
-    onBusy(true);
-    setNotice("");
-    setRefreshNotice("");
-    setUnauthorized(false);
-    try {
-      const imported = await operation();
-      if (!imported.ok) {
-        if (mounted.current) {
-          setNotice(imported.error);
-          setUnauthorized(Boolean(imported.unauthorized));
-        }
-        return;
-      }
-      if (mounted.current)
-        setNotice(
-          "Import started. Processing continues in the background. Add the ready recording to your playlist, then save the homepage.",
-        );
-    } catch (error) {
-      if (mounted.current)
-        setNotice(
-          error instanceof Error
-            ? error.message
-            : "Import failed. Please retry.",
-        );
-    } finally {
-      if (mounted.current) setBusy(false);
-      onBusy(false);
+    if (typeof source !== "string" && source.size > MAX_DOWNLOAD_BYTES) {
+      setNotice("Audio must be 50 MiB or smaller.");
+      return;
     }
+    setNotice("");
+    startTransition(async () => {
+      try {
+        const url =
+          typeof source === "string"
+            ? source
+            : await uploadFile(source, "audio");
+        const error = await importAudio(url);
+        if (error) {
+          setNotice(error);
+          return;
+        }
+        router.refresh();
+        setNotice(
+          "Recording imported. Add it to your playlist, then save the homepage.",
+        );
+      } catch {
+        setNotice("Import failed. Please try again.");
+      }
+    });
   };
-  return {
-    busy,
-    notice: refreshNotice || notice,
-    unauthorized,
-    upload: (file: File) => run(() => uploadAudio(file)),
-    importUrl: (url: string) =>
-      run(() => startAudioImport({ kind: "url", url })),
-    retry: (id: string) => run(() => startAudioImport({ kind: "retry", id })),
-  };
-}
+
+  return { busy, notice, addRecording };
+};

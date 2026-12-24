@@ -2,11 +2,9 @@ import * as z from "zod";
 
 import { playlist } from "./playlist.const";
 
-export const AUDIO_BUCKET = "audio";
-export const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 export const MAX_AUDIO_SECONDS = 15 * 60;
-export const AUDIO_JOB_MS = 270_000;
-export const trackEntrySchema = z.object({
+
+const trackEntrySchema = z.object({
   assetId: z.string().min(1).max(100),
   title: z.string().trim().min(1).max(200),
   artist: z.string().trim().max(200),
@@ -28,51 +26,30 @@ export const recordConfigSchema = z.object({
       })),
     ),
 });
-export const audioUploadSchema = z.object({
-  name: z
-    .string()
-    .min(1)
-    .max(255)
-    .regex(/\.(mp3|m4a|wav|flac)$/i, "Choose an MP3, M4A, WAV, or FLAC file."),
-  size: z
-    .number()
-    .int()
-    .positive()
-    .max(MAX_AUDIO_BYTES, "Audio must be 50 MiB or smaller."),
-});
-export const audioImportSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("upload"), id: z.uuid() }),
-  z.object({
-    kind: z.literal("url"),
-    url: z.url({ protocol: /^https?$/ }).max(2048),
-  }),
-  z.object({ kind: z.literal("retry"), id: z.uuid() }),
-]);
-export const audioAssetSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  artist: z.string(),
-  src: z.string().nullable(),
-  duration: z.number().positive().nullable(),
-  spectrumSrc: z.string().nullable(),
-  descriptionSrc: z.string().nullable(),
-  status: z.enum(["uploading", "pending", "processing", "ready", "failed"]),
-  spectrumStatus: z.enum(["pending", "processing", "ready", "failed"]),
-  error: z.string().nullable(),
-  startedAt: z.string().nullable(),
-});
-export const audioTrackSchema = audioAssetSchema
-  .pick({
-    id: true,
-    title: true,
-    artist: true,
-    spectrumSrc: true,
-    descriptionSrc: true,
-  })
-  .extend({
-    src: z.string().min(1),
-    duration: z.number().positive(),
-  });
-export type AudioAsset = z.infer<typeof audioAssetSchema>;
-export type AudioTrack = z.infer<typeof audioTrackSchema>;
+
+export type AudioTrack = Readonly<{
+  id: string;
+  title: string;
+  artist: string;
+  src: string;
+  duration: number;
+  descriptionSrc: string | null;
+  spectrumSrc: string | null;
+}>;
+
 export type TrackEntry = z.infer<typeof trackEntrySchema>;
+
+export const sourceContentType = (name: string) => {
+  switch (name.split(".").at(-1)?.toLowerCase() ?? "") {
+    case "wav":
+      return "audio/wav";
+    case "mp3":
+      return "audio/mpeg";
+    case "flac":
+      return "audio/flac";
+    case "m4a":
+      return "audio/mp4";
+    default:
+      throw new Error("Invalid audio extension.");
+  }
+};

@@ -8,7 +8,7 @@ export type ArticleHeading = Readonly<{
 }>;
 
 /** The first top-level heading is the CMS title; retain any children beneath it. */
-export function prepareArticle(document: BlockDocument) {
+export const prepareArticle = (document: BlockDocument) => {
   const titleIndex = document.findIndex((block) => block.type === "heading");
   const ids = new Set<string>();
   const headings: ArticleHeading[] = [];
@@ -42,4 +42,4 @@ export function prepareArticle(document: BlockDocument) {
     });
   const blocks = walk(document, "block");
   return { blocks, headings };
-}
+};

@@ -10,7 +10,7 @@ export type RecordSpectrumData = Readonly<
   z.infer<typeof headerSchema> & { samples: Uint8Array }
 >;
 
-export function readSpectrum(buffer: ArrayBuffer): RecordSpectrumData {
+export const readSpectrum = (buffer: ArrayBuffer): RecordSpectrumData => {
   if (buffer.byteLength < 16) throw new Error("Incomplete audio spectrum");
   const view = new DataView(buffer);
   if (view.getUint32(0) !== 0x53503031)
@@ -24,12 +24,12 @@ export function readSpectrum(buffer: ArrayBuffer): RecordSpectrumData {
   if (buffer.byteLength !== 16 + header.frames * header.bands)
     throw new Error("Invalid spectrum frame count");
   return { ...header, samples: new Uint8Array(buffer, 16) };
-}
+};
 
-export function sampleSpectrum(
+export const sampleSpectrum = (
   data: RecordSpectrumData,
   seconds: number,
-): readonly number[] {
+): readonly number[] => {
   if (!Number.isFinite(seconds) || seconds < 0 || seconds >= data.duration)
     return Array.from({ length: data.bands }, () => 0);
   const position = Math.min(data.frames - 1, seconds * data.fps);
@@ -41,4 +41,4 @@ export function sampleSpectrum(
     const end = data.samples[next * data.bands + band];
     return (start + (end - start) * mix) / 255;
   });
-}
+};

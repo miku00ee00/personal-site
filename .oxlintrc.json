@@ -28,7 +28,11 @@
     "typescript/no-floating-promises": "warn",
     "typescript/no-misused-promises": [
       "warn",
-      { "checksVoidReturn": { "attributes": false } }
+      {
+        "checksVoidReturn": {
+          "attributes": false
+        }
+      }
     ],
     "typescript/no-unsafe-assignment": "warn",
     "typescript/no-unsafe-member-access": "warn",
@@ -46,7 +50,6 @@
     "jsx-a11y/click-events-have-key-events": "warn",
     "simple-import-sort/exports": "error"
   },
-  // Supabase generates redundant unions for empty enum and composite-type maps.
   "overrides": [
     {
       "files": ["src/**/*.ts", "src/**/*.tsx"],
@@ -103,18 +106,20 @@
           {
             "patterns": [
               {
-                "regex": "\\(admin\\)|^#lib/server/(?:auth|actions)/|^#components/ui/blocknote/block-editor|^#components/shared/(?:logout-button|toast-provider)",
+                "regex": "\\(admin\\)|^#lib/server/auth/|^#components/ui/blocknote/block-editor|^#components/shared/(?:logout-button|toast-provider)",
                 "message": "The public root must not import administration features, providers or the editor."
+              },
+              {
+                "group": [
+                  "#lib/server/actions/*",
+                  "!#lib/server/actions/visitor.actions",
+                  "!#lib/server/actions/auth.actions"
+                ],
+                "message": "The public site may only import visitor and authentication actions."
               }
             ]
           }
         ]
-      }
-    },
-    {
-      "files": ["src/types/supabase.ts"],
-      "rules": {
-        "typescript/no-redundant-type-constituents": "off"
       }
     }
   ],

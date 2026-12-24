@@ -5,7 +5,7 @@ const locks = new WeakMap<
 >();
 
 /** Restore scrolling only after every overlapping overlay has released its lock. */
-export function lockScrolling(element: ScrollContainer): () => void {
+export const lockScrolling = (element: ScrollContainer): (() => void) => {
   const state = locks.get(element) ?? {
     count: 0,
     overflow: element.style.overflow,
@@ -23,4 +23,4 @@ export function lockScrolling(element: ScrollContainer): () => void {
       locks.delete(element);
     }
   };
-}
+};

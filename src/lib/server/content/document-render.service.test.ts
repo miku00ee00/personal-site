@@ -1,10 +1,11 @@
 import { describe, expect, mock, test } from "bun:test";
+import { rejects } from "node:assert/strict";
 
 import { ServerBlockNoteEditor } from "@blocknote/server-util";
-import { spawn } from "bun";
+import { $ } from "bun";
 
 await mock.module("server-only", () => ({}));
-// Next compiles StyleX; these rendering tests exercise HTML, not generated CSS.
+// Next compiles StyleX. Stub its classes for HTML rendering tests.
 await mock.module("#components/ui/blocknote/link-card.style", () => ({
   cardStyles: Object.fromEntries(
     ["card", "copy", "title", "description", "source", "image", "logo"].map(
@@ -19,46 +20,36 @@ await mock.module("#components/ui/blocknote/code-block.style", () => ({
     ),
   ),
 }));
-const { renderDocument } = await import("./document-render.service");
+const { renderDocument, renderArticleDocument } =
+  await import("./document-render.service");
 
 test("loads the document renderer with Lambda's native Node module restrictions", async () => {
-  const child = spawn(
-    [
-      "node",
-      "--no-experimental-require-module",
-      "--input-type=module",
-      "-e",
-      `import { ServerBlockNoteEditor } from "@blocknote/server-util";
-       const editor = ServerBlockNoteEditor.create();
-       await editor._withJSDOM(async () => {
-         window.localStorage.setItem("renderer-smoke", "ready");
-         if (window.localStorage.getItem("renderer-smoke") !== "ready") {
-           throw new Error("Renderer DOM storage is unavailable");
-         }
-       });
-       console.log(await editor.blocksToFullHTML([
-         { type: "paragraph", content: "Native Node rendering" },
-         {
-           type: "heading",
-           props: { level: 2, isToggleable: true },
-           content: "Toggle heading",
-           children: [{ type: "paragraph", content: "Heading child" }]
-         },
-         {
-           type: "toggleListItem",
-           content: "Toggle list",
-           children: [{ type: "paragraph", content: "List child" }]
-         }
-       ]));`,
-    ],
-    { stdout: "pipe", stderr: "pipe" },
-  );
-  const [exitCode, html, error] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
-  expect(exitCode, error).toBe(0);
+  const program = `
+    import { ServerBlockNoteEditor } from "@blocknote/server-util";
+    const editor = ServerBlockNoteEditor.create();
+    await editor._withJSDOM(async () => {
+      window.localStorage.setItem("renderer-smoke", "ready");
+      if (window.localStorage.getItem("renderer-smoke") !== "ready") {
+        throw new Error("Renderer DOM storage is unavailable");
+      }
+    });
+    console.log(await editor.blocksToFullHTML([
+      { type: "paragraph", content: "Native Node rendering" },
+      {
+        type: "heading",
+        props: { level: 2, isToggleable: true },
+        content: "Toggle heading",
+        children: [{ type: "paragraph", content: "Heading child" }]
+      },
+      {
+        type: "toggleListItem",
+        content: "Toggle list",
+        children: [{ type: "paragraph", content: "List child" }]
+      }
+    ]));
+  `;
+  const html =
+    await $`node --no-experimental-require-module --input-type=module -e ${program}`.text();
   expect(html).toContain("Native Node rendering");
   expect(html).toContain("Toggle heading");
   expect(html).toContain("Heading child");
@@ -98,16 +89,14 @@ describe("dashboard static documents", () => {
     ]);
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
-    const result = await renderDocument([
-      {
-        type: "paragraph",
-        content: [{ type: "link", href: "javascript:alert(1)", content: [] }],
-      },
-    ]).then(
-      () => null,
-      (error: unknown) => error,
+    await rejects(
+      renderDocument([
+        {
+          type: "paragraph",
+          content: [{ type: "link", href: "javascript:alert(1)", content: [] }],
+        },
+      ]),
     );
-    expect(result).toBeInstanceOf(Error);
   });
   test("escapes image preview attributes without changing the source document", async () => {
     const source = [
@@ -144,7 +133,6 @@ describe("dashboard static documents", () => {
 
 describe("public article documents", () => {
   test("renders the title once and preserves nested headings with stable, unique anchors", async () => {
-    const { renderArticleDocument } = await import("./document-render.service");
     const document = [
       {
         type: "heading" as const,
@@ -181,7 +169,6 @@ describe("public article documents", () => {
     expect(document[0].content).toBe("Article title");
   });
   test("content changes produce new rendered results and heading-free articles omit the TOC", async () => {
-    const { renderArticleDocument } = await import("./document-render.service");
     const first = await renderArticleDocument([
       { type: "heading", content: "Title" },
       { type: "paragraph", content: "Original" },

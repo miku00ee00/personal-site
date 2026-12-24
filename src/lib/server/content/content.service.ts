@@ -1,75 +1,72 @@
 import "server-only";
-import { z } from "zod";
+import { desc, eq } from "drizzle-orm";
 
-import { contentRecordSchema } from "#lib/shared/content/content-record.schema";
-import type {
-  ContentInput,
-  ContentKind,
-  ContentRecord,
+import {
+  contentRecordSchema,
+  type Status,
+  type ContentInput,
+  type ContentKind,
+  type ContentRecord,
 } from "#lib/shared/content/content.schema";
-import type { statusSchema } from "#lib/shared/content/status.schema";
 
-import { InputError } from "../actions/action.service";
 import { requireAdmin } from "../auth/session.service";
-import { makeAdminClient } from "../supabase.client";
+import { db } from "../db/db.instance";
+import { posts, thoughts } from "../db/db.table";
 
-export async function listContent(kind: ContentKind, page = 0) {
+const tables = { posts, thoughts };
+
+export const listContent = async (kind: ContentKind, page = 0) => {
   await requireAdmin();
-  const { data, error } = await makeAdminClient()
-    .from(kind)
-    .select("*")
-    .order("published_at", { ascending: false })
-    .order("id")
-    .range(page * 30, page * 30 + 30);
-  if (error) throw error;
+  const table = tables[kind];
+  const rows = await db
+    .select()
+    .from(table)
+    .orderBy(desc(table.published_at), table.id)
+    .offset(page * 30)
+    .limit(31);
   return {
-    items: data.slice(0, 30).map((row) => contentRecordSchema.parse(row)),
-    hasMore: data.length > 30,
+    items: rows.slice(0, 30).map((row) => contentRecordSchema.parse(row)),
+    hasMore: rows.length > 30,
   };
-}
-export async function readContent(
+};
+export const readContent = async (
   kind: ContentKind,
   id: string,
-): Promise<ContentRecord> {
+): Promise<ContentRecord | undefined> => {
   await requireAdmin();
-  const { data, error } = await makeAdminClient()
-    .from(kind)
-    .select("*")
-    .eq("id", id)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) throw new InputError("This content no longer exists.");
-  return { ...contentRecordSchema.parse(data), kind };
-}
-export async function writeContent(input: Readonly<ContentInput>) {
-  const { id, kind, content, ...rest } = input;
-  // JSON serialization removes undefined optional block fields without losing their structure.
-  const body = {
-    ...rest,
-    content: z.json().parse(JSON.parse(JSON.stringify(content))),
-  };
-  const client = makeAdminClient();
-  const query = id
-    ? client.from(kind).update(body).eq("id", id)
-    : client.from(kind).insert(body);
-  const { data, error } = await query.select("id").single();
-  if (error) throw error;
-  return data.id;
-}
-export async function removeContent(kind: ContentKind, id: string) {
-  const { error } = await makeAdminClient().from(kind).delete().eq("id", id);
-  if (error) throw error;
-}
-export async function changeContentStatus(
+  const table = tables[kind];
+  const row = (await db.select().from(table).where(eq(table.id, id))).at(0);
+  if (row) return { ...contentRecordSchema.parse(row), kind };
+};
+export const writeContent = async ({
+  kind,
+  id,
+  ...values
+}: Readonly<ContentInput>) => {
+  const table = tables[kind];
+  const result = id
+    ? db
+        .update(table)
+        .set(values)
+        .where(eq(table.id, id))
+        .returning({ id: table.id })
+    : db.insert(table).values(values).returning({ id: table.id });
+  return (await result).at(0)?.id;
+};
+export const removeContent = async (kind: ContentKind, id: string) => {
+  const table = tables[kind];
+  await db.delete(table).where(eq(table.id, id));
+};
+export const changeContentStatus = async (
   kind: ContentKind,
   id: string,
-  status: z.infer<typeof statusSchema>,
-) {
-  const { error } = await makeAdminClient()
-    .from(kind)
-    .update({ status })
-    .eq("id", id)
-    .select("id")
-    .single();
-  if (error) throw error;
-}
+  status: Status,
+) => {
+  const table = tables[kind];
+  const rows = await db
+    .update(table)
+    .set({ status })
+    .where(eq(table.id, id))
+    .returning({ id: table.id });
+  return rows.length > 0;
+};

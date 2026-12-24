@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pelican Coast Ride</title>
+  <body style="margin: 0; background: #a8e2ed">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      style="display: block; width: 100%; height: 100dvh"
+      viewBox="-600 -400 1200 800"
+      role="img"
+      aria-label="A white pelican in a red cycling cap pedals along a sunny coast."
+    >
+      <defs>
+        <linearGradient id="sky" x2="0" y2="1">
+          <stop stop-color="#83d6eb" />
+          <stop offset="1" stop-color="#fff4ce" />
+        </linearGradient>
+        <pattern
+          id="road"
+          width="310"
+          height="110"
+          patternUnits="userSpaceOnUse"
+        >
+          <path d="M20 54h104 M186 54h12" stroke="#fffbed" stroke-width="7" />
+          <path
+            d="M4 9h17m94 12h8m99 65h40m-198 4h7"
+            stroke="#dda76c"
+            stroke-width="3"
+          />
+        </pattern>
+        <pattern
+          id="water"
+          width="470"
+          height="95"
+          patternUnits="userSpaceOnUse"
+        >
+          <path
+            d="M10 21h61m7 0h12m44 47h91m-61 8h17m84-57h30m52 22h87m-50 7h16"
+            stroke="white"
+            opacity=".68"
+            stroke-width="3"
+          />
+          <path
+            d="M40 58h54m161 3h51m-10-33h27"
+            stroke="#159eb2"
+            stroke-width="4"
+          />
+        </pattern>
+        <g id="cloud" fill="#fffdf0">
+          <path d="M0 0q2-21 34-22c4-48 65-70 94-24q37-11 51 24q40-4 48 22Z" />
+          <rect y="10" x="36" width="110" height="5" rx="3" />
+        </g>
+        <g id="boat">
+          <path fill="#fff9dd" d="M0 0v-74L-41 0zm6-52V0h30Z" />
+          <path fill="#336681" d="M-47 5h90l-14 11h-62Z" />
+        </g>
+        <g id="coast">
+          <path
+            fill="#629da1"
+            d="M0 95Q70 71 116 67L188 25L300 30L376 74L460 95Z"
+          />
+          <path fill="#388687" d="M97 95l83-60 39 60 35-55 83 55Z" />
+          <path fill="#fff9df" d="M210 36l12-111h28l12 111Z" />
+          <path fill="#f36248" d="M216-20l3-26h34l3 26Zm-6 56 3-26h46l3 26Z" />
+          <path fill="#285367" d="M214-75v-7h6v-24h32v24h6v7Z" />
+          <path fill="#ffde83" d="M227-99h18v17h-18Z" />
+          <path fill="#e34e38" d="M212-106l24-20 24 20Z" />
+          <path fill="#85ab62" d="M126 61Q210-19 347 58l-75-9-30 11-60-13Z" />
+        </g>
+        <g id="grass" fill="#37877b">
+          <path
+            d="M0 0Q-5-36-49-57Q-19-57-6-36Q-21-87 6-103L12-41Q30-80 66-74L25-27Q59-45 84 0Z"
+          />
+          <path
+            fill="#a4c353"
+            d="M0 0Q-44-52-75-36L-41 0M4 0Q35-47 52-38L30 0Z"
+          />
+          <circle cx="-32" cy="-48" r="10" fill="#ffba36" />
+          <circle cx="35" cy="-59" r="13" fill="#fffbea" />
+          <circle cx="35" cy="-59" r="5" fill="#ffab21" />
+        </g>
+        <g id="wheel" fill="none">
+          <circle r="95" stroke="#203748" stroke-width="14" />
+          <circle r="87" stroke="#fff5cf" stroke-width="6" />
+          <circle r="83" stroke="#355263" stroke-width="2" />
+          <g id="spokes" stroke="#395263" stroke-width="1.6" />
+          <path
+            stroke="#56707b"
+            stroke-width="3"
+            d="M-94 0a94 94 0 0 1 94-94"
+          />
+          <path stroke="#ffae2e" stroke-width="7" d="M55 0h19" />
+        </g>
+        <g id="foot" stroke="#203748" stroke-width="5" stroke-linejoin="round">
+          <path d="M-22 1h48" stroke-width="10" />
+          <path fill="#ffab32" d="M-13-21q10-7 24 2l28 4-6 5 7 6h-55Z" />
+        </g>
+      </defs>
+      <rect x="-2500" y="-900" width="5000" height="980" fill="url(#sky)" />
+      <circle id="sun" cx="307" cy="-207" r="88" fill="#ffda68" />
+      <g id="clouds"></g>
+      <g
+        stroke="#386578"
+        stroke-width="4"
+        fill="none"
+        stroke-linecap="round"
+        id="gulls"
+      >
+        <path
+          d="M-324-152q18-4 26 12 9-20 29-19m-101 44q12-3 19 8 8-14 21-13"
+        />
+      </g>
+      <rect x="-2500" y="67" width="5000" height="150" fill="#4ac5cc" />
+      <rect x="-2500" y="69" width="5000" height="138" fill="url(#water)" />
+      <g id="islands"></g>
+      <path fill="#97c66e" d="M-2500 184h5000v500h-5000Z" />
+      <path
+        fill="#ffdf9e"
+        stroke="#fff4cd"
+        stroke-width="9"
+        d="M-2500 202h5000v126h-5000Z"
+      />
+      <rect x="-2500" y="210" width="5000" height="110" fill="url(#road)" />
+      <g id="flowers"></g>
+      <ellipse cy="247" rx="272" ry="13" fill="#bc753d" opacity=".34" />
+      <g
+        stroke="#203748"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="6"
+      >
+        <use id="rear" href="#wheel" />
+        <use id="front" href="#wheel" />
+        <path id="farLeg" fill="none" stroke-width="17" />
+        <path id="farSkin" stroke="#ec832f" fill="none" stroke-width="8" />
+        <use id="farFoot" href="#foot" />
+        <path
+          d="M-158 133L-16 121a25 25 0 1 1 0 50l-142-16a11 11 0 0 1 0-22"
+          fill="#284454"
+        />
+        <path
+          id="frame"
+          d="M-158 144L-78 21L-16 146L-158 144M-78 21L106 21L-16 146M158 144Q143 139 106 21L89-44H54M-78 21L-96-17"
+          fill="none"
+          stroke-width="16"
+        />
+        <path
+          d="M-158 144L-78 21L-16 146L-158 144M-78 21L106 21L-16 146M158 144Q143 139 106 21L89-44H54M-78 21L-96-17"
+          fill="none"
+          stroke="#ff543c"
+          stroke-width="8"
+        />
+        <path d="M-133-19h78q15 0 6 10l-69 6q-15 0-15-16" fill="#8e4b36" />
+        <path d="M51-44h26" stroke-width="19" />
+        <circle cx="158" cy="144" r="8" fill="#fff3cc" />
+        <circle cx="-158" cy="144" r="8" fill="#fff3cc" />
+        <circle cx="-16" cy="146" r="21" fill="#fff5d5" />
+        <path id="crank" stroke-width="10" />
+        <path id="leg" fill="none" stroke-width="20" />
+        <path id="skin" stroke="#ffae32" fill="none" stroke-width="10" />
+        <use id="footNear" href="#foot" />
+        <g id="bird" fill="#fffdf0">
+          <path id="scarf" fill="#f54b3d" stroke-width="5" />
+          <path d="M-136-95l-91-28 27 37-16 2q36 43 99 32" fill="#26465a" />
+          <path
+            d="M-190-100C-123-78-57-153-39-181C-29-196-69-210-48-249C-21-305 68-278 55-219C52-193 17-185 9-163C-7-119 30-92-5-45C-53 18-157-18-190-100Z"
+          />
+          <path
+            fill="#cee3e4"
+            stroke="none"
+            d="M-177-94q65 81 147 52-82 63-147-52M-46-220q13 31 48 22l-28 42-22-6q24-25 2-58"
+          />
+          <path
+            d="M-54-168Q-28-146 12-157L14-133Q-23-119-68-149Z"
+            fill="#f44e39"
+          />
+          <path
+            d="M-44-153q18 10 34 10"
+            fill="none"
+            stroke="#ffbaa0"
+            stroke-width="4"
+          />
+          <path
+            d="M-124-88Q-99-129-53-100Q9-57 56-65Q77-62 63-44Q23-13-64-47Q-119-65-124-88Z"
+          />
+          <path
+            d="M-94-86q20 20 52 23m-31-29q14 11 35 15"
+            stroke="#98bdc7"
+            fill="none"
+            stroke-width="4"
+          />
+          <path
+            d="M-21-214Q5-102 104-131Q171-149 223-192L54-226Z"
+            fill="#ff993c"
+          />
+          <path
+            d="M18-165Q60-123 125-154"
+            stroke="#ffcc66"
+            fill="none"
+            stroke-width="7"
+          />
+          <path
+            d="M-20-215Q3-242 49-232L203-206Q238-200 224-176L213-188Q107-200-10-207Z"
+            fill="#ffcf50"
+          />
+          <path d="M63-221l99 16" stroke="#fff1ad" stroke-width="5" />
+          <circle cx="13" cy="-242" r="16" fill="#fff" />
+          <g id="eye">
+            <circle cx="18" cy="-241" r="9" fill="#203748" stroke="none" />
+            <circle cx="21" cy="-245" r="3" stroke="none" />
+          </g>
+          <ellipse
+            cx="-27"
+            cy="-225"
+            rx="11"
+            ry="6"
+            stroke="none"
+            fill="#ffb499"
+          />
+          <path d="M-56-258Q-56-298-16-302Q25-307 40-271Z" fill="#fa533d" />
+          <path d="M-16-300Q-33-285-28-264" fill="none" stroke-width="4" />
+          <path d="M-1-267Q64-287 74-272Q67-260 1-259Z" fill="#d73431" />
+          <circle cx="-15" cy="-304" r="5" fill="#f85438" />
+        </g>
+      </g>
+    </svg>
+    <button
+      type="button"
+      aria-label="Pause"
+      style="
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        width: 46px;
+        height: 46px;
+        cursor: pointer;
+        border: 2px solid #203748;
+        background: #fffbea;
+        color: #203748;
+        border-radius: 50%;
+        font: bold 18px system-ui;
+      "
+    >
+      Ⅱ
+    </button>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const svg = document.querySelector("svg");
+      const button = document.querySelector("button");
+      const transform = (id, value) => get(id).setAttribute("transform", value);
+      for (let i = 0; i < 10; i++) {
+        const line = document.createElementNS(svg.namespaceURI, "path");
+        line.setAttribute("d", "M-83 0H83");
+        line.setAttribute("transform", "rotate(" + i * 18 + ")");
+        get("spokes").append(line);
+      }
+      let width;
+      function resize() {
+        const scale = Math.min(innerWidth / 610, innerHeight / 800);
+        width = innerWidth / scale;
+        const height = innerHeight / scale;
+        svg.setAttribute(
+          "viewBox",
+          [-width / 2, -height / 2, width, height].join(" "),
+        );
+        get("sun").setAttribute("cx", Math.min(340, width * 0.34));
+        get("sun").setAttribute(
+          "cy",
+          -207 - Math.min(218, (height - 800) * 0.5),
+        );
+        transform(
+          "flowers",
+          "translate(0 " + Math.max(0, height / 2 - 400) + ")",
+        );
+        transform(
+          "gulls",
+          "translate(" + Math.max(0, 385 - width * 0.5) + " 0)",
+        );
+      }
+      resize();
+      const layers = [];
+      function repeat(group, shape, start, y, gap, size, speed) {
+        for (let i = -3; i <= 3; i++) {
+          const item = document.createElementNS(svg.namespaceURI, "use");
+          item.setAttribute("href", "#" + shape);
+          get(group).append(item);
+          layers.push({
+            item,
+            x: start + i * gap,
+            y,
+            size,
+            speed,
+            period: 7 * gap,
+          });
+        }
+      }
+      repeat("clouds", "cloud", -490, -204, 885, 1.15, 0.045);
+      repeat("clouds", "cloud", 180, -81, 725, 0.65, 0.08);
+      repeat("islands", "coast", -605, 0, 1450, 1, 0.12);
+      repeat("islands", "boat", 305, 110, 765, 0.72, 0.18);
+      repeat("flowers", "grass", -370, 405, 265, 1.15, 1.25);
+      function pedal(near, a, bob) {
+        const x = -16 + 44 * Math.cos(a),
+          y = 146 + 44 * Math.sin(a);
+        const dx = x + 79,
+          dy = y - 17 - bob + 37;
+        const bend = Math.sqrt(
+          Math.max(0, 112 ** 2 / (dx * dx + dy * dy) - 0.25),
+        );
+        const path =
+          "M-79 " +
+          (bob - 37) +
+          " l" +
+          (dx / 2 + dy * bend) +
+          " " +
+          (dy / 2 - dx * bend) +
+          " L" +
+          x +
+          " " +
+          (y - 17);
+        for (const id of near ? ["leg", "skin"] : ["farLeg", "farSkin"])
+          get(id).setAttribute("d", path);
+        transform(
+          near ? "footNear" : "farFoot",
+          "translate(" + x + " " + y + ")",
+        );
+        if (near) get("crank").setAttribute("d", "M-16 146L" + x + " " + y);
+      }
+      let time = 0,
+        last = 0,
+        playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function draw() {
+        const a = time * 3.8 + 0.5,
+          d = time * 440,
+          bob = 3 * Math.sin(2 * a);
+        for (const { item, x, y, size, speed, period } of layers) {
+          const pos =
+            ((((x - d * speed) % period) + 1.5 * period) % period) - period / 2;
+          item.setAttribute(
+            "transform",
+            "translate(" + pos + " " + y + ") scale(" + size + ")",
+          );
+        }
+        for (const [id, speed] of [
+          ["road", 1],
+          ["water", 0.25],
+        ])
+          get(id).setAttribute(
+            "patternTransform",
+            "translate(" + -d * speed + " 0)",
+          );
+        for (const x of [-158, 158])
+          transform(
+            x < 0 ? "rear" : "front",
+            "translate(" +
+              x +
+              " 144) rotate(" +
+              ((d / 102) * 180) / Math.PI +
+              ")",
+          );
+        pedal(false, a + Math.PI, bob);
+        pedal(true, a, bob);
+        transform("bird", "translate(0 " + bob + ")");
+        transform(
+          "eye",
+          "translate(0 -242) scale(1 " +
+            (time % 4 > 3.83 ? 0.1 : 1) +
+            ") translate(0 242)",
+        );
+        const wave = 13 * Math.sin(a * 2);
+        get("scarf").setAttribute(
+          "d",
+          "M-43-151 C-104 " +
+            (-195 + wave) +
+            " -147 " +
+            (-133 - wave) +
+            " -222 " +
+            (-173 + wave) +
+            " l20 24 -26 11 C-147 " +
+            (-99 - wave) +
+            " -104 " +
+            (-166 + wave) +
+            " -43-131Z",
+        );
+      }
+      function tick(now) {
+        if (!playing) return;
+        if (last) time += Math.min(0.05, (now - last) / 1000);
+        last = now;
+        draw();
+        frame = requestAnimationFrame(tick);
+      }
+      let frame;
+      function update() {
+        button.textContent = playing ? "Ⅱ" : "▶";
+        button.setAttribute("aria-label", playing ? "Pause" : "Play");
+        last = 0;
+        cancelAnimationFrame(frame);
+        if (playing) frame = requestAnimationFrame(tick);
+      }
+      button.onclick = () => {
+        playing = !playing;
+        update();
+      };
+      addEventListener("resize", () => {
+        resize();
+        draw();
+      });
+      draw();
+      update();
+    </script>
+  </body>
+</html>

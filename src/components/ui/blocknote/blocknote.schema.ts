@@ -15,10 +15,8 @@ import { columnLayoutBlock } from "#lib/shared/content/column-layout.extension";
 
 import { cardStyles } from "./link-card.style";
 export {
-  type CmsBlock,
   type CmsEditor,
   linkCardConfig,
-  type LinkCardProps,
   mediaRowConfig,
 } from "#lib/shared/content/blocknote.schema";
 function styled(tag: string, className?: string) {
@@ -26,7 +24,7 @@ function styled(tag: string, className?: string) {
   if (className) element.className = className;
   return element;
 }
-export function renderLinkCard(props: LinkCardProps) {
+function renderLinkCard(props: LinkCardProps) {
   const card = document.createElement("a");
   card.className = stylex.props(cardStyles.card).className ?? "";
   card.setAttribute("data-cms-link-card", "");

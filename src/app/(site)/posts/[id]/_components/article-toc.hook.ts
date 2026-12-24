@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import {
   useEffect,
   useEffectEvent,
@@ -95,9 +96,10 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
       const bottom = rect.bottom;
       const element = root.current;
       if (element) {
-        const available = Math.max(
+        const available = clamp(
+          window.innerHeight - header - 48,
           0,
-          Math.min(rect.height, window.innerHeight - header - 48),
+          rect.height,
         );
         element.style.setProperty("--toc-available-height", `${available}px`);
         const height = Math.min(

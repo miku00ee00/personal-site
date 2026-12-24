@@ -8,42 +8,32 @@ import {
 import { defaultDeskConfiguration } from "#lib/shared/desk/desk-defaults.const";
 
 import { requireAdmin } from "../auth/session.service";
-import { makeAdminClient, makePublicClient } from "../supabase.client";
+import { db } from "../db/db.instance";
+import { configs } from "../db/db.table";
+import { readConfig } from "./config.service";
 
+const key = "desk.configuration";
 export const deskConfigurationTag = "desk:configuration";
-export async function readPublicDeskConfiguration(): Promise<DeskConfiguration> {
+const readConfiguration = async (): Promise<DeskConfiguration> => {
+  const value = await readConfig(key);
+  return value === undefined
+    ? defaultDeskConfiguration
+    : deskConfigurationSchema.parse(value);
+};
+export const readPublicDeskConfiguration = async () => {
   "use cache";
   cacheLife("hours");
   cacheTag(deskConfigurationTag);
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_ANON_KEY)
-    return defaultDeskConfiguration;
-  const { data, error } = await makePublicClient().rpc(
-    "read_desk_configuration",
-  );
-  if (error) throw error;
-  return data === null
-    ? defaultDeskConfiguration
-    : deskConfigurationSchema.parse(data);
-}
-export async function readAdminDeskConfiguration(): Promise<DeskConfiguration> {
+  return readConfiguration();
+};
+export const readAdminDeskConfiguration = async () => {
   await requireAdmin();
-  const { data, error } = await makeAdminClient()
-    .from("configs")
-    .select("value")
-    .eq("key", "desk.configuration")
-    .maybeSingle();
-  if (error) throw error;
-  return !data || data.value === null
-    ? defaultDeskConfiguration
-    : deskConfigurationSchema.parse(data.value);
-}
-export async function saveDeskConfiguration(configuration: DeskConfiguration) {
-  const { error } = await makeAdminClient()
-    .from("configs")
-    .upsert({
-      key: "desk.configuration",
-      value: { items: [...configuration.items] },
-    });
-  if (error) throw error;
-  return configuration;
-}
+  return readConfiguration();
+};
+export const saveDeskConfiguration = async (value: DeskConfiguration) => {
+  await db
+    .insert(configs)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: configs.key, set: { value } });
+  return value;
+};

@@ -82,12 +82,7 @@ export default function ContentEditor({
           >
             {editor.error && (
               <p role="alert" {...stylex.props(styles.error)}>
-                {editor.error}{" "}
-                {editor.unauthorized && (
-                  <a href="/auth" target="_blank" rel="noreferrer">
-                    Sign in in a new tab
-                  </a>
-                )}
+                {editor.error}
               </p>
             )}
             <BlockEditor

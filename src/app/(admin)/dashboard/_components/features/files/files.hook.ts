@@ -2,16 +2,46 @@ import { useRouter } from "next/navigation";
 import { useRef, useTransition } from "react";
 import { toast } from "sonner";
 
-import { deleteFile } from "#lib/server/files/files.actions";
+import { uploadFile } from "#lib/client/files/files.service";
+import { createFolder, deleteObject } from "#lib/server/actions/s3.actions";
+import { folderPrefix } from "#lib/shared/files/file.helper";
 import type { StoredFile } from "#lib/shared/files/file.schema";
+import { ROUTES } from "#lib/shared/routes/routes.const";
 
-import { useFileUploads } from "./file-uploads.hook";
-
-export function useFiles() {
+export const useFiles = (path: string) => {
   const router = useRouter();
-  const upload = useFileUploads(() => router.refresh());
   const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
+  const create = (folder: string, done: () => void) => {
+    startTransition(async () => {
+      try {
+        const folderPath = `${folderPrefix(path)}${folder}`;
+        await createFolder(`${folderPath}/`);
+        done();
+        router.push(
+          `${ROUTES.DASHBOARD.FILES}?${new URLSearchParams({ folder: folderPath })}`,
+        );
+      } catch {
+        toast.error("Could not create the folder.");
+      }
+    });
+  };
+  const upload = (files: File[]) => {
+    if (!files.length) return;
+    startTransition(async () => {
+      for (const file of files) {
+        try {
+          await uploadFile(file, path);
+          toast.success(`Uploaded ${file.name}.`);
+        } catch (error) {
+          toast.error(
+            error instanceof Error ? error.message : "Upload failed.",
+          );
+        }
+      }
+      router.refresh();
+    });
+  };
   const remove = (file: StoredFile) => {
     if (
       !confirm(
@@ -21,17 +51,12 @@ export function useFiles() {
       return;
     startTransition(async () => {
       try {
-        const result = await deleteFile(file.path);
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
-        }
+        await deleteObject(file.path);
         toast.success("File deleted.");
-        router.refresh();
       } catch {
         toast.error("Could not delete this file. Please try again.");
       }
     });
   };
-  return { input, pending, remove, upload };
-}
+  return { input, pending, create, remove, upload };
+};

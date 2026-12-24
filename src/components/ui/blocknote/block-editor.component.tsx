@@ -23,12 +23,12 @@ import * as stylex from "@stylexjs/stylex";
 import { Columns3 } from "lucide-react";
 import { toast } from "sonner";
 
-import { uploadFile } from "#lib/client/files/file-upload.service";
+import { uploadFile } from "#lib/client/files/files.service";
 import { useResolvedTheme } from "#lib/client/theme/theme.hook";
 import { migrateMediaRows } from "#lib/shared/content/document.helper";
+import type { BlockDocument } from "#lib/shared/content/document.schema";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
-import type { BlockEditorProps } from "./block-editor.type";
 import { getCodeHighlighter } from "./code-highlight.service";
 import { ColumnSideMenu } from "./column-settings.component";
 import { editableCmsSchema } from "./custom-blocks.component";
@@ -41,10 +41,15 @@ import "./block-editor.css";
 
 export default function BlockEditor({
   initialContent,
-  editable = true,
+  editable,
   onChange,
   onUploadChange,
-}: BlockEditorProps) {
+}: Readonly<{
+  initialContent: BlockDocument;
+  editable: boolean;
+  onChange: (content: BlockDocument) => void;
+  onUploadChange: (change: number) => void;
+}>) {
   const theme = useResolvedTheme();
   const editor = useCreateBlockNote({
     schema: editableCmsSchema,
@@ -59,14 +64,14 @@ export default function BlockEditor({
         : initialContent
       : undefined,
     uploadFile: async (file) => {
-      onUploadChange?.(1);
+      onUploadChange(1);
       try {
         return await uploadFile(file);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Upload failed.");
         throw error;
       } finally {
-        onUploadChange?.(-1);
+        onUploadChange(-1);
       }
     },
   });
@@ -98,7 +103,7 @@ export default function BlockEditor({
         editor={editor}
         theme={theme}
         editable={editable}
-        onChange={editable ? () => onChange?.(editor.document) : undefined}
+        onChange={editable ? () => onChange(editor.document) : undefined}
         formattingToolbar={editable}
         linkToolbar={editable}
         slashMenu={false}

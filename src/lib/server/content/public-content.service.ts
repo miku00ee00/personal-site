@@ -1,100 +1,84 @@
 import "server-only";
+import { and, desc, eq, gt, lt, or } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { cache } from "react";
 import { z } from "zod";
 
-import { contentRecordSchema } from "#lib/shared/content/content-record.schema";
+import { contentRecordSchema } from "#lib/shared/content/content.schema";
 import { documentText } from "#lib/shared/content/document.helper";
-import type { BlockDocument } from "#lib/shared/content/document.schema";
 
-import { makePublicClient } from "../supabase.client";
+import { db } from "../db/db.instance";
+import { publishedPosts, publishedThoughts } from "../db/db.view";
 import { contentListTag, publicPostTag } from "./content-cache.helper";
 
-const postSummary = z
-  .object({
-    id: z.uuid(),
-    published_at: z.string(),
-    title: z.string().trim(),
-    character_count: z.int().nonnegative(),
-    excerpt: z.string(),
-  })
-  .transform(({ character_count, ...record }) => ({
-    ...record,
-    characterCount: character_count,
-  }));
+const countCharacters = (body: string) =>
+  Array.from(body.replace(/\s/gu, "")).length;
+const summarizePost = (row: typeof publishedPosts.$inferSelect) => {
+  const { id, published_at, title, content } = contentRecordSchema.parse(row);
+  const body = documentText(content);
+  return {
+    id,
+    published_at,
+    title,
+    characterCount: countCharacters(body),
+    excerpt: Array.from(body).slice(0, 200).join(""),
+  };
+};
 
-export async function listPublicPosts() {
+export const listPublicPosts = async () => {
   "use cache";
   cacheLife("hours");
   cacheTag(contentListTag("posts"));
-  const client = makePublicClient();
-  const posts: z.output<typeof postSummary>[] = [];
+  const summaries: ReturnType<typeof summarizePost>[] = [];
+  const pageSize = 100;
+  const { published_at, id } = publishedPosts;
+  let cursor: { published_at: string; id: string } | undefined;
+  // Bound memory while deriving summaries from the original documents.
   for (;;) {
-    const { data, error, count } = await client.rpc(
-      "list_post_summaries",
-      { start_at: posts.length },
-      { count: "exact" },
-    );
-    if (error) throw error;
-    const batch = postSummary.array().parse(data);
-    posts.push(...batch);
-    // PostgREST can cap a response below the RPC's 250-row batch size.
-    if (!batch.length || (batch.length === count && count < 250)) return posts;
+    const rows = await db
+      .select()
+      .from(publishedPosts)
+      .where(
+        cursor &&
+          or(
+            lt(published_at, cursor.published_at),
+            and(eq(published_at, cursor.published_at), gt(id, cursor.id)),
+          ),
+      )
+      .orderBy(desc(published_at), id)
+      .limit(pageSize);
+    summaries.push(...rows.map(summarizePost));
+    if (rows.length < pageSize) return summaries;
+    cursor = rows.at(-1);
   }
-}
-
-export async function listPublicThoughts() {
+};
+export const listPublicThoughts = async () => {
   "use cache";
   cacheLife("hours");
   cacheTag(contentListTag("thoughts"));
-  const client = makePublicClient();
-  const items: {
-    id: string;
-    published_at: string;
-    document: BlockDocument;
-    characterCount: number;
-  }[] = [];
-  let total = Infinity;
-  while (items.length < total) {
-    const { data, error, count } = await client
-      .from("thoughts")
-      .select("id,published_at,content,status", { count: "exact" })
-      .eq("status", "show")
-      .order("published_at", { ascending: false })
-      .order("id")
-      .range(items.length, items.length + 249);
-    if (error) throw error;
-    total = count ?? total;
-    if (!data.length) break;
-    for (const row of data) {
-      const { id, published_at, content } = contentRecordSchema.parse(row);
-      items.push({
-        id,
-        published_at,
-        document: content,
-        characterCount: Array.from(documentText(content).replace(/\s/gu, ""))
-          .length,
-      });
-    }
-  }
-  return items;
-}
-
-async function readCachedPublicPost(id: string) {
+  const rows = await db
+    .select()
+    .from(publishedThoughts)
+    .orderBy(desc(publishedThoughts.published_at), publishedThoughts.id);
+  return rows.map((row) => {
+    const { id, published_at, content } = contentRecordSchema.parse(row);
+    return {
+      id,
+      published_at,
+      document: content,
+      characterCount: countCharacters(documentText(content)),
+    };
+  });
+};
+const readCachedPublicPost = async (id: string) => {
   "use cache";
   cacheLife("hours");
   cacheTag(publicPostTag(id));
-  const { data, error } = await makePublicClient()
-    .from("posts")
-    .select("*")
-    .eq("id", id)
-    .eq("status", "show")
-    .maybeSingle();
-  if (error) throw error;
-  return data ? contentRecordSchema.parse(data) : null;
-}
-
-// Deduplicate metadata and body reads, including UUID validation, within a request.
+  const row = (
+    await db.select().from(publishedPosts).where(eq(publishedPosts.id, id))
+  ).at(0);
+  return row ? contentRecordSchema.parse(row) : null;
+};
 export const readPublicPost = cache(async (id: string) => {
   if (!z.uuid().safeParse(id).success) return null;
   return readCachedPublicPost(id.toLowerCase());

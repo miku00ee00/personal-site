@@ -1,4 +1,6 @@
-export const recordArc = {
+import { clamp } from "es-toolkit";
+
+const recordArc = {
   center: 120,
   radius: 65,
   start: 150,
@@ -18,5 +20,5 @@ export function arcProgress(x: number, y: number): number {
   const pointerAngle =
     (Math.atan2(y - recordArc.center, x - recordArc.center) * 180) / Math.PI;
   const angle = pointerAngle < -90 ? pointerAngle + 360 : pointerAngle;
-  return Math.max(0, Math.min(1, (recordArc.start - angle) / -recordArc.sweep));
+  return clamp((recordArc.start - angle) / -recordArc.sweep, 0, 1);
 }

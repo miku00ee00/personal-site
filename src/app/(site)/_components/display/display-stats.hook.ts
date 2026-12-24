@@ -1,13 +1,14 @@
 import { useAtom } from "jotai";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { likeDesk, readDeskStats } from "#lib/client/desk/desk.service";
-import type { DeskStats } from "#lib/shared/desk/desk.schema";
+import { getStatistics, like } from "#lib/server/actions/visitor.actions";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
 import { deskLikedAtom } from "./stats.atom";
 export function useDisplayStats() {
-  const [stats, setStats] = useState<DeskStats | null>(null);
+  const [stats, setStats] = useState<Awaited<
+    ReturnType<typeof getStatistics>
+  > | null>(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
   const [liked, setLiked] = useAtom(deskLikedAtom);
@@ -16,31 +17,31 @@ export function useDisplayStats() {
   const [revision, setRevision] = useState(0);
   useLayoutEffect(() => {
     setLoading(true);
-    const controller = new AbortController();
-    void readDeskStats(controller.signal)
+    let active = true;
+    void getStatistics()
       .then((data) => {
-        if (!controller.signal.aborted) {
-          setStats(data);
-          setNotice("");
-        }
+        if (!active) return;
+        setStats(data);
+        setNotice("");
       })
       .catch(() => {
-        if (!controller.signal.aborted) setNotice(copy.statsUnavailable);
+        if (active) setNotice(copy.statsUnavailable);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (active) setLoading(false);
       });
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, [revision]);
-  const like = async () => {
+  const handleLike = async () => {
     if (liked || liking.current) return;
     liking.current = true;
     setPending(true);
     try {
-      const likes = await likeDesk();
+      const likes = await like();
       setLiked(true);
       setStats((previous) => (previous ? { ...previous, likes } : previous));
-      setRevision((value) => value + 1);
     } catch {
       setNotice(copy.likeFailed);
     } finally {
@@ -54,7 +55,7 @@ export function useDisplayStats() {
     notice,
     liked,
     pending,
-    like,
+    like: handleLike,
     retry: () => setRevision((value) => value + 1),
   };
 }

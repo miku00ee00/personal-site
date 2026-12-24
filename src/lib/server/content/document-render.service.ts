@@ -16,8 +16,10 @@ const createRenderer = () =>
   ServerBlockNoteEditor.create({ schema: cmsSchema });
 let rendering: Promise<void> = Promise.resolve();
 
-export async function renderDocument(document: BlockDocument): Promise<string> {
-  const blocks = documentSchema.parse(document);
+export const renderDocument = async (document: BlockDocument) =>
+  renderBlocks(documentSchema.parse(document));
+
+const renderBlocks = async (blocks: BlockDocument): Promise<string> => {
   // The exporter temporarily changes JSDOM globals; serialize exports across requests.
   const result = rendering.then(async () => {
     renderer ??= createRenderer();
@@ -76,12 +78,12 @@ export async function renderDocument(document: BlockDocument): Promise<string> {
     () => undefined,
   );
   return result;
-}
+};
 
 /** Attach anchors only to exporter-generated heading tags, never to source text. */
-export async function renderArticleDocument(document: BlockDocument) {
+export const renderArticleDocument = async (document: BlockDocument) => {
   const { blocks, headings } = prepareArticle(documentSchema.parse(document));
-  const html = await renderDocument(blocks);
+  const html = await renderBlocks(blocks);
   let index = 0;
   return {
     html: html.replace(/<h([1-6])\b/g, (tag) => {
@@ -90,4 +92,4 @@ export async function renderArticleDocument(document: BlockDocument) {
     }),
     headings: headings.filter((heading) => heading.text.length > 0),
   };
-}
+};

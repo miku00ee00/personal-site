@@ -92,7 +92,7 @@ const table = z.object({
     .min(1),
 });
 
-export const blockSchema: z.ZodType<CmsBlock> = z.lazy(() => {
+const blockSchema: z.ZodType<CmsBlock> = z.lazy(() => {
   const base = {
     id: z.string().min(1).optional(),
     props: props.optional(),

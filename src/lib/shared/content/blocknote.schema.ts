@@ -33,7 +33,7 @@ export type LinkCardProps = Readonly<{
   icon: string;
 }>;
 
-export type CmsBlockSchema = DefaultBlockSchema &
+type CmsBlockSchema = DefaultBlockSchema &
   Omit<typeof multiColumnSchema.blockSchema, "columnList"> & {
     columnList: {
       type: "columnList";

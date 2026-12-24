@@ -1,5 +1,5 @@
 import SegmentedToggle from "#components/ui/segmented-toggle.component";
-import type { Status } from "#lib/shared/content/status.schema";
+import type { Status } from "#lib/shared/content/content.schema";
 const options = [
   { value: "hide", label: "Hide" },
   { value: "show", label: "Show" },

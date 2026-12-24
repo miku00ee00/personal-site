@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 
-import { loadLinkMetadata } from "#lib/server/content/link-metadata.actions";
+import { loadLinkMetadata } from "#lib/server/actions/link-metadata.actions";
 import { webUrlSchema } from "#lib/shared/content/link-metadata.schema";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
@@ -42,7 +42,7 @@ export function useLinkCard(editor: CmsEditor, id: string) {
     setPending(true);
     setNotice("");
     try {
-      const result = await loadLinkMetadata(target);
+      const props = await loadLinkMetadata(target);
       const current = editor.getBlock(id);
       if (
         request.current !== version ||
@@ -50,11 +50,7 @@ export function useLinkCard(editor: CmsEditor, id: string) {
         current.props.url !== target
       )
         return;
-      if (!result.ok) {
-        setNotice(copy.metadataFailed);
-        return;
-      }
-      editor.updateBlock(id, { props: result.data });
+      editor.updateBlock(id, { props });
     } catch {
       if (request.current === version) setNotice(copy.metadataFailed);
     } finally {

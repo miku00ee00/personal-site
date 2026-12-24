@@ -5,8 +5,7 @@ import {
   resizeColumnCount,
   setColumnPercentage,
 } from "./column-layout.helper";
-import { contentRecordSchema } from "./content-record.schema";
-import { contentInputSchema } from "./content.schema";
+import { contentRecordSchema, contentInputSchema } from "./content.schema";
 import {
   documentText,
   documentTitle,

@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import * as z from "zod";
 
 import type { AudioTrack } from "#lib/shared/audio/audio.schema";
@@ -30,9 +31,11 @@ export function nextRecordTrack(
 ) {
   if (mode !== "shuffle") return adjacentTrack(playlist, id, direction);
   const candidates = playlist.filter((track) => track.id !== id);
-  const index = Math.min(
+  if (!candidates.length) return playlist[0];
+  const index = clamp(
+    Math.floor(random * candidates.length),
+    0,
     candidates.length - 1,
-    Math.max(0, Math.floor(random * candidates.length)),
   );
-  return candidates[index] ?? playlist[0];
+  return candidates[index];
 }

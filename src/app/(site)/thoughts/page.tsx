@@ -1,4 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
+import { sumBy } from "es-toolkit";
 import { Suspense } from "react";
 
 import DocumentView from "#components/ui/blocknote/document-view.component";
@@ -36,7 +37,7 @@ async function Thoughts() {
     })),
   );
   const total = <strong {...stylex.props(styles.total)}>{items.length}</strong>;
-  const characters = items.reduce((sum, item) => sum + item.characterCount, 0);
+  const characters = sumBy(items, (item) => item.characterCount);
   return (
     <RouteReady href="/thoughts">
       <ContentShell>

@@ -30,18 +30,15 @@ type ThemeUpdate =
     }>
   | Readonly<{ type: "system"; systemDark: boolean }>;
 
-const _theme = atom<ThemeState>({
+const initialTheme: ThemeState = {
   preference: Theme.SYSTEM,
   systemDark: false,
-});
-
-const desiredTheme = atom<ThemeState>({
-  preference: Theme.SYSTEM,
-  systemDark: false,
-});
+};
+const displayedTheme = atom(initialTheme);
+const desiredTheme = atom(initialTheme);
 
 const stateAtom = atom(
-  (get) => get(_theme),
+  (get) => get(displayedTheme),
   (get, set, update: ThemeUpdate) => {
     const current = get(desiredTheme);
     const next =
@@ -53,7 +50,7 @@ const stateAtom = atom(
 
     set(desiredTheme, next);
     if (typeof window === "undefined") {
-      set(_theme, next);
+      set(displayedTheme, next);
       return;
     }
     const resolved = resolveTheme(next.preference, next.systemDark);
@@ -62,7 +59,7 @@ const stateAtom = atom(
       update.type !== "initialize" &&
       root.getAttribute(THEME_ATTRIBUTE) !== resolved;
     applyThemeChange(() => {
-      set(_theme, next);
+      set(displayedTheme, next);
       root.setAttribute(THEME_ATTRIBUTE, resolved);
       root.setAttribute(THEME_PREFERENCE_ATTRIBUTE, next.preference);
       root.style.colorScheme = resolved;

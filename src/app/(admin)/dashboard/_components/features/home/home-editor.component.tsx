@@ -2,10 +2,9 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { ExternalLink, RotateCcw, Save } from "lucide-react";
-import { useState } from "react";
 
 import Button from "#components/ui/button.component";
-import type { AudioAsset } from "#lib/shared/audio/audio.schema";
+import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 import type { DeskConfiguration } from "#lib/shared/desk/desk-configuration.schema";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 
@@ -25,15 +24,14 @@ const sections = [
 
 export default function HomepageEditor({
   initial,
-  initialAudio,
+  assets,
 }: Readonly<{
   initial: DeskConfiguration;
-  initialAudio: readonly AudioAsset[];
+  assets: readonly AudioTrack[];
 }>) {
   const editor = useHomepageEditor(initial);
-  const [assets, setAssets] = useState(initialAudio);
-  const status = editor.audioBusy
-    ? "Uploading or starting an audio import. Keep this page open until it finishes."
+  const status = editor.library.busy
+    ? "Importing audio. Keep this page open until it finishes."
     : editor.pending
       ? "Saving homepage…"
       : null;
@@ -86,17 +84,7 @@ export default function HomepageEditor({
         )}
         {editor.error && (
           <p role="alert" {...stylex.props(styles.error)}>
-            {editor.error}{" "}
-            {editor.unauthorized && (
-              <a
-                href={ROUTES.AUTH}
-                target="_blank"
-                rel="noreferrer"
-                {...stylex.props(styles.link)}
-              >
-                Sign in in a new tab
-              </a>
-            )}
+            {editor.error}
           </p>
         )}
         {sections.map((section) => {
@@ -125,8 +113,7 @@ export default function HomepageEditor({
                     editor.update({ ...item, config: { tracks } })
                   }
                   assets={assets}
-                  onAssets={setAssets}
-                  onBusy={editor.setAudioBusy}
+                  library={editor.library}
                   errors={errors}
                 />
               ) : (

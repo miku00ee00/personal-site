@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import { useMotionValue, useSpring } from "framer-motion";
 import { useEffect, type PointerEvent } from "react";
 
@@ -9,12 +10,10 @@ const spring = {
   mass: motionToken.magneticMass,
 };
 const offset = (distance: number) =>
-  Math.max(
+  clamp(
+    distance * motionToken.magneticStrength,
     -motionToken.magneticLimit,
-    Math.min(
-      motionToken.magneticLimit,
-      distance * motionToken.magneticStrength,
-    ),
+    motionToken.magneticLimit,
   );
 
 export function useMagnetic() {

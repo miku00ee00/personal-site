@@ -49,7 +49,7 @@ export default function ContentList({
   );
   return (
     <DashboardShell
-      title={`${subject}s`}
+      title={contentLabels[kind].plural}
       actions={
         <Button onClick={() => edit()}>
           <Plus size={18} aria-hidden />

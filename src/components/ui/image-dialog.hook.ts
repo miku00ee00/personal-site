@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { lockScrolling } from "#lib/client/scroll/scroll-lock.service";
@@ -14,7 +15,7 @@ export function useImageDialog() {
   const canZoomOut = scale > MIN_SCALE;
   const canZoomIn = scale < MAX_SCALE;
   const updateScale = (nextScale: number) => {
-    setScale(Math.min(MAX_SCALE, Math.max(MIN_SCALE, nextScale)));
+    setScale(clamp(nextScale, MIN_SCALE, MAX_SCALE));
   };
   const fitImageToViewport = (imageElement: HTMLImageElement) => {
     const availableWidth = window.innerWidth - VIEWPORT_PADDING;

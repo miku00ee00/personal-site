@@ -1,117 +1,61 @@
-/** Decode the little-endian, mono PCM16 WAV produced by the analysis command. */
-export function readAnalysisPcm(bytes: Uint8Array) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const text = (offset: number) =>
-    String.fromCharCode(...bytes.subarray(offset, offset + 4));
-  if (text(0) !== "RIFF" || text(8) !== "WAVE")
-    throw new Error("Expected a WAV file");
-  let rate = 0;
-  for (let offset = 12; offset + 8 <= bytes.length;) {
-    const size = view.getUint32(offset + 4, true);
-    const start = offset + 8;
-    if (start + size > bytes.length) throw new Error("Incomplete WAV chunk");
-    if (text(offset) === "fmt ") {
-      if (
-        size < 16 ||
-        view.getUint16(start, true) !== 1 ||
-        view.getUint16(start + 2, true) !== 1 ||
-        view.getUint16(start + 14, true) !== 16
-      )
-        throw new Error("Expected mono PCM16 audio");
-      rate = view.getUint32(start + 4, true);
-    }
-    if (text(offset) === "data") {
-      if (!rate) throw new Error("Missing WAV format");
-      return {
-        rate,
-        samples: Float64Array.from(
-          { length: Math.floor(size / 2) },
-          (_, index) => view.getInt16(start + index * 2, true) / 32768,
-        ),
-      };
-    }
-    offset = start + size + (size % 2);
-  }
-  throw new Error("Missing WAV samples");
-}
+import { clamp } from "es-toolkit";
+import FFT from "fft.js";
 
-/** Radix-2 FFT over a Hann window; all mutation stays inside the analysis operation. */
-function magnitudes(samples: Float64Array, start: number, size: number) {
-  const real = Float64Array.from(
-    { length: size },
-    (_, i) =>
-      (samples[start + i] ?? 0) *
-      (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (size - 1))),
-  );
-  const imaginary = new Float64Array(size);
-  for (let i = 1, j = 0; i < size; i++) {
-    let bit = size >> 1;
-    for (; j & bit; bit >>= 1) j ^= bit;
-    j ^= bit;
-    if (i < j) [real[i], real[j]] = [real[j], real[i]];
-  }
-  for (let length = 2; length <= size; length *= 2) {
-    const half = length / 2;
-    for (let start = 0; start < size; start += length) {
-      for (let i = 0; i < half; i++) {
-        const angle = (-2 * Math.PI * i) / length;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        const a = start + i;
-        const b = a + half;
-        const re = real[b] * cos - imaginary[b] * sin;
-        const im = real[b] * sin + imaginary[b] * cos;
-        real[b] = real[a] - re;
-        imaginary[b] = imaginary[a] - im;
-        real[a] += re;
-        imaginary[a] += im;
-      }
-    }
-  }
-  return Float64Array.from(
-    { length: size / 2 },
-    (_, i) => (Math.hypot(real[i], imaginary[i]) * 4) / size,
-  );
-}
+export const ANALYSIS_SAMPLE_RATE = 11025;
 
-export function analyzeAudio(
-  samples: Float64Array,
-  rate: number,
-): Uint8Array<ArrayBuffer> {
-  const fps = 30;
-  const bands = 24;
-  const size = 1024;
-  const frames = Math.ceil((samples.length / rate) * fps);
+const fps = 30;
+const bands = 24;
+const size = 1024;
+const hann = Float64Array.from(
+  { length: size },
+  (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (size - 1)),
+);
+const edges = Array.from({ length: bands + 1 }, (_, i) =>
+  Math.max(
+    1,
+    Math.round((45 * (5000 / 45) ** (i / bands) * size) / ANALYSIS_SAMPLE_RATE),
+  ),
+);
+
+/** Generate the player's SP01 spectrum from FFmpeg's mono, little-endian PCM16. */
+export const analyzeAudio = (pcm: Uint8Array) => {
+  if (!pcm.byteLength || pcm.byteLength % 2)
+    throw new Error("Invalid PCM16 audio.");
+  const samples = new DataView(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  const duration = pcm.byteLength / 2 / ANALYSIS_SAMPLE_RATE;
+  const frames = Math.ceil(duration * fps);
   const result = new Uint8Array(16 + frames * bands);
   const header = new DataView(result.buffer);
   header.setUint32(0, 0x53503031);
   header.setUint16(4, fps, true);
   header.setUint16(6, bands, true);
   header.setUint32(8, frames, true);
-  header.setFloat32(12, samples.length / rate, true);
-  const edges = Array.from({ length: bands + 1 }, (_, i) =>
-    Math.max(1, Math.round((45 * (5000 / 45) ** (i / bands) * size) / rate)),
-  );
+  header.setFloat32(12, duration, true);
+
+  const fft = new FFT(size);
+  const input = new Float64Array(size);
+  const spectrum = new Float64Array(size * 2);
   for (let frame = 0; frame < frames; frame++) {
-    const spectrum = magnitudes(
-      samples,
-      Math.round((frame / fps) * rate) - size / 2,
-      size,
-    );
+    const start = Math.round((frame / fps) * ANALYSIS_SAMPLE_RATE) - size / 2;
+    for (let i = 0; i < size; i++) {
+      const offset = (start + i) * 2;
+      input[i] =
+        offset >= 0 && offset < pcm.byteLength
+          ? (samples.getInt16(offset, true) / 32768) * hann[i]
+          : 0;
+    }
+    fft.realTransform(spectrum, input);
+
     for (let band = 0; band < bands; band++) {
       let peak = 0;
-      for (
-        let bin = edges[band];
-        bin < Math.max(edges[band] + 1, edges[band + 1]);
-        bin++
-      )
-        peak = Math.max(peak, spectrum[bin] ?? 0);
-      const level = Math.max(
-        0,
-        Math.min(1, (20 * Math.log10(Math.max(peak, 1e-6)) + 65) / 65),
-      );
+      const end = Math.max(edges[band] + 1, edges[band + 1]);
+      for (let bin = edges[band]; bin < end; bin++) {
+        const magnitude = Math.hypot(spectrum[2 * bin], spectrum[2 * bin + 1]);
+        peak = Math.max(peak, (magnitude * 4) / size);
+      }
+      const level = clamp((20 * Math.log10(peak) + 65) / 65, 0, 1);
       result[16 + frame * bands + band] = Math.round(level * 255);
     }
   }
   return result;
-}
+};

@@ -2,12 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 
 import { color, font, space } from "#design/tokens.stylex";
 export const styles = stylex.create({
-  row: {
-    display: "flex",
-    alignItems: "center",
-    flexWrap: "wrap",
-    gap: space.sm,
-  },
   title: {
     fontSize: font.large,
     fontWeight: font.semibold,

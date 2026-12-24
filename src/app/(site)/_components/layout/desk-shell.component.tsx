@@ -17,7 +17,6 @@ import { DeskNav } from "./desk-nav.component";
 import { NavigationContext } from "./desk-navigation.component";
 import { useDeskNavigation } from "./desk-navigation.hook";
 import { shell } from "./desk-shell.style";
-import { useDeskVisits } from "./desk-visits.hook";
 import { HomeSignature } from "./home-signature.component";
 import { RingCursor } from "./ring-cursor.component";
 import { RouteReadinessContext } from "./route-readiness.hook";
@@ -45,7 +44,6 @@ export function DeskShell({
 function DeskShellContent({ children }: Readonly<{ children: ReactNode }>) {
   const navigation = useDeskNavigation();
   const { pathname, entryControls, content, active, navigate } = navigation;
-  useDeskVisits(pathname);
   const menu = useDeskMenu(pathname);
   const [overlayRoot, setOverlayRoot] = useState<HTMLDivElement | null>(null);
   const scroll = useDeskScroll(active, pathname === "/");

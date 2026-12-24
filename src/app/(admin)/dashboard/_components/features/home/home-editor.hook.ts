@@ -2,7 +2,7 @@ import { isEqual } from "es-toolkit";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { updateDeskConfiguration } from "#lib/server/desk/desk-configuration.actions";
+import { saveHomepage } from "#lib/server/actions/desk-configuration.actions";
 import {
   deskConfigurationSchema,
   type DeskConfiguration,
@@ -10,20 +10,20 @@ import {
 } from "#lib/shared/desk/desk-configuration.schema";
 
 import { useDashboardNavigation } from "../../layout/dashboard-navigation.component";
+import { useAudioLibrary } from "./audio-library.hook";
 
-export function useHomepageEditor(initial: DeskConfiguration) {
+export const useHomepageEditor = (initial: DeskConfiguration) => {
   const [snapshot, setSnapshot] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
-  const [unauthorized, setUnauthorized] = useState(false);
-  const [audioBusy, setAudioBusy] = useState(false);
+  const library = useAudioLibrary();
   const [pending, startTransition] = useTransition();
   const [revision, setRevision] = useState(0);
   const { registerGuard } = useDashboardNavigation();
   const acceptedNavigation = useRef(false);
   const dirty = !isEqual(draft, snapshot);
-  const busy = pending || audioBusy;
+  const busy = pending || library.busy;
 
   useEffect(
     () =>
@@ -58,7 +58,6 @@ export function useHomepageEditor(initial: DeskConfiguration) {
       ),
     }));
     setError("");
-    setUnauthorized(false);
     setErrors({});
   };
   const discard = () => {
@@ -67,7 +66,6 @@ export function useHomepageEditor(initial: DeskConfiguration) {
     setDraft(snapshot);
     setError("");
     setErrors({});
-    setUnauthorized(false);
     setRevision((previous) => previous + 1);
   };
   const save = () => {
@@ -87,21 +85,19 @@ export function useHomepageEditor(initial: DeskConfiguration) {
     }
     setError("");
     setErrors({});
-    setUnauthorized(false);
     startTransition(async () => {
       try {
-        const result = await updateDeskConfiguration(parsed.data);
-        if (!result.ok) {
+        const result = await saveHomepage(parsed.data);
+        if ("error" in result) {
           setError(result.error);
-          setUnauthorized(Boolean(result.unauthorized));
           return;
         }
-        setSnapshot(result.data);
-        setDraft(result.data);
+        setSnapshot(result);
+        setDraft(result);
         toast.success("Homepage saved.");
       } catch {
         setError(
-          "Could not save. Your changes are still here; please try again.",
+          "Could not save. Your changes are still here. Please try again.",
         );
       }
     });
@@ -111,14 +107,12 @@ export function useHomepageEditor(initial: DeskConfiguration) {
     dirty,
     busy,
     pending,
-    audioBusy,
-    setAudioBusy,
+    library,
     revision,
     error,
     errors,
-    unauthorized,
     update,
     discard,
     save,
   };
-}
+};

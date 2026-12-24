@@ -3,11 +3,11 @@ import { runInNewContext } from "node:vm";
 
 import { createThemeScript } from "./theme-script.helper";
 
-function paintTheme(
+const paintTheme = (
   stored: string | null,
   systemDark: boolean,
   storageFails = false,
-) {
+) => {
   const attributes = new Map<string, string>();
   const classes = new Set(["root", "dark-colors", "light-colors"]);
   const style = { colorScheme: "" };
@@ -41,7 +41,7 @@ function paintTheme(
     colorScheme: style.colorScheme,
     classes: [...classes],
   };
-}
+};
 
 test("saved preferences override the system without removing unrelated classes", () => {
   for (const theme of ["light", "dark"]) {

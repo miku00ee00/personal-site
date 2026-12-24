@@ -1,35 +1,67 @@
 import { Suspense } from "react";
+import { z } from "zod";
 
 import Loading from "#components/ui/loading.component";
 import { requireAdminPage } from "#lib/server/auth/session.service";
-import { listFiles } from "#lib/server/files/files.service";
-import { fileQuerySchema } from "#lib/shared/files/file.schema";
+import { getPublicUrl, listObjects } from "#lib/server/s3/s3.service";
+import { displayFileName, folderPrefix } from "#lib/shared/files/file.helper";
+import { filePathSchema, folderSchema } from "#lib/shared/files/file.schema";
 
-import Files from "../_components/features/files/files.component";
+import FileExplorer from "../_components/features/files/file-explorer.component";
+
 type Props = {
   searchParams: Promise<{
-    page?: string | string[];
-    sort?: string | string[];
-    direction?: string | string[];
+    folder?: string | string[];
+    cursor?: string | string[];
   }>;
 };
-async function FilesData({ searchParams }: Props) {
+
+const FilesData = async ({ searchParams }: Props) => {
   await requireAdminPage();
   const params = await searchParams;
-  const query = fileQuerySchema.parse({
-    page: params.page,
-    sort: params.sort,
-    direction: params.direction,
+  const folder = folderSchema.catch("").parse(params.folder);
+  const token = z.string().min(1).max(4096).safeParse(params.cursor).data;
+  const prefix = folderPrefix(folder);
+  const {
+    CommonPrefixes = [],
+    Contents = [],
+    NextContinuationToken: next,
+  } = await listObjects(prefix, token);
+
+  const folders = CommonPrefixes.flatMap(({ Prefix }) => {
+    if (!Prefix?.startsWith(prefix)) return [];
+    const path = Prefix.slice(0, -1);
+    return filePathSchema.safeParse(path).success ? [path] : [];
   });
+  const items = Contents.flatMap(({ Key, Size, LastModified }) => {
+    if (
+      !Key?.startsWith(prefix) ||
+      !LastModified ||
+      !filePathSchema.safeParse(Key).success
+    )
+      return [];
+    return [
+      {
+        path: Key,
+        url: getPublicUrl(Key),
+        name: displayFileName(Key.slice(prefix.length)),
+        size: Size ?? 0,
+        lastModified: LastModified.toISOString(),
+      },
+    ];
+  });
+
   return (
-    <Files
-      {...await listFiles(query)}
-      page={query.page}
-      sort={query.sort}
-      direction={query.direction}
+    <FileExplorer
+      key={folder}
+      folder={folder}
+      folders={folders}
+      items={items}
+      next={next}
+      firstPage={!token}
     />
   );
-}
+};
 
 export default function Page(props: Props) {
   return (

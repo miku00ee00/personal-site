@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 
-import { loadSpectrum } from "#lib/client/audio/spectrum.service";
-import { type RecordSpectrumData } from "#lib/shared/audio/spectrum.helper";
+import {
+  readSpectrum,
+  type RecordSpectrumData,
+} from "#lib/shared/audio/spectrum.helper";
 
 export function useRecordSpectrum(src: string | null) {
   const [loaded, setLoaded] = useState<Readonly<{
@@ -13,7 +15,10 @@ export function useRecordSpectrum(src: string | null) {
     const controller = new AbortController();
     const load = async () => {
       try {
-        const data = await loadSpectrum(src, controller.signal);
+        const response = await fetch(src, { signal: controller.signal });
+        if (!response.ok)
+          throw new Error(`Spectrum request failed: ${response.status}`);
+        const data = readSpectrum(await response.arrayBuffer());
         if (!controller.signal.aborted) setLoaded({ src, data });
       } catch (error) {
         if (!controller.signal.aborted)

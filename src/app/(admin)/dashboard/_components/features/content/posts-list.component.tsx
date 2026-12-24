@@ -2,8 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import { Eye, EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { formatTime } from "#lib/client/date.helper";
 import type { ContentSummary } from "#lib/shared/content/content.schema";
-import { formatTime } from "#lib/shared/utils/date.helper";
 
 import { listStyles as styles } from "./content-list.style";
 

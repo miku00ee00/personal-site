@@ -33,7 +33,7 @@ export const guestbookEntrySchema = guestbookSubmissionSchema.extend({
   id: z.string().min(1),
   date: z.string().datetime(),
 });
-export const guestbookEntriesSchema = z.array(guestbookEntrySchema).max(50);
+const guestbookEntriesSchema = z.array(guestbookEntrySchema).max(50);
 export type GuestbookDraft = Readonly<z.infer<typeof guestbookDraftSchema>>;
 export type GuestbookEntry = Readonly<z.infer<typeof guestbookEntrySchema>>;
 export const emptyGuestbookDraft: GuestbookDraft = {
@@ -43,21 +43,7 @@ export const emptyGuestbookDraft: GuestbookDraft = {
   message: "",
 };
 
-export const deskStatsSchema = z.object({
-  posts: z.number().int().nonnegative(),
-  thoughts: z.number().int().nonnegative(),
-  likes: z.number().int().nonnegative(),
-  visits: z.number().int().nonnegative(),
-});
 export const guestbookPageSchema = z.object({
   entries: guestbookEntriesSchema,
   total: z.number().int().nonnegative(),
 });
-export const managedEntrySchema = guestbookEntrySchema.extend({
-  status: z.enum(["show", "hide"]),
-});
-export type DeskStats = z.infer<typeof deskStatsSchema>;
-export const guestbookResultSchema = z.discriminatedUnion("ok", [
-  z.object({ ok: z.literal(true) }),
-  z.object({ ok: z.literal(false), error: z.string() }),
-]);

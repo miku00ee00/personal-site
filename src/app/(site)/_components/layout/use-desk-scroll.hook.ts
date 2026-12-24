@@ -1,3 +1,4 @@
+import { clamp } from "es-toolkit";
 import { useMotionValue } from "framer-motion";
 import type Lenis from "lenis";
 import { useEffect, useRef, useState } from "react";
@@ -60,9 +61,7 @@ export function useDeskScroll(locked: boolean, homepage: boolean) {
       const limit = document.documentElement.scrollHeight - window.innerHeight;
       setScrollable(limit > 1);
       setScrolled(window.scrollY > 0);
-      progress.set(
-        limit > 1 ? Math.max(0, Math.min(1, window.scrollY / limit)) : 0,
-      );
+      progress.set(limit > 1 ? clamp(window.scrollY / limit, 0, 1) : 0);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);

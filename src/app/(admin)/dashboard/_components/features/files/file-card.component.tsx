@@ -4,11 +4,11 @@ import { toast } from "sonner";
 
 import IconButton from "#components/ui/icon-button.component";
 import Image from "#components/ui/image.component";
-import { Magnetic } from "#components/ui/magnetic.component";
 import { copyText } from "#lib/client/clipboard/clipboard.service";
-import { formatSize } from "#lib/shared/files/file.helper";
+import { formatTime } from "#lib/client/date.helper";
+import { downloadFile } from "#lib/client/files/files.service";
+import { fileKind, formatSize } from "#lib/shared/files/file.helper";
 import type { StoredFile } from "#lib/shared/files/file.schema";
-import { formatTime } from "#lib/shared/utils/date.helper";
 
 import { styles } from "./files.style";
 export function FileCard({
@@ -16,15 +16,12 @@ export function FileCard({
   pending,
   onRemove,
 }: Readonly<{ file: StoredFile; pending: boolean; onRemove: () => void }>) {
-  const Icon = file.type.startsWith("audio/")
-    ? Music
-    : file.type.startsWith("video/")
-      ? Video
-      : FileText;
+  const kind = fileKind(file.name);
+  const Icon = kind === "audio" ? Music : kind === "video" ? Video : FileText;
   return (
-    <article key={file.id} data-file-card {...stylex.props(styles.card)}>
+    <article data-file-card {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.previewFrame)}>
-        {file.type.startsWith("image/") ? (
+        {kind === "image" ? (
           <Image
             src={file.url}
             alt={file.name}
@@ -62,18 +59,21 @@ export function FileCard({
           >
             <Copy size={16} />
           </IconButton>
-          <a
-            href={`${file.url}?download=${encodeURIComponent(file.name)}`}
-            target="_blank"
-            rel="noreferrer"
+          <IconButton
+            size="sm"
             aria-label={`Download ${file.name}`}
             title="Download"
-            {...stylex.props(styles.icon)}
+            xstyle={styles.icon}
+            onClick={async () => {
+              try {
+                await downloadFile(file);
+              } catch {
+                toast.error("Could not download file.");
+              }
+            }}
           >
-            <Magnetic compact>
-              <Download size={16} />
-            </Magnetic>
-          </a>
+            <Download size={16} />
+          </IconButton>
           <IconButton
             size="sm"
             aria-label={`Delete ${file.name}`}
@@ -91,7 +91,7 @@ export function FileCard({
           {file.name}
         </h3>
         <p {...stylex.props(styles.metadata)}>
-          {formatSize(file.size)} · {formatTime(file.createdAt)}
+          {formatSize(file.size)} · {formatTime(file.lastModified)}
         </p>
       </div>
     </article>

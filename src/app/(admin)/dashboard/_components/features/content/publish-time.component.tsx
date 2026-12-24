@@ -7,7 +7,7 @@ import {
   datetimeLocalToUtcIso,
   formatTime,
   toDatetimeLocalValue,
-} from "#lib/shared/utils/date.helper";
+} from "#lib/client/date.helper";
 
 const styles = stylex.create({
   trigger: {

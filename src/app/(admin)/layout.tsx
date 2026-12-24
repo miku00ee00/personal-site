@@ -13,8 +13,6 @@ import { adminRoot } from "#design/admin-root.style";
 import { lightThemeClasses } from "#design/theme.helper";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
-import DevTools from "./_components/agentation.component";
-
 import "./reset.css";
 import "#design/stylex.css";
 
@@ -57,7 +55,6 @@ const RootLayout = ({ children }: Readonly<LayoutProps>) => {
             <ImageViewer>{children}</ImageViewer>
           </ModalProvider>
         </Provider>
-        <DevTools />
       </body>
     </html>
   );

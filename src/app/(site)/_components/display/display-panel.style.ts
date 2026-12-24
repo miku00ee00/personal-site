@@ -15,7 +15,6 @@ export const panel = stylex.create({
     letterSpacing: "0.05em",
     marginBottom: space.sm,
   },
-  muted: { opacity: 0.7, fontSize: font.tiny, lineHeight: 1.5 },
   rows: { display: "grid", gap: space.xs },
   row: {
     display: "flex",

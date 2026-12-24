@@ -4,7 +4,7 @@ import { LogOut } from "lucide-react";
 import Button from "#components/ui/button.component";
 import type { StyleInput } from "#design/style.type";
 import { color } from "#design/tokens.stylex";
-import { logout } from "#lib/server/auth/auth.actions";
+import { logout } from "#lib/server/actions/auth.actions";
 const styles = stylex.create({
   button: { color: color.dangerText, paddingInline: "10px", fontSize: "16px" },
 });

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { loadContent, saveContent } from "#lib/server/content/content.actions";
+import { loadContent, saveContent } from "#lib/server/actions/content.actions";
 import {
   contentInputSchema,
   type ContentInput,
@@ -19,7 +19,6 @@ export function useContentEditor(
 ) {
   const [state, setState] = useState<EditorState>({ type: "loading" });
   const [error, setError] = useState("");
-  const [unauthorized, setUnauthorized] = useState(false);
   const [uploads, setUploads] = useState(0);
   const [pending, startTransition] = useTransition();
   const [retry, setRetry] = useState(0);
@@ -46,12 +45,12 @@ export function useContentEditor(
         return;
       }
       try {
-        const result = await loadContent({ kind, id });
+        const form = await loadContent({ kind, id });
         if (!active) return;
         setState(
-          result.ok
-            ? { type: "ready", form: result.data }
-            : { type: "error", message: result.error },
+          form
+            ? { type: "ready", form }
+            : { type: "error", message: "This content no longer exists." },
         );
       } catch {
         if (active)
@@ -89,17 +88,16 @@ export function useContentEditor(
     setError("");
     startTransition(async () => {
       try {
-        const result = await saveContent(parsed.data);
-        if (!result.ok) {
-          setError(result.error);
-          setUnauthorized(Boolean(result.unauthorized));
+        const savedId = await saveContent(parsed.data);
+        if (!savedId) {
+          setError("This content no longer exists.");
           return;
         }
         toast.success("Content saved.");
         onSaved();
       } catch {
         setError(
-          "Could not save. Your changes are still here; please try again.",
+          "Could not save. Your changes are still here. Please try again.",
         );
       }
     });
@@ -107,7 +105,6 @@ export function useContentEditor(
   return {
     state,
     error,
-    unauthorized,
     uploads,
     changeUploads,
     pending,

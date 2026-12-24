@@ -1,5 +1,4 @@
 import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
 
@@ -8,7 +7,7 @@ import { useModal } from "#components/ui/modal-provider.component";
 import {
   deleteContent,
   setContentStatus,
-} from "#lib/server/content/content.actions";
+} from "#lib/server/actions/content.actions";
 import type {
   ContentKind,
   ContentSummary,
@@ -21,7 +20,6 @@ const ContentEditor = dynamic(() => import("./content-editor.component"), {
 });
 export function useContentList(kind: ContentKind) {
   const { open, close } = useModal();
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const subject = contentLabels[kind].singular;
   const edit = (id?: string) => {
@@ -30,10 +28,7 @@ export function useContentList(kind: ContentKind) {
         kind={kind}
         id={id}
         onClose={() => close()}
-        onSaved={() => {
-          close();
-          router.refresh();
-        }}
+        onSaved={() => close()}
       />,
     );
   };
@@ -47,19 +42,19 @@ export function useContentList(kind: ContentKind) {
       return;
     startTransition(async () => {
       try {
-        const result = remove
-          ? await deleteContent({ kind, id: item.id })
-          : await setContentStatus({
-              kind,
-              id: item.id,
-              status: item.status === "show" ? "hide" : "show",
-            });
-        if (!result.ok) {
-          toast.error(result.error);
-          return;
+        const target = { kind, id: item.id };
+        if (remove) await deleteContent(target);
+        else {
+          const changed = await setContentStatus({
+            ...target,
+            status: item.status === "show" ? "hide" : "show",
+          });
+          if (!changed) {
+            toast.error("This content no longer exists.");
+            return;
+          }
         }
         toast.success(remove ? "Content deleted." : "Visibility updated.");
-        router.refresh();
       } catch {
         toast.error("The operation failed. Please try again.");
       }

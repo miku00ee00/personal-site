@@ -10,22 +10,17 @@ const clientSnapshot = () => true;
 const serverSnapshot = () => false;
 
 /** Each hydration boundary starts with the server snapshot, even if the store is already mounted. */
-export function useThemePreference() {
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    clientSnapshot,
-    serverSnapshot,
-  );
+const useHydrated = () =>
+  useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+
+export const useThemePreference = () => {
+  const hydrated = useHydrated();
   const preference = useAtomValue(themeAtom);
   const setPreference = useSetAtom(themeAtom);
   return [hydrated ? preference : Theme.SYSTEM, setPreference] as const;
-}
-export function useResolvedTheme() {
-  const hydrated = useSyncExternalStore(
-    subscribe,
-    clientSnapshot,
-    serverSnapshot,
-  );
+};
+export const useResolvedTheme = () => {
+  const hydrated = useHydrated();
   const theme = useAtomValue(resolvedThemeAtom);
   return hydrated ? theme : Theme.LIGHT;
-}
+};

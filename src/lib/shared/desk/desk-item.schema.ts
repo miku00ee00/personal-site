@@ -8,10 +8,10 @@ const webLink = z
   .url({ protocol: /^https?$/ })
   .max(2048)
   .nullable();
-export const displayConfigSchema = z.object({
+const displayConfigSchema = z.object({
   terminalLines: z.array(text).min(1).max(30),
 });
-export const introConfigSchema = z.object({
+const introConfigSchema = z.object({
   name: text,
   greeting: text,
   role: text,

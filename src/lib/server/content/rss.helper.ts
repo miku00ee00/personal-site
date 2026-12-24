@@ -1,26 +1,23 @@
+import { escape } from "es-toolkit";
+
 import type { ContentSummary } from "#lib/shared/content/content.schema";
 
-function escapeXml(value: string): string {
-  return value
-    .replace(
+const escapeXml = (value: string): string =>
+  escape(
+    value.replace(
       // XML 1.0 excludes control characters and unpaired surrogates.
       // oxlint-disable-next-line no-control-regex
       /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu,
       "",
-    )
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
+    ),
+  );
 
-export function renderPostFeed(
+export const renderPostFeed = (
   posts: readonly (Pick<ContentSummary, "id" | "title" | "published_at"> & {
     readonly excerpt: string;
   })[],
   origin: string,
-): string {
+): string => {
   const items = posts.slice(0, 20).map((post) => {
     const link = escapeXml(new URL(`/posts/${post.id}`, origin).href);
     // RSS descriptions contain HTML, escaped again for the outer XML document.
@@ -43,4 +40,4 @@ export function renderPostFeed(
     ${items.join("\n")}
   </channel>
 </rss>`;
-}
+};

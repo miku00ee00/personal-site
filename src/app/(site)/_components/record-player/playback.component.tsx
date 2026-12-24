@@ -32,6 +32,7 @@ function ActivePlayback({
   return (
     <audio
       ref={player.audioRef}
+      crossOrigin="anonymous"
       preload="metadata"
       onLoadedMetadata={player.onMetadata}
       onTimeUpdate={player.onTimeUpdate}

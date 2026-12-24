@@ -34,22 +34,6 @@ export const foundation = stylex.create({
     color: color.muted,
     lineHeight: 1.7,
   },
-  note: {
-    fontFamily: font.handwritten,
-    fontSize: font.large,
-    color: color.muted,
-    fontWeight: font.regular,
-  },
-  caption: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    fontFamily: font.mono,
-    fontSize: font.small,
-    color: color.text,
-    paddingTop: space.md,
-    letterSpacing: "0.025em",
-  },
   objectLink: { display: "block" },
   srOnly: {
     position: "absolute",

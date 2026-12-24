@@ -7,7 +7,7 @@ export const isPlantUml = (language: string) =>
   ["plantuml", "puml"].includes(language.trim().toLowerCase());
 
 /** PlantUML's raw-deflate and custom base64 URL format. */
-export function plantUmlUrl(source: string): string {
+export const plantUmlUrl = (source: string): string => {
   const bytes = deflateSync(strToU8(source));
   let encoded = "";
   for (let index = 0; index < bytes.length; index += 3) {
@@ -21,4 +21,4 @@ export function plantUmlUrl(source: string): string {
       alphabet[c & 63];
   }
   return `https://www.plantuml.com/plantuml/svg/${encoded}`;
-}
+};

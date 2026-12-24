@@ -2,10 +2,24 @@ import * as z from "zod";
 
 import { hasDocumentContent, documentTitle } from "./document.helper";
 import { documentSchema } from "./document.schema";
-import { statusSchema } from "./status.schema";
+
+export const statusSchema = z.enum(["show", "hide"]);
+export type Status = z.output<typeof statusSchema>;
 
 export const contentKindSchema = z.enum(["posts", "thoughts"]);
 export type ContentKind = z.infer<typeof contentKindSchema>;
+export const contentRecordSchema = z
+  .object({
+    id: z.uuid(),
+    content: documentSchema,
+    status: statusSchema,
+    published_at: z
+      .string()
+      .pipe(z.coerce.date())
+      .transform((date) => date.toISOString()),
+  })
+  .transform((record) => ({ ...record, title: documentTitle(record.content) }));
+
 export const contentInputSchema = z
   .object({
     id: z.uuid().optional(),
@@ -33,9 +47,8 @@ export const contentInputSchema = z
       });
   });
 export type ContentInput = z.infer<typeof contentInputSchema>;
-export type ContentRecord = ContentInput & {
-  readonly id: string;
-  readonly title: string;
+export type ContentRecord = z.infer<typeof contentRecordSchema> & {
+  readonly kind: ContentKind;
 };
 
 export type ContentSummary = Pick<

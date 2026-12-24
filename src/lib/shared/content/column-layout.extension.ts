@@ -68,7 +68,7 @@ export const columnLayoutBlock = createBlockSpecFromTiptapNode(
   columnLayoutProps,
 );
 
-function renderColumnList(
+const renderColumnList = (
   current: Readonly<{
     attrs: Record<string, unknown>;
     forEach: (
@@ -79,7 +79,7 @@ function renderColumnList(
     ) => void;
   }>,
   attributes: Record<string, unknown>,
-) {
+) => {
   const props = columnLayoutSchema.parse(current.attrs);
   const dom = document.createElement("div");
   for (const [key, value] of Object.entries(attributes))
@@ -102,4 +102,4 @@ function renderColumnList(
   );
   dom.style.setProperty("--cms-column-rows", String(rows));
   return dom;
-}
+};
