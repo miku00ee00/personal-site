@@ -1,14 +1,28 @@
 # Project structure
 
-Use these rules for new and moved files. Keep Next.js entry points such as
-`page.tsx`, `layout.tsx` and `route.ts` in their route segments.
+| Location                  | Contents                                                                                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Repository root           | Workspace manifests and lockfiles, [local tasks](../Justfile), Compose and repository-wide checks            |
+| [apps/web/](../apps/web/) | Next.js routes, public assets, built-in audio, app dependencies and Next.js, Babel and Drizzle configuration |
+| [packages/](../packages/) | Internal libraries, command implementations and tools, each with its own manifest and tests                  |
+| [scripts/](../scripts/)   | Repository tasks such as code generation, seeding and audio sync                                             |
+| [docs/](./)               | Development conventions, operations and review decisions                                                     |
+
+Declare dependencies in the package that uses them. [Bun](../package.json)
+discovers JavaScript workspaces by their `package.json`. List Rust packages in
+[Cargo.toml](../Cargo.toml) so Cargo skips JavaScript-only directories.
+Keep generated files in the owning build directory, such as `apps/web/.next/`
+or Cargo's shared `target/`.
+
+Web paths below are relative to [apps/web/](../apps/web/). Keep Next.js entry
+points such as `page.tsx`, `layout.tsx` and `route.ts` in their route segments.
 
 ## Choose the owner
 
 Start with the smallest scope containing all consumers, including indirect
 ones. Keep private logic in the component or beside it. Promote only the
 code that gains a second consumer outside that feature.
-Use the [path aliases](../tsconfig.json) for shared code and relative imports
+Use the [path aliases](../apps/web/tsconfig.json) for shared code and relative imports
 within a feature.
 
 | UI scope               | Location                                                                                                   |
@@ -17,7 +31,7 @@ within a feature.
 | Several features       | The nearest common route's `_components/`, `_hooks/` or `_atoms/`, according to role.                      |
 | Both site and terminal | `src/components/`, `src/hooks/` or `src/atoms/`, grouped by domain and independent of both design systems. |
 
-For example, keep the clock hook and atom beside the [terminal clock](../src/app/terminal/_components/shell/clock.component.tsx).
+For example, keep the clock hook and atom beside the [terminal clock](../apps/web/src/app/terminal/_components/shell/clock.component.tsx).
 Desk, display and player share `useWideDesk`, so it belongs in `(public)/_hooks/`.
 Keep site-wide controls in `(site)/_components/ui/` and theme state in
 `(site)/_design/theme/`.
@@ -42,6 +56,14 @@ Use `"use client"` at React client entry points and `import "server-only"` for
 private server modules. Client code can call permitted `"use server"` actions.
 Enforce admin checks on the server. Public pages may import visitor and
 authentication actions. The terminal may only import visitor actions.
+
+## Rust commands
+
+The [Cargo workspace](../Cargo.toml) uses `repo-` for internal crates.
+Keep [input and output](../packages/command-core/src/lib.rs) independent of the host.
+Put each command and its tests in one module, such as [wc](../packages/commands/src/wc.rs).
+Register it in the [dispatcher](../packages/commands/src/lib.rs) shared by the
+[native runner](../packages/commands/src/main.rs) and [Wasm bindings](../packages/commands-wasm/src/lib.rs).
 
 ## Name the file
 
@@ -71,14 +93,14 @@ Reserve `src/types/` for ambient declarations.
 
 ## Examples
 
-- The [playback hook](../src/hooks/audio/playback.hook.ts) subscribes to a
-  [shared atom](../src/atoms/audio/playback.atom.ts). Both roots use the
-  player. Only the site can [pin its controls](<../src/app/(site)/(public)/_components/record-player/record-controls.atom.ts>).
-- Terminal navigation separates [path and hash parsing](../src/lib/shared/terminal/location.helper.ts),
-  [browser history](../src/lib/client/terminal/navigation.browser.ts) and
-  [React subscriptions](../src/hooks/terminal/location.hook.ts).
-- The [file browser](<../src/app/(site)/dashboard/files/_components/>) owns
-  its controls. The editor and file browser share [file transfers](../src/lib/client/files/file-transfer.browser.ts).
-  Signing stays behind [S3 actions](../src/lib/server/actions/s3.actions.ts).
-- Posts and thoughts share the [dashboard editor](<../src/app/(site)/dashboard/_components/content/editor/>).
-  The editor and server renderer share [BlockNote rendering](<../src/app/(site)/_components/ui/blocknote/>).
+- The [playback hook](../apps/web/src/hooks/audio/playback.hook.ts) subscribes to a
+  [shared atom](../apps/web/src/atoms/audio/playback.atom.ts). Both roots use the
+  player. Only the site can [pin its controls](<../apps/web/src/app/(site)/(public)/_components/record-player/record-controls.atom.ts>).
+- Terminal navigation separates [path and hash parsing](../apps/web/src/lib/shared/terminal/location.helper.ts),
+  [browser history](../apps/web/src/lib/client/terminal/navigation.browser.ts) and
+  [React subscriptions](../apps/web/src/hooks/terminal/location.hook.ts).
+- The [file browser](<../apps/web/src/app/(site)/dashboard/files/_components/>) owns
+  its controls. The editor and file browser share [file transfers](../apps/web/src/lib/client/files/file-transfer.browser.ts).
+  Signing stays behind [S3 actions](../apps/web/src/lib/server/actions/s3.actions.ts).
+- Posts and thoughts share the [dashboard editor](<../apps/web/src/app/(site)/dashboard/_components/content/editor/>).
+  The editor and server renderer share [BlockNote rendering](<../apps/web/src/app/(site)/_components/ui/blocknote/>).

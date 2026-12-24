@@ -1,6 +1,12 @@
+import { resolve } from "node:path";
+
 import type { NextConfig } from "next";
 
+const workspace = resolve(import.meta.dirname, "../..");
+
 const nextConfig: NextConfig = {
+  outputFileTracingRoot: workspace,
+  turbopack: { root: workspace },
   allowedDevOrigins: ["127.0.0.1", "[::1]"],
   cacheComponents: true,
   partialPrefetching: false,

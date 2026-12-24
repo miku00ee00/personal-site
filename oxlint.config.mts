@@ -5,7 +5,7 @@ export default defineConfig({
   jsPlugins: [
     "eslint-plugin-simple-import-sort",
     "@stylexjs/eslint-plugin",
-    "@personal-site/oxlint-plugin",
+    "@repo/oxlint-plugin",
   ],
   categories: {
     correctness: "error",
@@ -66,7 +66,7 @@ export default defineConfig({
       },
     },
     {
-      files: ["src/**/*.ts", "src/**/*.tsx"],
+      files: ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"],
       rules: {
         "@stylexjs/valid-styles": "error",
         "@stylexjs/valid-shorthands": "error",
@@ -74,7 +74,10 @@ export default defineConfig({
       },
     },
     {
-      files: ["src/lib/shared/**/*.ts", "src/lib/shared/**/*.tsx"],
+      files: [
+        "apps/web/src/lib/shared/**/*.ts",
+        "apps/web/src/lib/shared/**/*.tsx",
+      ],
       rules: {
         "no-restricted-globals": [
           "error",

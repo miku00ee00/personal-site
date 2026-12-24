@@ -1,0 +1,16 @@
+[workspace]
+members = [
+  "packages/command-core",
+  "packages/commands",
+  "packages/commands-wasm",
+]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false
+
+[workspace.dependencies]
+repo-command-core = { path = "packages/command-core" }
+repo-commands = { path = "packages/commands" }

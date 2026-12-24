@@ -8,6 +8,9 @@ const languages = bundledLanguagesInfo.map(({ id, name, aliases = [] }) => ({
 }));
 
 await Bun.write(
-  "src/app/(site)/dashboard/_components/content/editor/code-languages.generated.json",
+  new URL(
+    "../apps/web/src/app/(site)/dashboard/_components/content/editor/code-languages.generated.json",
+    import.meta.url,
+  ),
   JSON.stringify(languages),
 );

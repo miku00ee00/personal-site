@@ -16,18 +16,45 @@ Follow startup with `docker compose logs -f web`. Stop with `docker compose stop
 
 ## Development
 
-Use the [pinned Bun version](./package.json). To run Bun commands in the
-container, prefix them with `docker compose exec web`.
-Run `bun run fmt:fix -- <paths>` and `bun run lint:fix -- <paths>` on changed files.
+Use the [pinned Bun version](./package.json) and [just](https://just.systems/).
+After Compose setup, run the [web app](./apps/web/package.json) on the host
+at [localhost:3001](http://localhost:3001) with hot reloading.
+
+```sh
+docker compose stop web
+just install
+just dev
+```
+
+Run `just` to list [tasks](./Justfile). Use `just dev --port 3100` to change
+the port or `just build && just start` for a local production preview.
+See [host development](./docs/operations.md#host-development) for environment settings.
+
+The underlying Bun scripts still work from the repository root.
+To run Bun commands in the container, prefix them with `docker compose exec web`.
+Run `just fmt-fix <paths>` and `just lint-fix <paths>` on changed files.
 
 Add custom rules to the [Oxlint plugin](./packages/oxlint-plugin/index.mts)
 and enable them in [oxlint.config.mts](./oxlint.config.mts). Linting this
 config runs `repo/check-doc` once for the whole repository. Use
 `bun run check-doc` to check documentation separately.
 
+### Rust commands
+
+Use stable Rust on the host. The [commands](./packages/commands/src/lib.rs) run separately
+from the web terminal. See [operations](./docs/operations.md#standalone-wasm)
+for the optional Wasm build.
+
+```sh
+just run wc --help
+just run wc -l < README.md
+printf 'hello world\n' | just run wc
+```
+
 ### Verification
 
-Run `bun run check`, `bun run test` and `git diff --check`. Build after runtime,
+Run `bun run check`, `bun run test` and `git diff --check`. For Rust changes,
+`just check` and `just test` cover both workspaces. Build after runtime,
 routing or cache changes. Verify affected flows and narrow layouts in a browser.
 
 ## Documentation

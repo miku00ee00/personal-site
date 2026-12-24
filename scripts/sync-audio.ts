@@ -4,7 +4,8 @@ import { playlist } from "#lib/shared/audio/playlist.const";
 
 const uploadMissing = async (key: string, contentType: string) => {
   if (await headObject(key)) return;
-  await putObject(key, await Bun.file(`storage/${key}`).bytes(), {
+  const source = new URL(`../apps/web/storage/${key}`, import.meta.url);
+  await putObject(key, await Bun.file(source).bytes(), {
     contentType,
     createOnly: true,
   });

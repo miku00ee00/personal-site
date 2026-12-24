@@ -1,41 +1,20 @@
 {
   "compilerOptions": {
-    "target": "ES2017",
-    "lib": ["dom", "dom.iterable", "esnext"],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noEmit": true,
-    "esModuleInterop": true,
+    "target": "ES2022",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "jsx": "react-jsx",
-    "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
+    "types": ["bun", "node"],
     "paths": {
-      "#atoms/*": ["./src/atoms/*"],
-      "#components/*": ["./src/components/*"],
-      "#hooks/*": ["./src/hooks/*"],
-      "#lib/*": ["./src/lib/*"],
-      "#types/*": ["./src/types/*"],
-      "#site/*": ["./src/app/(site)/_*"],
-      "#terminal/*": ["./src/app/terminal/_*"]
-    }
+      "#lib/*": ["./apps/web/src/lib/*"]
+    },
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true
   },
   "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts",
-    "babel.config.js"
-  ],
-  "exclude": ["node_modules"]
+    "oxlint.config.mts",
+    "packages/**/*.mts",
+    "scripts/**/*.ts",
+    "scripts/**/*.mts"
+  ]
 }

@@ -17,14 +17,14 @@ services:
     volumes:
       - .:/app
       - modules:/app/node_modules
-      - next:/app/.next
+      - next:/app/apps/web/.next
     env_file: .env.example
     environment:
       DATABASE_URL: &database-url postgresql://site:site-local@postgres:5432/personal_site
       DATABASE_MIGRATION_URL: *database-url
     command: >
       sh -ec 'bun install --frozen-lockfile &&
-      bun run storage:audio &&
+      bun --env-file=.env.development run storage:audio &&
       bun run db:push &&
       bun run db:reset --if-empty &&
       exec bun run dev --hostname 0.0.0.0'
