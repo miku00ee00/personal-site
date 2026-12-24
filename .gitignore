@@ -2,7 +2,7 @@
 
 # dependencies
 /node_modules
-/src/components/ui/blocknote/code-languages.generated.json
+/src/app/(site)/_components/ui/blocknote/code-languages.generated.json
 /.pnp
 .pnp.*
 .yarn/*

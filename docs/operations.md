@@ -31,14 +31,17 @@ If uploads or playback fail on 3001, check bucket CORS overrides against
 
 ## Build configuration
 
+- [Site](<../src/app/(site)/layout.tsx>) and [terminal](../src/app/terminal/layout.tsx)
+  own separate root layouts, components and StyleX entry points. Use `#site/*`
+  and `#terminal/*` for their private folders. Keep UI out of `#lib/*`.
 - If install scripts were skipped, run `bun run postinstall` to generate the
   [Shiki language list](../scripts/generate-code-languages.mts).
 - Keep [Babel](../babel.config.js) in CommonJS `.js` for Next.js.
   [PostCSS](../postcss.config.mts) shares its StyleX settings.
 - Keep `ffmpeg-static` external for binary lookup. After upgrades, verify
-  `node_modules/ffmpeg-static/ffmpeg` in `.next/server/app/dashboard/home/page.js.nft.json`
+  `node_modules/ffmpeg-static/ffmpeg` in `.next/server/app/(site)/dashboard/home/page.js.nft.json`
   and test an audio import.
-- Upgrade BlockNote packages together and run the [rendering tests](../src/lib/server/content/document-render.service.test.ts).
+- Upgrade BlockNote packages together and run the [rendering tests](<../src/app/(site)/_lib/server/content/document-render.service.test.ts>).
   Keep `@blocknote/server-util` external for React context. The `jsdom` override
   supports hosts without `require(esm)`. The [Bun patch](../patches) enables DOM storage.
 

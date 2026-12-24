@@ -1,0 +1,76 @@
+import * as stylex from "@stylexjs/stylex";
+
+import { color } from "#site/design/tokens/color.stylex";
+import { media, space } from "#site/design/tokens/layout.stylex";
+import { font } from "#site/design/tokens/typography.stylex";
+export const styles = stylex.create({
+  title: {
+    fontSize: font.large,
+    fontWeight: font.semibold,
+    color: color.text,
+    overflowWrap: "anywhere",
+  },
+  editor: {
+    width: "100%",
+    height: "100%",
+    display: "flex",
+    flexDirection: "column",
+    backgroundColor: color.surface,
+    color: color.text,
+    minHeight: 0,
+  },
+  header: {
+    display: { default: "flex", [media.phone]: "grid" },
+    gridTemplateColumns: "1fr auto auto",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    padding: space.md,
+    gap: space.sm,
+    borderBottomWidth: 1,
+    borderBottomStyle: "solid",
+    borderBottomColor: color.line,
+  },
+  scroll: {
+    overflowY: "auto",
+    flexGrow: 1,
+    padding: "4px",
+  },
+  postScroll: {
+    display: "flex",
+    flexDirection: "column",
+    minHeight: 0,
+    flexBasis: "0%",
+  },
+  fixed: { flexShrink: 0 },
+  loading: { minHeight: 0 },
+  fields: {
+    display: "flex",
+    flexDirection: "column",
+    gap: space.md,
+    width: "100%",
+  },
+  toolbar: {
+    display: { default: "flex", [media.phone]: "contents" },
+    alignItems: "center",
+    justifyContent: "flex-end",
+    gap: space.md,
+    flexWrap: "wrap",
+  },
+  metadata: {
+    display: "flex",
+    alignItems: "center",
+    gap: space.md,
+    flexWrap: "wrap",
+    justifyContent: {
+      default: "flex-end",
+      [media.phone]: "space-between",
+    },
+    gridColumnStart: "1",
+    gridColumnEnd: "-1",
+    gridRowStart: "2",
+  },
+  save: { gridColumnStart: "2", gridRowStart: "1" },
+  close: { gridColumnStart: "3", gridRowStart: "1" },
+  error: { color: color.dangerText },
+});

@@ -21,8 +21,8 @@
     "paths": {
       "#lib/*": ["./src/lib/*"],
       "#types/*": ["./src/types/*"],
-      "#design/*": ["./src/design/*"],
-      "#components/*": ["./src/components/*"]
+      "#site/*": ["./src/app/(site)/_*"],
+      "#terminal/*": ["./src/app/terminal/_*"]
     }
   },
   "include": [

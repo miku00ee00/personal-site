@@ -1,0 +1,64 @@
+import * as stylex from "@stylexjs/stylex";
+import { LoaderCircle } from "lucide-react";
+
+import { color } from "#site/design/tokens/color.stylex";
+import { media, space } from "#site/design/tokens/layout.stylex";
+import { font } from "#site/design/tokens/typography.stylex";
+
+const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } });
+const styles = stylex.create({
+  root: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: space.sm,
+    flex: "1",
+    width: "100%",
+    minHeight: "240px",
+    color: color.muted,
+    fontSize: font.control,
+  },
+  compact: { minHeight: "120px" },
+  inherit: { color: "inherit" },
+  spinner: {
+    width: "24px",
+    height: "24px",
+    color: color.accent,
+    willChange: "transform",
+    animationName: spin,
+    animationDuration: "900ms",
+    animationTimingFunction: "linear",
+    animationIterationCount: "infinite",
+    animationPlayState: { default: "running", [media.reduce]: "paused" },
+  },
+});
+export default function Loading({
+  compact = false,
+  tone = "default",
+  xstyle,
+}: Readonly<{
+  compact?: boolean;
+  tone?: "default" | "inherit";
+  xstyle?: stylex.StyleXStyles;
+}>) {
+  return (
+    <output
+      aria-live="polite"
+      {...stylex.props(
+        styles.root,
+        compact && styles.compact,
+        tone === "inherit" && styles.inherit,
+        xstyle,
+      )}
+    >
+      <span
+        aria-hidden
+        {...stylex.props(styles.spinner, tone === "inherit" && styles.inherit)}
+      >
+        <LoaderCircle size={24} />
+      </span>
+      <span>Loading…</span>
+    </output>
+  );
+}

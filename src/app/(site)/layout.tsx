@@ -1,68 +1,54 @@
-import type { Metadata } from "next";
-import { unstable_rethrow } from "next/navigation";
-import { after, connection } from "next/server";
+import * as stylex from "@stylexjs/stylex";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Suspense, type ReactNode } from "react";
 
-import { readPublicPlaylist } from "#lib/server/audio/audio-assets.service";
-import { increment } from "#lib/server/statistics/statistics.service";
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
-import {
-  feedAlternates,
-  siteOrigin,
-} from "#lib/shared/routes/site-metadata.helper";
+import ThemeScript from "#site/components/shared/theme-script.component";
+import { ImageViewer } from "#site/components/ui/image-viewer.component";
+import { MODAL_ANCHOR } from "#site/components/ui/modal.const";
+import { color } from "#site/design/tokens/color.stylex";
+import { font } from "#site/design/tokens/typography.stylex";
 
-import { DeskShell } from "./_components/layout/desk-shell.component";
-import { RingCursor } from "./_components/layout/ring-cursor.component";
-import { Playback } from "./_components/record-player/playback.component";
+import RootProviders from "./_components/root-providers.component";
 
-import "lenis/dist/lenis.css";
+import "#site/design/stylex.css";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin),
-  title: {
-    default: defaultDictionary.meta.siteTitle,
-    template: "The Little Nest - %s",
+const styles = stylex.create({
+  document: {
+    backgroundColor: color.canvas,
+    color: color.text,
+    colorScheme: {
+      default: "light dark",
+      ':is([data-theme="light"])': "light",
+      ':is([data-theme="dark"])': "dark",
+    },
+    fontFamily: font.body,
+    "--root-focus": color.focus,
+    "--root-scrollbar": color.scrollbar,
+    "--root-line": color.line,
   },
-  description: defaultDictionary.meta.publicDescription,
-  alternates: feedAlternates,
-  icons: {
-    icon: { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
-  },
-};
+  body: { margin: 0 },
+});
 
-const VisitCounter = async () => {
-  await connection();
-  after(async () => {
-    await increment("desk.visits").catch((error: unknown) =>
-      console.error("Could not count visit.", error),
-    );
-  });
-  return null;
-};
-
-async function PublicPlayback() {
-  const tracks = await readPublicPlaylist().catch((error: unknown) => {
-    unstable_rethrow(error);
-    console.error("Could not load the public playlist.", error);
-    return [];
-  });
-  return <Playback tracks={tracks} />;
-}
-export default function SiteLayout({
+export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    <>
-      <Suspense fallback={null}>
-        <VisitCounter />
-      </Suspense>
-      <RingCursor />
-      <Suspense fallback={null}>
-        <PublicPlayback />
-      </Suspense>
-      <Suspense fallback={null}>
-        <DeskShell>{children}</DeskShell>
-      </Suspense>
-    </>
+    <html lang="en" suppressHydrationWarning {...stylex.props(styles.document)}>
+      <head>
+        <ThemeScript />
+      </head>
+      <body
+        {...stylex.props(styles.body)}
+        style={{ anchorName: MODAL_ANCHOR.BODY }}
+      >
+        <SpeedInsights />
+        <RootProviders>
+          {children}
+          <Suspense fallback={null}>
+            <ImageViewer />
+          </Suspense>
+        </RootProviders>
+      </body>
+    </html>
   );
 }

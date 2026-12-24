@@ -16,8 +16,9 @@ reachable from [README.md](./README.md).
 - Store only desk item IDs, types, names and content settings. Layout stays in UI.
 - Keep recordings in private `audio.asset.<id>` records. Check task ownership
   atomically and expose only selected, ready tracks through the public playlist.
-- Import tokens directly from `src/design/tokens` in StyleX declarations and
-  from `#design/index` elsewhere.
+- Keep site and terminal UI in their own route roots. Import tokens from
+  `#site/design/tokens/*` or `#terminal/design/tokens/*` in StyleX declarations
+  and from the corresponding `design/index` elsewhere.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
