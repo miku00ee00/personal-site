@@ -3,7 +3,6 @@ import { X } from "lucide-react";
 
 import type { ButtonProps } from "#site/components/ui/button.component";
 import IconButton from "#site/components/ui/icon-button.component";
-import { media } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 
 const styles = stylex.create({
@@ -32,7 +31,7 @@ const styles = stylex.create({
       ":is(button:hover *, button:focus-visible *)": "180deg",
     },
     transitionProperty: "rotate",
-    transitionDuration: { default: "500ms", [media.reduce]: "0s" },
+    transitionDuration: "500ms",
     transitionTimingFunction: motionToken.ease,
   },
   circle: {
@@ -43,7 +42,7 @@ const styles = stylex.create({
       ":is(button:hover *, button:focus-visible *)": 0,
     },
     transitionProperty: "stroke-dashoffset, opacity",
-    transitionDuration: { default: "500ms", [media.reduce]: "0s" },
+    transitionDuration: "500ms",
     transitionTimingFunction: motionToken.ease,
   },
 });

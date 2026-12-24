@@ -14,7 +14,6 @@ import type { AudioTrack, TrackEntry } from "#lib/shared/audio/audio.schema";
 import { formatPlaybackTime } from "#lib/shared/audio/playback.helper";
 import Button from "#site/components/ui/button.component";
 
-import Loading from "../../_components/loading.component";
 import type { useAudioLibrary } from "./audio-library.hook";
 import { editorStyles as styles } from "./homepage-editor.style";
 import { PaperField } from "./paper-field.component";
@@ -224,10 +223,6 @@ export function RecordEditor({
               <Link size={18} />
             </Button>
           </div>
-          {library.busy && <Loading compact />}
-          {library.notice && (
-            <output {...stylex.props(styles.muted)}>{library.notice}</output>
-          )}
           <h3 {...stylex.props(styles.sectionTitle)}>Audio library</h3>
           <ul {...stylex.props(styles.libraryList)}>
             {assets.map((recording) => {

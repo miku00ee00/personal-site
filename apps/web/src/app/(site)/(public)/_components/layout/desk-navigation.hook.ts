@@ -16,7 +16,7 @@ import {
 import { lockScrolling } from "#lib/client/scroll/scroll-lock.browser";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 
-import { shouldPlayIntro, shuffleGreetings } from "./intro.helper";
+import { shuffleGreetings } from "./intro.helper";
 import { navigation, introGreetings } from "./navigation.const";
 import { useRouteReadiness } from "./route-readiness.hook";
 
@@ -28,8 +28,6 @@ type CurtainState = Readonly<{
   presentation: "greeting" | "destination";
 }>;
 const easing = [0.76, 0, 0.24, 1] as const;
-const reducedMotion = () =>
-  matchMedia("(prefers-reduced-motion: reduce)").matches;
 const routeLabel = (href: string) =>
   navigation.find(
     (item) =>
@@ -84,36 +82,29 @@ export function useDeskNavigation() {
   );
 
   const begin = useCallback(
-    (href: string, animated: boolean, push: boolean) => {
+    (href: string, animated: boolean) => {
       const round = ++sequence.current;
       busy.current = true;
       controls.stop();
       entryControls.stop();
       entryControls.set({ y: 0, opacity: 1 });
-      const covering = animated && push;
-      controls.set({ y: covering ? "125%" : "0%" });
+      controls.set({ y: animated ? "125%" : "0%" });
       setState({
-        phase: covering ? "covering" : "waiting",
+        phase: animated ? "covering" : "waiting",
         href,
         round,
         animated,
         presentation: "destination",
       });
-      if (!covering && push) router.push(href);
     },
-    [controls, entryControls, router],
+    [controls, entryControls],
   );
 
   useEffect(() => {
     const historyReturn = performance
       .getEntriesByType("navigation")
       .some((entry) => "type" in entry && entry.type === "back_forward");
-    if (
-      !shouldPlayIntro(
-        historyReturn ? "back_forward" : undefined,
-        reducedMotion(),
-      )
-    ) {
+    if (historyReturn) {
       setState((previous) => ({
         ...previous,
         phase: "waiting",
@@ -178,17 +169,17 @@ export function useDeskNavigation() {
     const changed = previousPath.current !== pathname;
     previousPath.current = pathname;
     if (changed && pathname !== state.href) {
-      begin(pathname, false, false);
+      begin(pathname, false);
     } else if (
       (state.phase === "idle" || state.phase === "revealing") &&
       !ready
     ) {
-      begin(pathname, false, false);
+      begin(pathname, false);
     }
   }, [begin, pathname, ready, state.href, state.phase]);
 
   useEffect(() => {
-    const pop = () => begin(window.location.pathname, false, false);
+    const pop = () => begin(window.location.pathname, false);
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, [begin]);
@@ -207,7 +198,7 @@ export function useDeskNavigation() {
 
   useEffect(() => {
     if (state.phase !== "waiting" || !ready) return;
-    if (!state.animated || reducedMotion()) {
+    if (!state.animated) {
       finish(state.round);
       return;
     }
@@ -234,32 +225,11 @@ export function useDeskNavigation() {
     return () => clearTimeout(watchdog);
   }, [controls, entryControls, finish, state]);
 
-  useEffect(() => {
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const change = () => {
-      if (!preference.matches || state.phase === "idle") return;
-      sequence.current++;
-      controls.stop();
-      entryControls.stop();
-      controls.set({ y: "0%" });
-      entryControls.set({ y: 0, opacity: 1 });
-      setState((previous) => ({
-        ...previous,
-        phase: "waiting",
-        round: sequence.current,
-        animated: false,
-      }));
-      if (state.phase === "covering") router.push(state.href);
-    };
-    preference.addEventListener("change", change);
-    return () => preference.removeEventListener("change", change);
-  }, [controls, entryControls, router, state]);
-
   const navigate = (href: string) => {
     if (href === pathname || busy.current) return;
     // Prepare the target while the old page is still being covered.
     router.prefetch(href);
-    begin(href, !reducedMotion(), true);
+    begin(href, true);
   };
   return {
     pathname,

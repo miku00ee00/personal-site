@@ -28,16 +28,13 @@ const styles = stylex.create({
     transformOrigin: "44.4827% 48.8462%",
     transform: {
       default: "rotate(0deg)",
-      [media.motion]: {
+      [media.hover]: {
         default: null,
-        [media.hover]: {
-          default: null,
-          [stylex.when.ancestor(":hover", objectMarker)]: "rotate(8deg)",
-        },
+        [stylex.when.ancestor(":hover", objectMarker)]: "rotate(8deg)",
       },
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   handle: {

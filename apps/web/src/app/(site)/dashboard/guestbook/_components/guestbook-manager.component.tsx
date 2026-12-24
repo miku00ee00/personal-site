@@ -1,7 +1,8 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import Link from "next/link";
-import { useState } from "react";
+import { startTransition, useOptimistic } from "react";
+import { toast } from "sonner";
 
 import { deleteGuestbookEntry } from "#lib/server/actions/guestbook.actions";
 import type { GuestbookEntry } from "#lib/shared/desk/desk.schema";
@@ -49,27 +50,29 @@ export function GuestbookManager({
   total: number;
   page: number;
 }>) {
-  const [pending, setPending] = useState(false);
-  const [notice, setNotice] = useState("");
-  const remove = async (id: string) => {
-    setPending(true);
-    try {
-      await deleteGuestbookEntry(id);
-      setNotice("");
-    } catch {
-      setNotice(copy.deleteFailed);
-    } finally {
-      setPending(false);
-    }
+  const [notes, hide] = useOptimistic(entries, (current, id: string) =>
+    current.filter((entry) => entry.id !== id),
+  );
+  const count = total - (entries.length - notes.length);
+  const remove = (id: string) => {
+    if (!confirm("Delete this guestbook entry?")) return;
+    startTransition(async () => {
+      hide(id);
+      try {
+        await deleteGuestbookEntry(id);
+        toast.success("Note deleted.");
+      } catch {
+        toast.error(copy.deleteFailed);
+      }
+    });
   };
   return (
     <section {...stylex.props(styles.root)}>
       <h1>
-        {copy.guestbook} ({total})
+        {copy.guestbook} ({count})
       </h1>
-      {notice && <output>{notice}</output>}
-      {entries.length === 0 && <p>{copy.noNotesOnPage}</p>}
-      {entries.map((entry) => (
+      {notes.length === 0 && <p>{copy.noNotesOnPage}</p>}
+      {notes.map((entry) => (
         <article key={entry.id} {...stylex.props(styles.entry)}>
           <div {...stylex.props(styles.byline)}>
             <strong>{entry.name || "Anonymous"}</strong>
@@ -80,8 +83,7 @@ export function GuestbookManager({
           <div {...stylex.props(styles.actions)}>
             <button
               type="button"
-              disabled={pending}
-              onClick={() => void remove(entry.id)}
+              onClick={() => remove(entry.id)}
               {...stylex.props(styles.button)}
             >
               {copy.delete}
@@ -91,7 +93,7 @@ export function GuestbookManager({
       ))}
       <nav aria-label="Guestbook pages" {...stylex.props(styles.actions)}>
         {page > 0 && <Link href={`?page=${page - 1}`}>Previous</Link>}
-        {(page + 1) * 50 < total && (
+        {(page + 1) * 50 < count && (
           <Link href={`?page=${page + 1}`}>Next</Link>
         )}
       </nav>

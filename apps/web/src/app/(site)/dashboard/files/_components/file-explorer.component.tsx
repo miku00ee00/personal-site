@@ -32,7 +32,7 @@ const FileExplorer = ({
   next,
   firstPage,
 }: FileListing & { firstPage: boolean }) => {
-  const files = useFiles(folder);
+  const files = useFiles(folder, items);
   const folderInput = useRef<HTMLInputElement>(null);
   const [creating, setCreating] = useState(false);
   const parts = folder ? folder.split("/") : [];
@@ -145,9 +145,9 @@ const FileExplorer = ({
             ))}
           </div>
         )}
-        {items.length > 0 && (
+        {files.visible.length > 0 && (
           <div {...stylex.props(styles.grid)}>
-            {items.map((file) => (
+            {files.visible.map((file) => (
               <FileCard
                 key={file.path}
                 file={file}
@@ -157,7 +157,7 @@ const FileExplorer = ({
             ))}
           </div>
         )}
-        {!items.length && !folders.length && !next && (
+        {!files.visible.length && !folders.length && !next && (
           <p {...stylex.props(styles.muted)}>
             {firstPage ? "This folder is empty." : "No more files."}
           </p>

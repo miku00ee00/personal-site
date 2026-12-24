@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { media, shape } from "#site/design/tokens/layout.stylex";
+import { shape } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 
 import { objectShadow, recordMaterial } from "../../_design/materials.stylex";
@@ -33,7 +33,7 @@ const styles = stylex.create({
     animationPlayState: "paused",
   },
   spinning: {
-    animationPlayState: { default: "running", [media.reduce]: "paused" },
+    animationPlayState: "running",
   },
   hole: {
     width: "58px",
@@ -71,7 +71,7 @@ const styles = stylex.create({
     transform: "rotate(-12deg)",
     transformOrigin: "50% 12px",
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   armPlaying: { transform: "rotate(24deg)" },

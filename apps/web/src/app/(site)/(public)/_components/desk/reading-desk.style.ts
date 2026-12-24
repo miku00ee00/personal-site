@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { color } from "#site/design/tokens/color.stylex";
-import { media, space } from "#site/design/tokens/layout.stylex";
+import { space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -37,7 +37,7 @@ export const desk = stylex.create({
     backgroundImage: `radial-gradient(ellipse, ${color.warmGlow} 0%, ${color.warmWash} 40%, transparent 70%)`,
     opacity: lampIntensity.glowOpacity,
     transitionProperty: "opacity",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: "ease",
     pointerEvents: "none",
   },
@@ -59,7 +59,7 @@ export const desk = stylex.create({
     fontSize: { default: "23px", [deskMedia.compact]: "28px" },
     marginRight: space.xs,
     transformOrigin: "70% 75%",
-    animationName: { default: wave, [media.reduce]: "none" },
+    animationName: wave,
     animationDuration: motionToken.wave,
     animationIterationCount: "infinite",
     animationTimingFunction: "ease-in-out",

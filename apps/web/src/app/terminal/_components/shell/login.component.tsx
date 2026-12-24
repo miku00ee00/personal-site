@@ -11,6 +11,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { toast } from "sonner";
 
 import {
   authenticateToken,
@@ -44,7 +45,6 @@ const styles = stylex.create({
     backgroundRepeat: "no-repeat",
     "::selection": { backgroundColor: "transparent", color: "transparent" },
   },
-  error: { color: ansi.red },
 });
 
 type Props = Readonly<{
@@ -55,7 +55,6 @@ type Props = Readonly<{
 
 export const Login = ({ admin, passkey, close }: Props) => {
   const [password, setPassword] = useState(false);
-  const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const field = useRef<HTMLInputElement>(null);
   const active = useRef(true);
@@ -70,7 +69,6 @@ export const Login = ({ admin, passkey, close }: Props) => {
     if (pending) return;
     const token = field.current?.value ?? "";
     if (field.current) field.current.value = "";
-    setError("");
     start(async () => {
       try {
         if (method === "logout") {
@@ -83,7 +81,7 @@ export const Login = ({ admin, passkey, close }: Props) => {
           const optionsJSON = await beginPasskeyLogin();
           if (!isActive()) return;
           if (!optionsJSON) {
-            setError("No passkey available. Use your access token.");
+            toast.error("No passkey available. Use your access token.");
             return;
           }
           const response = await startAuthentication({ optionsJSON });
@@ -96,11 +94,11 @@ export const Login = ({ admin, passkey, close }: Props) => {
         if (success) close("Authentication successful. Welcome back, admin.");
         else {
           setPassword(false);
-          setError("Login incorrect");
+          toast.error("Login incorrect");
         }
       } catch {
         if (active.current)
-          setError(
+          toast.error(
             method === "passkey"
               ? "Passkey sign-in canceled or unavailable."
               : "Request failed. Try again.",
@@ -139,20 +137,14 @@ export const Login = ({ admin, passkey, close }: Props) => {
         if (pending || admin) return;
         if (password) run("token");
         else if (field.current?.value.trim() === "admin") {
-          setError("");
           setPassword(true);
         } else {
           if (field.current) field.current.value = "";
-          setError("Login incorrect");
+          toast.error("Login incorrect");
         }
       }}
     >
       <p {...stylex.props(common.dim)}>NestOS tty1</p>
-      {error && (
-        <p role="alert" {...stylex.props(styles.error)}>
-          {error}
-        </p>
-      )}
       {admin ? (
         <p>Signed in as admin.</p>
       ) : (

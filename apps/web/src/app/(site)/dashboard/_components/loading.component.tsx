@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { LoaderCircle } from "lucide-react";
 
 import { color } from "#site/design/tokens/color.stylex";
-import { media, space } from "#site/design/tokens/layout.stylex";
+import { space } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } });
@@ -30,7 +30,7 @@ const styles = stylex.create({
     animationDuration: "900ms",
     animationTimingFunction: "linear",
     animationIterationCount: "infinite",
-    animationPlayState: { default: "running", [media.reduce]: "paused" },
+    animationPlayState: "running",
   },
 });
 export default function Loading({

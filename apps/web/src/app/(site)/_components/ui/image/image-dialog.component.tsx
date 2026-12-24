@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { ZoomIn, ZoomOut } from "lucide-react";
 
 import { color } from "#site/design/tokens/color.stylex";
-import { media, space } from "#site/design/tokens/layout.stylex";
+import { space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -75,10 +75,7 @@ const styles = stylex.create({
     outlineOffset: "2px",
     transform: { default: "none", ":hover:not(:disabled)": "scale(1.12)" },
     transitionProperty: "transform, opacity",
-    transitionDuration: {
-      default: motionToken.fast,
-      [media.reduce]: "0s",
-    },
+    transitionDuration: motionToken.fast,
     opacity: {
       default: null,
       ":disabled": 0.45,

@@ -41,7 +41,7 @@ export const feedback = stylex.create({
       )]: "translate(-50%, -50%)",
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
+    transitionDuration: motionToken.normal,
     transitionTimingFunction: motionToken.ease,
     width: "max-content",
     maxWidth: "240px",

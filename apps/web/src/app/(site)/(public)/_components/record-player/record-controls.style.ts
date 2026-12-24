@@ -22,7 +22,7 @@ export const styles = stylex.create({
       [stylex.when.ancestor(":has(:focus-visible)", recordMarker)]: 1,
     },
     transitionProperty: "opacity",
-    transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
+    transitionDuration: motionToken.normal,
   },
   pinned: { opacity: 1 },
   interactive: {
@@ -108,7 +108,7 @@ export const styles = stylex.create({
     strokeLinecap: "round",
     strokeLinejoin: "round",
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
+    transitionDuration: motionToken.normal,
   },
   icon: { width: "13px", height: "13px", fill: "currentColor" },
   reverse: { transform: "rotate(180deg)" },

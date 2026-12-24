@@ -93,7 +93,7 @@ function LinkCardEditor({
               />
               <button
                 type="button"
-                aria-label={copy.refreshMetadata}
+                aria-label={pending ? copy.loading : copy.refreshMetadata}
                 disabled={pending || !props.url || url.trim() !== props.url}
                 onClick={() => void refresh()}
                 {...stylex.props(styles.iconButton)}
@@ -113,10 +113,8 @@ function LinkCardEditor({
           ) : (
             <span {...stylex.props(styles.domain)}>{host}</span>
           )}
-          {editor.isEditable && (pending || notice) && (
-            <output {...stylex.props(styles.notice)}>
-              {pending ? copy.loading : notice}
-            </output>
+          {editor.isEditable && notice && (
+            <output {...stylex.props(styles.notice)}>{notice}</output>
           )}
         </div>
         {props.image && (

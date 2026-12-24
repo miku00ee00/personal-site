@@ -3,7 +3,6 @@ import { useEffect, useRef, type RefObject } from "react";
 
 import { sampleSpectrum } from "#lib/shared/audio/spectrum.helper";
 import { color } from "#site/design/tokens/color.stylex";
-import { media } from "#site/design/tokens/layout.stylex";
 
 import { useRecordSpectrum } from "./record-spectrum.hook";
 
@@ -25,7 +24,7 @@ const styles = stylex.create({
     pointerEvents: "none",
     overflow: "visible",
     color: color.accent,
-    display: { default: "block", [media.reduce]: "none" },
+    display: "block",
   },
   compactWave: { strokeWidth: 9 },
   wave: {
@@ -55,10 +54,9 @@ export function RecordSpectrum({
     if (!path) return;
     path.setAttribute("d", "");
     if (!playing || !data) return;
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     const draw = () => {
-      if (preference.matches || document.hidden) {
+      if (document.hidden) {
         path.setAttribute("d", "");
         return;
       }
@@ -94,12 +92,10 @@ export function RecordSpectrum({
       draw();
     };
     restart();
-    preference.addEventListener("change", restart);
     document.addEventListener("visibilitychange", restart);
     return () => {
       cancelAnimationFrame(frame);
       path.setAttribute("d", "");
-      preference.removeEventListener("change", restart);
       document.removeEventListener("visibilitychange", restart);
     };
   }, [audioRef, playing, data, compact]);

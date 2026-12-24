@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { media } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 
 const drift = stylex.keyframes({
@@ -37,7 +36,7 @@ const styles = stylex.create({
     transitionDuration: motionToken.normal,
   },
   sleep: {
-    animationName: { default: drift, [media.reduce]: "none" },
+    animationName: drift,
     animationDuration: "4s",
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
@@ -45,11 +44,11 @@ const styles = stylex.create({
   eye: {
     animationIterationCount: "infinite",
     transformOrigin: "23px 11px",
-    animationName: { default: blink, [media.reduce]: "none" },
+    animationName: blink,
     animationDuration: `${birdWakeMs}ms`,
   },
   wake: {
-    animationName: { default: wake, [media.reduce]: "none" },
+    animationName: wake,
     animationDuration: `${birdWakeMs}ms`,
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",

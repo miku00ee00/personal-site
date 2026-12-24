@@ -17,5 +17,4 @@ export const terminalMedia = defineConsts({
   tiny: "@container terminal (width < 360px)",
   low: "@container terminal (height < 210px)",
   touch: "@media (pointer: coarse)",
-  reduce: "@media (prefers-reduced-motion: reduce)",
 });

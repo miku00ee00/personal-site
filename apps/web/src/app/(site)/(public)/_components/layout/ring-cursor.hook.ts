@@ -20,26 +20,22 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
     const layer = ref.current;
     const visual = layer?.querySelector<HTMLElement>("[data-ring-visual]");
     if (!layer || !visual) return;
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    let reduced = preference.matches;
     let visible = false;
     let pressed = false;
     let mode: Mode = "idle";
     let pointer = { x: 0, y: 0 };
-    const setMode = (next: Mode, refresh = false) => {
-      if (mode === next && !refresh) return;
+    const setMode = (next: Mode) => {
+      if (mode === next) return;
       mode = next;
       layer.dataset.ringState = next;
       scale.stop();
       visual.style.borderColor = next === "idle" ? color.text : color.accent;
-      if (reduced) scale.set(scales[next]);
-      else
-        void animate(scale, scales[next], {
-          type: "spring",
-          stiffness: 440,
-          damping: 24,
-          mass: 0.55,
-        });
+      void animate(scale, scales[next], {
+        type: "spring",
+        stiffness: 440,
+        damping: 24,
+        mass: 0.55,
+      });
     };
     const appearance = (target: EventTarget | null) => {
       if (pressed) {
@@ -99,7 +95,7 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
       const released = pressed;
       pressed = false;
       appearance(document.elementFromPoint(event.clientX, event.clientY));
-      if (released && visible && !reduced) {
+      if (released && visible) {
         rippleScale.stop();
         rippleOpacity.stop();
         rippleScale.set(0.8);
@@ -145,14 +141,6 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
       layer.hidePopover();
       show();
     };
-    const motionPreference = () => {
-      reduced = preference.matches;
-      rippleScale.stop();
-      rippleOpacity.stop();
-      rippleOpacity.set(0);
-      setMode(mode, true);
-    };
-    preference.addEventListener("change", motionPreference);
     document.addEventListener("pointermove", move, {
       passive: true,
       capture: true,
@@ -175,7 +163,6 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
     window.addEventListener("scroll", scroll, { passive: true, capture: true });
     window.addEventListener("blur", hide);
     return () => {
-      preference.removeEventListener("change", motionPreference);
       hide();
       scale.stop();
       document.documentElement.removeAttribute("data-ring-cursor");

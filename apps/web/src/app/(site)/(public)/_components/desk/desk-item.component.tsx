@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
 import type { DeskItem } from "#lib/shared/desk/desk-configuration.schema";
-import { media } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 
 import { deskMedia } from "../../_design/layout.stylex";
@@ -49,7 +48,7 @@ const styles = stylex.create({
       ":has(:focus-visible)": "translateY(-4px) rotate(0deg)",
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
   },
   record: {
     right: { default: "8%", [deskMedia.wideShort]: "5%" },

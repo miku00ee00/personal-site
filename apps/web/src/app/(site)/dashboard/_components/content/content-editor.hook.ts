@@ -90,13 +90,13 @@ export function useContentEditor(
       try {
         const savedId = await saveContent(parsed.data);
         if (!savedId) {
-          setError("This content no longer exists.");
+          toast.error("This content no longer exists.");
           return;
         }
         toast.success("Content saved.");
         onSaved();
       } catch {
-        setError(
+        toast.error(
           "Could not save. Your changes are still here. Please try again.",
         );
       }

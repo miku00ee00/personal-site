@@ -79,7 +79,7 @@ const styles = stylex.create({
       transformOrigin: "left",
       transform: { default: "scaleX(0)", ":focus-within": "scaleX(1)" },
       transitionProperty: "transform",
-      transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
+      transitionDuration: motionToken.normal,
     },
   },
   input: {

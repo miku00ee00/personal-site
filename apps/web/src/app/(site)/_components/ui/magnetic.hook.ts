@@ -1,6 +1,6 @@
 import { clamp } from "es-toolkit";
 import { useMotionValue, useSpring } from "framer-motion";
-import { useEffect, type PointerEvent } from "react";
+import type { PointerEvent } from "react";
 
 const spring = {
   stiffness: 180,
@@ -17,27 +17,12 @@ export function useMagnetic() {
   const x = useSpring(targetX, spring);
   const y = useSpring(targetY, spring);
 
-  useEffect(() => {
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const stop = () => {
-      if (!preference.matches) return;
-      targetX.set(0);
-      targetY.set(0);
-      x.jump(0);
-      y.jump(0);
-    };
-    stop();
-    preference.addEventListener("change", stop);
-    return () => preference.removeEventListener("change", stop);
-  }, [targetX, targetY, x, y]);
-
   const reset = () => {
     targetX.set(0);
     targetY.set(0);
   };
   const move = (event: PointerEvent<HTMLSpanElement>) => {
     if (
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
       event.pointerType !== "mouse" ||
       !matchMedia("(hover: hover) and (pointer: fine)").matches
     )

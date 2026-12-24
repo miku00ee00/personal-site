@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { useTransition } from "react";
+import { startTransition, useEffect, useOptimistic, useRef } from "react";
 import { toast } from "sonner";
 
 import {
@@ -9,6 +9,7 @@ import {
 import type {
   ContentKind,
   ContentSummary,
+  Status,
 } from "#lib/shared/content/content.schema";
 import { useModal } from "#site/components/ui/modal/modal.hook";
 
@@ -18,9 +19,24 @@ const ContentEditor = dynamic(() => import("./content-editor.component"), {
   ssr: false,
   loading: () => <Loading />,
 });
+type Change = { id: string; status: Status | "deleted"; saving: boolean };
+const unchanged = new Map<string, Change>();
+
 export function useContentList(kind: ContentKind) {
   const { open, close } = useModal();
-  const [pending, startTransition] = useTransition();
+  const [changes, apply] = useOptimistic(unchanged, (current, change: Change) =>
+    new Map(current).set(change.id, change),
+  );
+  const timers = useRef(new Map<string, (send: boolean) => void>());
+  useEffect(() => {
+    const queued = timers.current;
+    const flush = () => queued.forEach((finish) => finish(true));
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
   const subject = contentLabels[kind].singular;
   const edit = (id?: string) => {
     open(
@@ -32,33 +48,64 @@ export function useContentList(kind: ContentKind) {
       />,
     );
   };
-  const mutate = (item: ContentSummary, remove: boolean) => {
+  const remove = ({ id }: ContentSummary) => {
     if (
-      remove &&
       !confirm(
         `Delete this ${subject.toLowerCase()}? Uploaded files will remain in Files.`,
       )
     )
       return;
     startTransition(async () => {
+      apply({ id, status: "deleted", saving: true });
       try {
-        const target = { kind, id: item.id };
-        if (remove) await deleteContent(target);
-        else {
-          const changed = await setContentStatus({
-            ...target,
-            status: item.status === "show" ? "hide" : "show",
-          });
-          if (!changed) {
-            toast.error("This content no longer exists.");
-            return;
-          }
-        }
-        toast.success(remove ? "Content deleted." : "Visibility updated.");
+        await deleteContent({ kind, id });
+        toast.success("Content deleted.");
       } catch {
-        toast.error("The operation failed. Please try again.");
+        toast.error("Could not delete content. Please try again.");
       }
     });
   };
-  return { pending, edit, mutate };
+  const setVisibility = (item: ContentSummary, status: Status) => {
+    const { id } = item;
+    const queue = timers.current;
+    queue.get(id)?.(false);
+    startTransition(async () => {
+      apply({ id, status, saving: false });
+      if (item.status === status) return;
+      // Superseded transitions must settle without sending a stale status.
+      const send = await new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => finish(true), 500);
+        const finish = (send: boolean) => {
+          clearTimeout(timer);
+          queue.delete(id);
+          resolve(send);
+        };
+        queue.set(id, finish);
+      });
+      if (!send) return;
+      startTransition(() => apply({ id, status, saving: true }));
+      try {
+        if (!(await setContentStatus({ kind, id, status }))) {
+          toast.error("This content no longer exists.");
+          return;
+        }
+        toast.success("Visibility updated.");
+      } catch {
+        toast.error("Could not update visibility. Please try again.");
+      }
+    });
+  };
+  const visible = <Item extends ContentSummary>(items: readonly Item[]) =>
+    items.filter((item) => changes.get(item.id)?.status !== "deleted");
+  const visibility = (item: ContentSummary) => {
+    const change = changes.get(item.id);
+    return {
+      value:
+        change && change.status !== "deleted" ? change.status : item.status,
+      disabled: change?.saving,
+      onChange: (status: Status) => setVisibility(item, status),
+    };
+  };
+  const pending = (item: ContentSummary) => changes.has(item.id);
+  return { pending, visible, visibility, edit, remove };
 }

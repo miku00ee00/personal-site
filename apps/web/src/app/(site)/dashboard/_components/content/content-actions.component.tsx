@@ -15,6 +15,7 @@ export function ContentActions({
         aria-label="Edit"
         title="Edit"
         size="sm"
+        disabled={pending}
         onClick={onEdit}
         xstyle={styles.iconButton}
       >

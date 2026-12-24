@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { color } from "#site/design/tokens/color.stylex";
-import { media, shape, space } from "#site/design/tokens/layout.stylex";
+import { shape, space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -44,10 +44,9 @@ const styles = stylex.create({
       default: "rotate(0deg)",
       [stylex.when.ancestor(":hover", objectMarker)]: "rotate(-3deg)",
       [stylex.when.ancestor(":focus-visible", objectMarker)]: "rotate(-3deg)",
-      [media.reduce]: "rotate(0deg)",
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   shade: {
@@ -63,7 +62,7 @@ const styles = stylex.create({
     opacity: lampIntensity.bulbOpacity,
     pointerEvents: "visiblePainted",
     transitionProperty: "opacity",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: "ease",
   },
   highlight: { fill: deskMaterial.highlight, pointerEvents: "none" },
@@ -92,10 +91,9 @@ const styles = stylex.create({
       [stylex.when.ancestor(":hover", objectMarker)]: "translate(0, -50%)",
       [stylex.when.ancestor(":focus-visible", objectMarker)]:
         "translate(0, -50%)",
-      [media.reduce]: "translate(0, -50%)",
     },
     transitionProperty: "opacity, transform",
-    transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
+    transitionDuration: motionToken.normal,
     transitionTimingFunction: motionToken.ease,
   },
 });

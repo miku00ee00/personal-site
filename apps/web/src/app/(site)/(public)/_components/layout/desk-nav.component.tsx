@@ -58,17 +58,10 @@ const styles = stylex.create({
     transform: {
       default: "none",
       [media.phone]: "translateY(-6px)",
-      [media.reduce]: "none",
     },
     transitionProperty: "opacity, transform, visibility",
-    transitionDuration: {
-      default: `${motionToken.normal}, ${motionToken.normal}, 0s`,
-      [media.reduce]: "0s",
-    },
-    transitionDelay: {
-      default: `0s, 0s, ${motionToken.normal}`,
-      [media.reduce]: "0s",
-    },
+    transitionDuration: `${motionToken.normal}, ${motionToken.normal}, 0s`,
+    transitionDelay: `0s, 0s, ${motionToken.normal}`,
     transitionTimingFunction: motionToken.ease,
   },
   musicOpen: { display: { default: "flex", [media.phone]: "none" } },
@@ -77,7 +70,7 @@ const styles = stylex.create({
     opacity: 1,
     pointerEvents: "auto",
     transform: "none",
-    transitionDelay: { default: "70ms, 70ms, 0s", [media.reduce]: "0s" },
+    transitionDelay: "70ms, 70ms, 0s",
   },
 });
 export function DeskNav({

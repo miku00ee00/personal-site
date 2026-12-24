@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from "react";
+import { toast } from "sonner";
 
 import { loadLinkMetadata } from "#lib/server/actions/link-metadata.actions";
 import type { CmsEditor } from "#lib/shared/content/blocknote.schema";
@@ -51,7 +52,7 @@ export function useLinkCard(editor: CmsEditor, id: string) {
         return;
       editor.updateBlock(id, { props });
     } catch {
-      if (request.current === version) setNotice(copy.metadataFailed);
+      if (request.current === version) toast.error(copy.metadataFailed);
     } finally {
       if (request.current === version) setPending(false);
     }

@@ -1,12 +1,9 @@
 import { z } from "zod";
 
-const toggle = z.enum(["true", "false"]);
 const preferences = z.object({
   CLOCK_FORMAT: z.enum(["12h", "24h"]),
   LAMP: z.enum(["on", "off"]),
-  BOOT_ANIMATION: toggle,
-  SHOW_HIDDEN: toggle,
-  CURSOR_BLINK: toggle,
+  SHOW_HIDDEN: z.enum(["true", "false"]),
 });
 
 const keys = preferences.keyof();

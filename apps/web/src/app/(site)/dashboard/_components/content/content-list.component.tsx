@@ -30,21 +30,19 @@ export default function ContentList({
     | { kind: "thoughts"; items: readonly (ContentSummary & ThoughtFeedItem)[] }
   )
 >) {
-  const { pending, edit, mutate } = useContentList(kind);
+  const { pending, visible, visibility, edit, remove } = useContentList(kind);
   const subject = contentLabels[kind].singular;
-  const visibility = (item: ContentSummary) => (
+  const thoughtVisibility = (item: ContentSummary) => (
     <VisibilityControl
-      value={item.status}
-      disabled={pending}
-      onChange={() => mutate(item, false)}
+      {...visibility(item)}
       label={`Visibility of ${item.title || subject.toLowerCase()}`}
     />
   );
   const actions = (item: ContentSummary) => (
     <ContentActions
-      pending={pending}
+      pending={pending(item)}
       onEdit={() => edit(item.id)}
-      onDelete={() => mutate(item, true)}
+      onDelete={() => remove(item)}
     />
   );
   return (
@@ -58,23 +56,23 @@ export default function ContentList({
       }
     >
       <div {...stylex.props(styles.list)}>
-        {items.length === 0 && (
+        {visible(items).length === 0 && (
           <p {...stylex.props(styles.meta)}>No content here yet.</p>
         )}
         {kind === "posts" && items.length > 0 && (
           <PostsList
             onEdit={edit}
-            items={items}
+            items={visible(items)}
             pending={pending}
-            onVisibilityChange={(item) => mutate(item, false)}
+            visibility={visibility}
             actions={actions}
           />
         )}
         {kind === "thoughts" && (
           <ThoughtsFeed
-            items={items}
+            items={visible(items)}
             page={page}
-            visibility={visibility}
+            visibility={thoughtVisibility}
             actions={actions}
           />
         )}

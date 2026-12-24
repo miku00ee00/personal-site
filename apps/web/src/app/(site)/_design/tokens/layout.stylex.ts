@@ -35,6 +35,4 @@ export const media = defineConsts({
   hover: "@media (hover: hover) and (pointer: fine)",
   phone: `@media ${phoneQuery}`,
   tablet: "@media (max-width: 767px)",
-  reduce: "@media (prefers-reduced-motion: reduce)",
-  motion: "@media (prefers-reduced-motion: no-preference)",
 });

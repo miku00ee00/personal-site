@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useRef, useTransition } from "react";
+import { useOptimistic, useRef, useTransition } from "react";
 import { toast } from "sonner";
 
 import { uploadFile } from "#lib/client/files/file-transfer.browser";
@@ -8,7 +8,10 @@ import { folderPrefix } from "#lib/shared/files/file.helper";
 import type { StoredFile } from "#lib/shared/files/file.schema";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 
-export const useFiles = (path: string) => {
+export const useFiles = (path: string, items: readonly StoredFile[]) => {
+  const [visible, hide] = useOptimistic(items, (current, key: string) =>
+    current.filter((file) => file.path !== key),
+  );
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
@@ -50,6 +53,7 @@ export const useFiles = (path: string) => {
     )
       return;
     startTransition(async () => {
+      hide(file.path);
       try {
         await deleteObject(file.path);
         toast.success("File deleted.");
@@ -58,5 +62,5 @@ export const useFiles = (path: string) => {
       }
     });
   };
-  return { input, pending, create, remove, upload };
+  return { input, pending, create, remove, upload, visible };
 };

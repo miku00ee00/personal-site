@@ -55,10 +55,6 @@ export const Boot = ({
   const [step, setStep] = useState(0);
   const done = useEffectEvent(finish);
   useLayoutEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      done();
-      return;
-    }
     const skip = (event: KeyboardEvent) => {
       if (event.metaKey || event.altKey || event.ctrlKey) return;
       event.preventDefault();

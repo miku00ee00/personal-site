@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast, Toaster } from "sonner";
 
 import { usePlayback } from "#hooks/audio/playback.hook";
-import { like } from "#lib/server/actions/visitor.actions";
 import type { GuestbookEntry } from "#lib/shared/desk/desk.schema";
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { ROUTES } from "#lib/shared/routes/routes.const";
@@ -40,6 +39,7 @@ import {
 
 import { Boot } from "./boot.component";
 import { useGuestbook } from "./guestbook.hook";
+import { useLikes } from "./likes.hook";
 import { useLinkedNote } from "./linked-note.hook";
 import { usePreferences } from "./preferences.hook";
 import { useTerminalKeys } from "./terminal-keys.hook";
@@ -52,7 +52,7 @@ const enter = stylex.keyframes({
 
 const styles = stylex.create({
   enter: {
-    animationName: { default: enter, [media.reduce]: "none" },
+    animationName: enter,
     animationDuration: "300ms",
     animationTimingFunction: "ease-out",
   },
@@ -74,8 +74,9 @@ const styles = stylex.create({
   },
   boot: { padding: "1.5em" },
   toast: {
+    justifyContent: "center",
+    gap: "0.75ch",
     insetInline: 0,
-    width: "fit-content",
     maxWidth: "92%",
     marginInline: "auto",
     paddingBlock: "3px",
@@ -163,15 +164,9 @@ const Workspace = ({
   };
   const boot = !program;
   useEffect(() => {
-    if (ready && boot && !prefs.bootAnimation) session.showTree();
-  }, [ready, boot, prefs.bootAnimation, session]);
-  useEffect(() => {
     setPublishing(false);
   }, [program, selected]);
-  const [likes, setLikes] = useState(data.stats.likes);
-  useEffect(() => {
-    setLikes((previous) => Math.max(previous, data.stats.likes));
-  }, [data.stats.likes]);
+  const { likes, addLike } = useLikes(data.stats.likes);
   const root = useRef<HTMLDivElement>(null);
   const author = data.author || copy.author;
   const env = publicEnvironment(author, admin);
@@ -204,19 +199,6 @@ const Workspace = ({
   const shell = program === "shell";
   const showTree = program === "tree";
   const home = showTree || shell;
-  const updateLikes = (count: number) =>
-    setLikes((old) => Math.max(old, count));
-  const addLike = async () => {
-    try {
-      const count = await like();
-      updateLikes(count);
-      toast("♥ Thanks for the love!");
-      return count;
-    } catch {
-      toast(copy.likeFailed);
-      return null;
-    }
-  };
   const reply = useRef<((message: string) => void) | undefined>(undefined);
   const signIn = (usePasskey = false, output?: (message: string) => void) => {
     reply.current = output;
@@ -257,9 +239,7 @@ const Workspace = ({
   if (boot)
     return (
       <div {...stylex.props(styles.workspace)}>
-        {prefs.bootAnimation && (
-          <Boot admin={admin} finish={session.showTree} />
-        )}
+        <Boot admin={admin} finish={session.showTree} />
       </div>
     );
   return (
@@ -356,7 +336,6 @@ const Workspace = ({
       </div>
       <CommandLine
         active={shell}
-        blink={prefs.blink}
         context={{
           admin,
           files,
@@ -371,7 +350,7 @@ const Workspace = ({
           open: show,
           login: signIn,
           publish: () => setPublishing(true),
-          setLikes: updateLikes,
+          like: addLike,
           back: (hidden) => {
             if (hidden !== undefined) setShowAll(hidden);
             session.showTree();
@@ -427,8 +406,11 @@ const Workspace = ({
         style={{ fontFamily: "inherit" }}
         toastOptions={{
           unstyled: true,
+          style: { width: "fit-content" },
           classNames: {
-            toast: stylex.props(common.inverse, styles.toast).className,
+            toast: stylex.props(common.row, common.inverse, styles.toast)
+              .className,
+            icon: stylex.props(common.row).className,
           },
         }}
       />

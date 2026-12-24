@@ -1,11 +1,3 @@
-/** Evaluate once per root-layout mount; internal navigation never replays an intro. */
-export function shouldPlayIntro(
-  navigationType: string | undefined,
-  reducedMotion: boolean,
-): boolean {
-  return navigationType !== "back_forward" && !reducedMotion;
-}
-
 /** Draws are supplied by the caller so the permutation is deterministic in tests. */
 export function shuffleGreetings(
   greetings: readonly string[],

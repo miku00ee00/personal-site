@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { LockKeyhole } from "lucide-react";
 import Link from "next/link";
-import { useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import { paths } from "#lib/shared/terminal/location.helper";
@@ -110,21 +110,18 @@ const Jump = ({
   );
 };
 
-const Like = ({ like }: Readonly<{ like: () => Promise<number | null> }>) => {
+const Like = ({ like }: Readonly<{ like: () => void }>) => {
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>(
     [],
   );
-  const send = async (event: MouseEvent<HTMLButtonElement>) => {
+  const sequence = useRef(0);
+  const send = (event: MouseEvent<HTMLButtonElement>) => {
+    like();
     const rect = event.currentTarget.getBoundingClientRect();
     const x = event.detail ? event.clientX - rect.left : rect.width / 2;
     const y = event.detail ? event.clientY - rect.top : rect.height / 2;
-    const id = await like();
-    if (
-      id !== null &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      setHearts((current) => [...current, { id, x, y }]);
-    }
+    const id = ++sequence.current;
+    setHearts((current) => [...current, { id, x, y }]);
   };
   return (
     <button
@@ -156,7 +153,7 @@ type TreeProps = Readonly<{
   items: readonly FileNode[];
   expanded: readonly string[];
   open: (entry: FileNode) => void;
-  like: () => Promise<number | null>;
+  like: () => void;
   more: () => void;
   loading: boolean;
   admin: boolean;

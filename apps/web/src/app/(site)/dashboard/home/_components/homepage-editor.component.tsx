@@ -30,11 +30,6 @@ export default function HomepageEditor({
   assets: readonly AudioTrack[];
 }>) {
   const editor = useHomepageEditor(initial);
-  const status = editor.library.busy
-    ? "Importing audio. Keep this page open until it finishes."
-    : editor.pending
-      ? "Saving homepage…"
-      : null;
   return (
     <DashboardShell
       title="Homepage"
@@ -77,16 +72,6 @@ export default function HomepageEditor({
         }}
         {...stylex.props(styles.form)}
       >
-        {status && (
-          <output aria-live="polite" {...stylex.props(styles.muted)}>
-            {status}
-          </output>
-        )}
-        {editor.error && (
-          <p role="alert" {...stylex.props(styles.error)}>
-            {editor.error}
-          </p>
-        )}
         {sections.map((section) => {
           const itemIndex = editor.draft.items.findIndex(
             (item) => item.type === section.type,

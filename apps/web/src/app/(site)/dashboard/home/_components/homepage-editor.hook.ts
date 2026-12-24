@@ -15,7 +15,6 @@ import { useAudioLibrary } from "./audio-library.hook";
 export const useHomepageEditor = (initial: DeskConfiguration) => {
   const [snapshot, setSnapshot] = useState(initial);
   const [draft, setDraft] = useState(initial);
-  const [error, setError] = useState("");
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const library = useAudioLibrary();
   const [pending, startTransition] = useTransition();
@@ -57,14 +56,12 @@ export const useHomepageEditor = (initial: DeskConfiguration) => {
         current.id === item.id ? item : current,
       ),
     }));
-    setError("");
     setErrors({});
   };
   const discard = () => {
     if (busy || !dirty || !window.confirm("Discard unsaved homepage changes?"))
       return;
     setDraft(snapshot);
-    setError("");
     setErrors({});
     setRevision((previous) => previous + 1);
   };
@@ -80,23 +77,22 @@ export const useHomepageEditor = (initial: DeskConfiguration) => {
           ]),
         ),
       );
-      setError("Check the highlighted fields before saving.");
+      toast.error("Check the highlighted fields before saving.");
       return;
     }
-    setError("");
     setErrors({});
     startTransition(async () => {
       try {
         const result = await saveHomepage(parsed.data);
         if ("error" in result) {
-          setError(result.error);
+          toast.error(result.error);
           return;
         }
         setSnapshot(result);
         setDraft(result);
         toast.success("Homepage saved.");
       } catch {
-        setError(
+        toast.error(
           "Could not save. Your changes are still here. Please try again.",
         );
       }
@@ -109,7 +105,6 @@ export const useHomepageEditor = (initial: DeskConfiguration) => {
     pending,
     library,
     revision,
-    error,
     errors,
     update,
     discard,

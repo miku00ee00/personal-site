@@ -25,19 +25,16 @@ const styles = stylex.create({
     transformOrigin: "75% 12%",
     transform: {
       default: "none",
-      [media.motion]: {
+      [media.hover]: {
         default: null,
-        [media.hover]: {
-          default: null,
-          [stylex.when.ancestor(":hover", objectMarker)]:
-            "translate(-2px, -4px) rotate(-2deg)",
-        },
-        [stylex.when.ancestor(":has(:focus-visible)", objectMarker)]:
+        [stylex.when.ancestor(":hover", objectMarker)]:
           "translate(-2px, -4px) rotate(-2deg)",
       },
+      [stylex.when.ancestor(":has(:focus-visible)", objectMarker)]:
+        "translate(-2px, -4px) rotate(-2deg)",
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   letterUnder: {
@@ -49,19 +46,16 @@ const styles = stylex.create({
     backgroundColor: deskMaterial.paperEdge,
     transform: {
       default: "rotate(2deg)",
-      [media.motion]: {
+      [media.hover]: {
         default: null,
-        [media.hover]: {
-          default: null,
-          [stylex.when.ancestor(":hover", objectMarker)]:
-            "translate(4px, 2px) rotate(4deg)",
-        },
-        [stylex.when.ancestor(":has(:focus-visible)", objectMarker)]:
+        [stylex.when.ancestor(":hover", objectMarker)]:
           "translate(4px, 2px) rotate(4deg)",
       },
+      [stylex.when.ancestor(":has(:focus-visible)", objectMarker)]:
+        "translate(4px, 2px) rotate(4deg)",
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
     boxShadow: objectShadow.contact,
   },

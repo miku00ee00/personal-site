@@ -127,10 +127,7 @@ export const tocStyles = stylex.create({
     opacity: { default: 0.24 + 0.76 * strength, [wide]: 1 },
     backgroundColor: { default: color.text, [wide]: color.line },
     transitionProperty: "transform, opacity",
-    transitionDuration: {
-      default: `${tocExpandDurationMs}ms`,
-      [media.reduce]: "0s",
-    },
+    transitionDuration: `${tocExpandDurationMs}ms`,
     transitionTimingFunction: motionToken.ease,
     pointerEvents: "none",
   }),
@@ -156,17 +153,14 @@ export const tocStyles = stylex.create({
     opacity: { default: 0, [wide]: 1 },
     transform: { default: "translateX(16px)", [wide]: "none" },
     transitionProperty: "opacity, transform",
-    transitionDuration: { default: motionToken.normal, [media.reduce]: "0s" },
+    transitionDuration: motionToken.normal,
     transitionTimingFunction: motionToken.ease,
     pointerEvents: "none",
   }),
   textExpanded: (order: number) => ({
     opacity: 1,
     transform: "none",
-    transitionDelay: {
-      default: `${60 + Math.min(order, 10) * 12}ms`,
-      [media.reduce]: "0s",
-    },
+    transitionDelay: `${60 + Math.min(order, 10) * 12}ms`,
   }),
   current: { color: color.accentText, fontWeight: font.medium },
 });

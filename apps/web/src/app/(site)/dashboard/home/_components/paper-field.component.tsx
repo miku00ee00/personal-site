@@ -58,7 +58,7 @@ const styles = stylex.create({
         "translateY(-23px) scale(0.75)",
     },
     transitionProperty: "transform, color",
-    transitionDuration: { default: motionToken.fast, [media.reduce]: "0s" },
+    transitionDuration: motionToken.fast,
   },
   raised: { transform: "translateY(-23px) scale(0.75)" },
   captionWithIcon: {

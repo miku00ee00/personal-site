@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { color } from "#site/design/tokens/color.stylex";
-import { media, shape, space } from "#site/design/tokens/layout.stylex";
+import { shape, space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 export const cardStyles = stylex.create({
@@ -25,10 +25,7 @@ export const cardStyles = stylex.create({
     color: color.text,
     textDecoration: "none",
     transitionProperty: "background-color",
-    transitionDuration: {
-      default: motionToken.fast,
-      [media.reduce]: "0s",
-    },
+    transitionDuration: motionToken.fast,
     outlineOffset: "3px",
   },
   copy: {

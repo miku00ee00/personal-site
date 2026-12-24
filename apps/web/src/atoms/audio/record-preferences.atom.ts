@@ -6,12 +6,12 @@ import {
 } from "#lib/shared/audio/playback.schema";
 
 export const recordSessionAtom = createStoredPreferenceAtom(
-  "redesign:record:v1",
+  "record",
   defaultRecordSession,
   recordSessionSchema,
 );
 export const playbackModeAtom = createStoredPreferenceAtom(
-  "redesign:record-playback-mode:v1",
+  "record-playback-mode",
   "repeat-all",
   playbackModeSchema,
 );

@@ -33,7 +33,8 @@ import { increment } from "../statistics/statistics.service";
 const pageIndex = z.int().min(0).max(100000);
 const submission = z.strictObject(guestbookSubmissionSchema.shape);
 
-export const like = async () => increment("desk.likes");
+export const like = async (amount: number) =>
+  increment("desk.likes", z.int().positive().parse(amount));
 
 export const readTerminalDocument = async (
   kind: "post" | "thought",

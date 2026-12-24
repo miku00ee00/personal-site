@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
-import { media } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -75,7 +74,7 @@ const styles = stylex.create({
   },
   online: { visibility: "visible" },
   enter: {
-    animationName: { default: reveal, [media.reduce]: "none" },
+    animationName: reveal,
     animationDuration: "420ms",
     animationTimingFunction: "cubic-bezier(.24,.7,.28,1)",
     animationFillMode: "backwards",
@@ -90,7 +89,7 @@ const styles = stylex.create({
     opacity: 0,
     backgroundColor: "#cee9b1",
     boxShadow: "0 0 8px #a7fc85",
-    animationName: { default: sweep, [media.reduce]: "none" },
+    animationName: sweep,
     animationDuration: "260ms",
     animationTimingFunction: "ease-out",
     pointerEvents: "none",
@@ -138,10 +137,6 @@ const Session = ({ frame, hash, enlarged, toggle }: SessionProps) => {
   >("starting");
   const [awake, setAwake] = useState(false);
   useLayoutEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setAwake(true);
-      return;
-    }
     const timer = setTimeout(() => setAwake(true), birdWakeMs);
     return () => clearTimeout(timer);
   }, [attempt]);
@@ -149,12 +144,7 @@ const Session = ({ frame, hash, enlarged, toggle }: SessionProps) => {
   const ready = entering || status === "ready";
   useTerminalFrame(frame, hash, enlarged, toggle, ready, (success) => {
     if (!success) setStatus("failed");
-    else if (!ready)
-      setStatus(
-        matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "ready"
-          : "entering",
-      );
+    else if (!ready) setStatus("entering");
   });
 
   useEffect(() => {

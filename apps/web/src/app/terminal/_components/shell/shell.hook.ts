@@ -1,7 +1,7 @@
 import { clamp } from "es-toolkit";
 import { useRef, useState } from "react";
 
-import { like, logout } from "#lib/server/actions/visitor.actions";
+import { logout } from "#lib/server/actions/visitor.actions";
 import type { FileNode } from "#terminal/lib/files.helper";
 import { fileText, readFile } from "#terminal/lib/public-file.browser";
 
@@ -29,7 +29,7 @@ export type ShellActions = Readonly<{
   publish: () => void;
   back: (hidden?: boolean) => void;
   reboot: () => void;
-  setLikes: (count: number) => void;
+  like: () => void;
 }>;
 
 type Line = {
@@ -122,10 +122,7 @@ export const useShell = (
           return "Signed out.";
         });
       case "like":
-        return wait(async () => {
-          actions.setLikes(await like());
-          return "♥ Thanks for the love!";
-        });
+        return actions.like();
       case "reboot":
         history.current = [];
         position.current = 0;

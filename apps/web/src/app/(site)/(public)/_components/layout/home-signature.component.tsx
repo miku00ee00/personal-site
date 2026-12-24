@@ -37,7 +37,7 @@ const styles = stylex.create({
       [stylex.when.ancestor(":focus-visible", signature)]: "rotate(360deg)",
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   words: {
@@ -46,7 +46,7 @@ const styles = stylex.create({
     overflow: "hidden",
     height: "1.65em",
     transitionProperty: "width",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   wordWidth: (code: string, design: string) => ({
@@ -71,7 +71,7 @@ const styles = stylex.create({
     display: "flex",
     alignItems: "center",
     transitionProperty: "transform, opacity",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   code: {

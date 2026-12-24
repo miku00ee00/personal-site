@@ -30,7 +30,6 @@ export const applyThemeChange = (apply: () => void, animate: boolean) => {
   }
   if (
     typeof document.startViewTransition !== "function" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches ||
     document.visibilityState !== "visible"
   ) {
     commit();

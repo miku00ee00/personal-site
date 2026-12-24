@@ -2,6 +2,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 import { formatPlaybackTime } from "#lib/shared/audio/playback.helper";
@@ -13,7 +14,12 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioTrack }>) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
-  const [error, setError] = useState("");
+  const handlePlaybackError = () => {
+    setPlaying(false);
+    toast.error("Could not play this recording. Please try again.", {
+      id: "record-preview-error",
+    });
+  };
   useEffect(() => {
     const node = audio.current;
     return () => node?.pause();
@@ -30,9 +36,7 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioTrack }>) {
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
         onTimeUpdate={() => setPosition(audio.current?.currentTime ?? 0)}
-        onError={() =>
-          setError("Could not play this recording. Please try again.")
-        }
+        onError={handlePlaybackError}
       >
         {asset.descriptionSrc && (
           <track
@@ -49,12 +53,16 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioTrack }>) {
           onClick={async () => {
             const node = audio.current;
             if (!node) return;
-            setError("");
             if (node.paused) {
               try {
                 await node.play();
-              } catch {
-                setError("Could not play this recording. Please try again.");
+              } catch (error) {
+                if (
+                  error instanceof DOMException &&
+                  error.name === "AbortError"
+                )
+                  return;
+                handlePlaybackError();
               }
             } else node.pause();
           }}
@@ -79,11 +87,6 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioTrack }>) {
           {formatPlaybackTime(position)} / {formatPlaybackTime(asset.duration)}
         </span>
       </div>
-      {error && (
-        <p role="alert" {...stylex.props(styles.error)}>
-          {error}
-        </p>
-      )}
     </div>
   );
 }

@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { DeskItem } from "#lib/shared/desk/desk-configuration.schema";
 import { color } from "#site/design/tokens/color.stylex";
-import { media } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -22,7 +21,7 @@ const styles = stylex.create({
     paddingRight: "12px",
     paddingBottom: "28px",
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
   },
   bookBack: {
@@ -76,10 +75,9 @@ const styles = stylex.create({
         "translate(7px, -2px) rotate(1deg)",
       [stylex.when.ancestor(":focus-visible", objectMarker)]:
         "translate(7px, -2px) rotate(1deg)",
-      [media.reduce]: "rotate(-3deg)",
     },
     transitionProperty: "transform",
-    transitionDuration: { default: motionToken.slow, [media.reduce]: "0s" },
+    transitionDuration: motionToken.slow,
     transitionTimingFunction: motionToken.ease,
     display: "flex",
     flexDirection: "column",

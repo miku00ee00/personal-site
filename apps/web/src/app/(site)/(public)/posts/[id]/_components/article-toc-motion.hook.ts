@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type RefObject,
+} from "react";
 
 import { motionToken } from "#site/design/index";
 
@@ -60,12 +66,15 @@ export function useArticleTocMotion(
   const animations = useRef<Animation[]>([]);
   const generation = useRef(0);
   const previousWide = useRef(wide);
+  const cancel = useCallback(() => {
+    generation.current++;
+    animations.current.forEach((animation) => animation.cancel());
+    animations.current = [];
+    before.current = null;
+  }, []);
   const capture = () => {
     before.current =
-      root.current &&
-      navigation.current &&
-      !wide &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
+      root.current && navigation.current && !wide
         ? readLayout(root.current, navigation.current)
         : null;
   };
@@ -75,10 +84,7 @@ export function useArticleTocMotion(
     const nav = navigation.current;
     if (!element || !nav) return;
     if (previousWide.current !== wide) {
-      generation.current++;
-      animations.current.forEach((animation) => animation.cancel());
-      animations.current = [];
-      before.current = null;
+      cancel();
       previousWide.current = wide;
     }
     const first = before.current;
@@ -92,11 +98,10 @@ export function useArticleTocMotion(
         revealCurrent(nav, open || wide);
       return;
     }
-    const id = ++generation.current;
-    animations.current.forEach((animation) => animation.cancel());
-    animations.current = [];
+    cancel();
+    const id = generation.current;
     revealCurrent(nav, open || wide);
-    if (wide || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (wide) return;
     const last = readLayout(element, nav);
     const surface = element.querySelector<HTMLElement>("[data-toc-surface]");
     if (!last || !surface) return;
@@ -154,24 +159,8 @@ export function useArticleTocMotion(
       animations.current = [];
       if (navigation.current) revealCurrent(navigation.current, open || wide);
     });
-  }, [open, wide, current, root, navigation]);
+  }, [open, wide, current, root, navigation, cancel]);
 
-  useEffect(() => {
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const cancel = () => {
-      generation.current++;
-      animations.current.forEach((animation) => animation.cancel());
-      animations.current = [];
-      before.current = null;
-    };
-    const update = () => {
-      if (preference.matches) cancel();
-    };
-    preference.addEventListener("change", update);
-    return () => {
-      preference.removeEventListener("change", update);
-      cancel();
-    };
-  }, []);
+  useEffect(() => cancel, [cancel]);
   return capture;
 }

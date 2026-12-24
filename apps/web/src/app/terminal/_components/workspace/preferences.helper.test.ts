@@ -5,9 +5,7 @@ import { parsePreferences, preferenceText } from "./preferences.helper";
 const settings = {
   CLOCK_FORMAT: "24h",
   LAMP: "on",
-  BOOT_ANIMATION: "true",
   SHOW_HIDDEN: "false",
-  CURSOR_BLINK: "true",
 } as const;
 const file = preferenceText(settings);
 test("preferences support comments and round trip", () => {

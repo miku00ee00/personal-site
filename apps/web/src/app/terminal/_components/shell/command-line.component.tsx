@@ -46,9 +46,8 @@ const styles = stylex.create({
     animationName: blink,
     animationDuration: "1.2s",
     animationTimingFunction: "step-end",
-    animationIterationCount: { default: "infinite", [media.reduce]: 1 },
+    animationIterationCount: "infinite",
   },
-  steady: { animationName: "none" },
   controls: {
     marginTop: "auto",
     flex: "none",
@@ -60,12 +59,11 @@ const styles = stylex.create({
 
 type Props = Readonly<{
   active: boolean;
-  blink: boolean;
   context: ShellContext;
   actions: ShellActions;
 }>;
 
-export const CommandLine = ({ active, blink, context, actions }: Props) => {
+export const CommandLine = ({ active, context, actions }: Props) => {
   const { admin, cwd } = context;
   const { lines, busy, run, cancel, clear, recall, suggest } = useShell(
     context,
@@ -174,12 +172,7 @@ export const CommandLine = ({ active, blink, context, actions }: Props) => {
               placeholder={busy ? "Working…" : " "}
               {...stylex.props(common.input, styles.field)}
             />
-            {!busy && (
-              <span
-                {...stylex.props(styles.cursor, !blink && styles.steady)}
-                aria-hidden
-              />
-            )}
+            {!busy && <span {...stylex.props(styles.cursor)} aria-hidden />}
           </label>
         </form>
       </div>

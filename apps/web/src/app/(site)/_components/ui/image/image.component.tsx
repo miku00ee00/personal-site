@@ -6,7 +6,7 @@ import { useCallback, useState, type ComponentPropsWithoutRef } from "react";
 
 import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { color } from "#site/design/tokens/color.stylex";
-import { media, shape } from "#site/design/tokens/layout.stylex";
+import { shape } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 
 import { viewer, lightbox } from "./image.stylex";
@@ -117,7 +117,7 @@ const styles = stylex.create({
     backgroundColor: color.surfaceMuted,
   },
   sun: {
-    animationName: { default: sunrise, [media.reduce]: "none" },
+    animationName: sunrise,
     animationDuration: motionToken.wave,
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
@@ -125,7 +125,7 @@ const styles = stylex.create({
   reserveSpace: { minHeight: "48px" },
   pendingImage: { opacity: 0 },
   reveal: {
-    animationName: { default: fadeIn, [media.reduce]: "none" },
+    animationName: fadeIn,
     animationDuration: motionToken.fast,
     animationTimingFunction: "ease-out",
   },

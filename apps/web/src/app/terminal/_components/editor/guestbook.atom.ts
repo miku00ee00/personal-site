@@ -5,7 +5,7 @@ import {
 } from "#lib/shared/desk/desk.schema";
 
 export const guestbookDraftAtom = createStoredPreferenceAtom(
-  "redesign:guestbook-draft:v1",
+  "guestbook-draft",
   emptyGuestbookDraft,
   guestbookDraftSchema,
 );

@@ -170,7 +170,6 @@ export const RetroComputer = ({ powered, powerOn }: ComputerProps) => {
     const shell = casing.current;
     const source = slot.current;
     if (!lifted || !box || !shell || !source) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const interrupted = motion.current.some(
       (animation) => animation.playState === "running",
     );
@@ -205,7 +204,7 @@ export const RetroComputer = ({ powered, powerOn }: ComputerProps) => {
       backdropFilter: backdrop.backdropFilter,
     };
     const timing: KeyframeAnimationOptions = {
-      duration: reduced ? 0 : enlarged ? 380 : 300,
+      duration: enlarged ? 380 : 300,
       easing: "cubic-bezier(.22,.8,.25,1)",
       fill: enlarged ? "backwards" : "both",
     };

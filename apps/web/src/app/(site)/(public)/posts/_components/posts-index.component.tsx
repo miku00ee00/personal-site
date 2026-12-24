@@ -72,7 +72,7 @@ const styles = stylex.create({
       ":active": color.surfaceStrong,
     },
     transitionProperty: "background-color, border-color",
-    transitionDuration: { default: motionToken.fast, [media.reduce]: "0s" },
+    transitionDuration: motionToken.fast,
     fontSize: { default: font.navigation, [media.phone]: font.control },
     lineHeight: 1.6,
   },

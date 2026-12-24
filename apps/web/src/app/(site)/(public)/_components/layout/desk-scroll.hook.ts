@@ -11,15 +11,11 @@ export function useDeskScroll(locked: boolean, homepage: boolean) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    let revision = 0;
+    if (homepage) return;
+    let cancelled = false;
     const configure = async () => {
-      const request = ++revision;
-      instance.current?.destroy();
-      instance.current = null;
-      if (preference.matches || homepage) return;
       const { default: Lenis } = await import("lenis");
-      if (request !== revision) return;
+      if (cancelled) return;
       const lenis = new Lenis({
         autoRaf: true,
         lerp: 0.12,
@@ -31,16 +27,11 @@ export function useDeskScroll(locked: boolean, homepage: boolean) {
       instance.current = lenis;
       if (lock.current) lenis.stop();
     };
-    const update = () => {
-      void configure().catch(() => {
-        // Native scrolling remains available if the optional chunk fails.
-      });
-    };
-    update();
-    preference.addEventListener("change", update);
+    void configure().catch(() => {
+      // Native scrolling remains available if the optional chunk fails.
+    });
     return () => {
-      revision++;
-      preference.removeEventListener("change", update);
+      cancelled = true;
       instance.current?.destroy();
       instance.current = null;
     };
