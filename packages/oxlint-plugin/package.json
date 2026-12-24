@@ -1,0 +1,16 @@
+{
+  "name": "@personal-site/oxlint-plugin",
+  "private": true,
+  "type": "module",
+  "exports": "./index.mts",
+  "imports": {
+    "#rules/*": "./rules/*.mts"
+  },
+  "dependencies": {
+    "mdast-util-from-markdown": "^2.1.0"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "oxlint": "1.99.0"
+  }
+}

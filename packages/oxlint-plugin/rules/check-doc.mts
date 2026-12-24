@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
-import { posix } from "node:path";
+import { dirname, join, posix } from "node:path";
 
 import type { Nodes, Link, LinkReference } from "mdast";
 import { fromMarkdown } from "mdast-util-from-markdown";
+import type { RuleTester } from "oxlint/plugins-dev";
 
 const entry = "README.md";
 const markdown = /\.(?:md|mdx|markdown)$/i;
@@ -26,12 +27,13 @@ const markdownLinks = (source: string) => {
   }));
 };
 
-const checkDocs = (errors: Set<string>) => {
+const checkDocs = (root: string) => {
+  const errors = new Set<string>();
   // Include new pages and skip files pending deletion.
   const files = execFileSync(
     "git",
     ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-    { encoding: "utf8" },
+    { cwd: root, encoding: "utf8" },
   );
   const docs = new Set(
     files
@@ -39,17 +41,17 @@ const checkDocs = (errors: Set<string>) => {
       .filter(
         (path) =>
           markdown.test(path) &&
-          lstatSync(path, { throwIfNoEntry: false })?.isFile(),
+          lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile(),
       ),
   );
   if (!docs.has(entry)) {
-    errors.add(`Missing documentation entry point ${entry}`);
-    return;
+    return errors.add(`Missing documentation entry point ${entry}`);
   }
   const reached = new Set([entry]);
   // Set iteration also visits newly added paths, once each even in cycles.
   for (const page of reached) {
-    for (const { url, line } of markdownLinks(readFileSync(page, "utf8"))) {
+    const source = readFileSync(join(root, page), "utf8");
+    for (const { url, line } of markdownLinks(source)) {
       if (!url || /^(?:[a-z][a-z0-9+.-]*:|\/\/|[?#])/i.test(url)) continue;
       let path: string;
       try {
@@ -70,11 +72,15 @@ const checkDocs = (errors: Set<string>) => {
   for (const doc of docs) {
     if (!reached.has(doc)) errors.add(`Unreachable from ${entry}: ${doc}`);
   }
+  return errors;
 };
 
-const errors = new Set<string>();
-checkDocs(errors);
-if (errors.size) {
-  console.error([...errors].join("\n"));
-  process.exitCode = 1;
-}
+export const checkDoc: Parameters<RuleTester["run"]>[1] = {
+  create: (context) => ({
+    Program() {
+      for (const message of checkDocs(dirname(context.filename))) {
+        context.report({ loc: { line: 1, column: 0 }, message });
+      }
+    },
+  }),
+};

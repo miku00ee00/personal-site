@@ -8,6 +8,8 @@ Use these rules for new and moved files. Keep Next.js entry points such as
 Start with the smallest scope containing all consumers, including indirect
 ones. Keep private logic in the component or beside it. Promote only the
 code that gains a second consumer outside that feature.
+Use the [path aliases](../tsconfig.json) for shared code and relative imports
+within a feature.
 
 | UI scope               | Location                                                                                                   |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -80,12 +82,3 @@ Reserve `src/types/` for ambient declarations.
   Signing stays behind [S3 actions](../src/lib/server/actions/s3.actions.ts).
 - Posts and thoughts share the [dashboard editor](<../src/app/(site)/dashboard/_components/content/editor/>).
   The editor and server renderer share [BlockNote rendering](<../src/app/(site)/_components/ui/blocknote/>).
-
-## Enforcement
-
-Use the [path aliases](../tsconfig.json) for shared code and relative imports
-within a feature. `bun run lint` runs the [structure rules](../scripts/structure.mts)
-through [Oxlint](../.oxlintrc.json). `structure/file-role` checks names, exports
-and placement. `structure/imports` checks direct imports, re-exports and
-literal dynamic imports. Review actual consumers when deciding how far to
-share a module.

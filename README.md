@@ -20,6 +20,11 @@ Use the [pinned Bun version](./package.json). To run Bun commands in the
 container, prefix them with `docker compose exec web`.
 Run `bun run fmt:fix -- <paths>` and `bun run lint:fix -- <paths>` on changed files.
 
+Add custom rules to the [Oxlint plugin](./packages/oxlint-plugin/index.mts)
+and enable them in [oxlint.config.mts](./oxlint.config.mts). Linting this
+config runs `repo/check-doc` once for the whole repository. Use
+`bun run check-doc` to check documentation separately.
+
 ### Verification
 
 Run `bun run check`, `bun run test` and `git diff --check`. Build after runtime,
@@ -27,7 +32,7 @@ routing or cache changes. Verify affected flows and narrow layouts in a browser.
 
 ## Documentation
 
-- [Project structure](./docs/structure.md) — file placement, naming and lint rules
+- [Project structure](./docs/structure.md) — file placement and naming
 - [Operations](./docs/operations.md) — setup, maintenance and deployment
 - [TODO](./docs/TODO.md) — planned changes
 - [AGENTS.md](./AGENTS.md) — development rules
