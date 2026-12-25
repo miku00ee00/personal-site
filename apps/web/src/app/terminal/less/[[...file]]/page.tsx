@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { hasAdminSession } from "#lib/server/auth/session.service";
+import { ROUTES } from "#lib/shared/routes/routes.const";
 import { common } from "#terminal/design/common.style";
 import {
   filePath,
@@ -9,6 +10,7 @@ import {
 import { noteFile } from "#terminal/helpers/files.helper";
 import { readFile } from "#terminal/services/file.service";
 
+import { InlineImage } from "../_components/inline-image.component";
 import { Markdown } from "../_components/markdown.component";
 import Less from "./page.client";
 
@@ -51,11 +53,17 @@ export default async function Page(props: FilePageProps) {
               # Hello, I’m {file.author}.
             </h3>
           )}
+          {`/${path}` === ROUTES.FAVICON && (
+            <InlineImage
+              url={`data:image/svg+xml,${encodeURIComponent(file.body)}`}
+              alt={file.name}
+              fallback={file.name}
+            />
+          )}
           <p>{file.body}</p>
         </Less>
       );
     case "local":
-    case "public":
       return <Less path={path} admin={admin} name={file.name} file={file} />;
   }
 }

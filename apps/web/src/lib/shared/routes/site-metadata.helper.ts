@@ -21,3 +21,12 @@ export const pageAlternates = (canonical: string) => ({
 });
 
 export const siteUrl = (path: string): string => new URL(path, siteOrigin).href;
+
+export const robots = {
+  rules: {
+    userAgent: "*",
+    allow: "/",
+    disallow: "/dashboard",
+  },
+  sitemap: siteUrl(ROUTES.SITEMAP),
+};

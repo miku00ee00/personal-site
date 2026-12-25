@@ -47,15 +47,15 @@ export const safeCommand = (line: string) =>
     ? "login"
     : line;
 
-type Entry = { file: FileNode; name: string };
-type FileSystem = Map<string, Entry[]>;
+type Entry = { name: string; directory?: true; file?: ReadableFile };
+export type FileSystem = Map<string, Entry[]>;
 
 // URLs keep stable IDs. The shell also accepts readable, unambiguous names.
 export const fileSystem = (files: readonly FileNode[]): FileSystem => {
   const directories: FileSystem = new Map();
   const visit = (key: string, children: readonly FileNode[]) => {
     const used = new Set<string>();
-    const entries = children.map((file) => {
+    const entries = children.map((file): Entry => {
       const base = file.key.split("/").at(-1) ?? "";
       let name = base;
       if (file.kind === "document") {
@@ -69,8 +69,11 @@ export const fileSystem = (files: readonly FileNode[]): FileSystem => {
         while (used.has(name)) name = `${stem || base}-${n++}.md`;
       }
       used.add(name);
-      if (file.kind === "directory") visit(file.key, file.children);
-      return { name, file };
+      if (file.kind === "directory") {
+        visit(file.key, file.children);
+        return { name, directory: true };
+      }
+      return isReadable(file) ? { name, file } : { name };
     });
     directories.set(key, entries);
   };
@@ -95,8 +98,8 @@ const lookup = (fs: FileSystem, key: string) => {
   const name = key.slice(slash + 1);
   const entries = fs.get(slash < 0 ? "" : key.slice(0, slash));
   return (
-    entries?.find((entry) => entry.name === name || entry.file.key === key) ??
-    entries?.find((entry) => entry.file.name === name)
+    entries?.find((entry) => entry.name === name || entry.file?.key === key) ??
+    entries?.find((entry) => entry.file?.name === name)
   );
 };
 
@@ -126,11 +129,10 @@ export const complete = (
   else if (["cd", "cat", "less", "ls", "vim"].includes(command)) {
     const prefix = typed.slice(0, typed.lastIndexOf("/") + 1);
     const key = absolute(cwd, prefix);
-    for (const { file, name } of fs.get(key) ?? []) {
-      if (command === "cd" && file.kind !== "directory") continue;
-      if (command !== "ls" && file.kind !== "directory" && !isReadable(file))
-        continue;
-      choices.push(prefix + name + (file.kind === "directory" ? "/" : ""));
+    for (const { file, name, directory } of fs.get(key) ?? []) {
+      if (command === "cd" && !directory) continue;
+      if (command !== "ls" && !directory && !file) continue;
+      choices.push(prefix + name + (directory ? "/" : ""));
     }
     if (typed === "~") choices.push("~/");
     if (typed === "." || typed === "..") choices.push(`${typed}/`);
@@ -222,16 +224,12 @@ export const interpret = (
         return print(
           dir
             ? dir
-                .map(
-                  ({ name, file }) =>
-                    name + (file.kind === "directory" ? "/" : ""),
-                )
+                .map(({ name, directory }) => name + (directory ? "/" : ""))
                 .join("  ")
             : arg,
         );
       if (!entry || dir) return print(`${cmd}: ${arg}: Is a directory`);
-      if (!isReadable(entry.file))
-        return print(`${cmd}: ${arg}: Not a regular file`);
+      if (!entry.file) return print(`${cmd}: ${arg}: Not a regular file`);
       return { type: cmd, file: entry.file };
     }
     case "tree":

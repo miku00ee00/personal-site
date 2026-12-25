@@ -5,9 +5,9 @@ import { parseTerminalHash, paths } from "#lib/shared/terminal/location.helper";
 
 import {
   createDirectory,
-  filesFor,
+  likesText,
+  visitsText,
   isReadable,
-  type Directory,
 } from "./files.helper";
 
 const data = {
@@ -18,31 +18,23 @@ const data = {
 };
 const { files } = createDirectory(data);
 
-test("live log totals override the cached snapshot without changing it", () => {
-  const snapshot = createDirectory({
+test("log content is independent of directory metadata", () => {
+  const updated = createDirectory({
     ...data,
-    stats: { likes: 11, visits: 100 },
+    stats: { likes: 19, visits: 1234 },
   });
-  const logs = (counters: Directory["stats"] = snapshot.stats) =>
-    filesFor(snapshot, counters).filter(
-      (file) => file.key === paths.likes || file.key === paths.views,
-    );
-
-  expect(logs().map((file) => file.count)).toEqual([11, 100]);
-  const [likes, visits] = logs({ likes: 19, visits: 1234 });
-  expect(likes).toMatchObject({
-    count: 19,
-    body: "19 likes\n\nThanks for the love!",
-  });
-  expect(visits).toMatchObject({ count: 1234, body: "1,234 site visits" });
-  expect(snapshot.stats).toEqual({ likes: 11, visits: 100 });
+  expect(updated.files).toEqual(files);
+  expect(likesText(updated.stats.likes)).toBe(
+    "19 likes\n\nThanks for the love!",
+  );
+  expect(visitsText(updated.stats.visits)).toBe("1,234 site visits");
 });
 
 test("directory preserves document IDs, authored titles and empty folders", () => {
   expect(files.find((file) => file.key === "posts")).toMatchObject({
     children: [
       {
-        id: "first",
+        kind: "document",
         key: "posts/first",
         name: "随笔",
         href: ROUTES.POST("first"),
@@ -77,31 +69,25 @@ test("public files are bookmarkable and site links stay out of the reader", () =
   );
 });
 
-test("only the tree limits visible notes, and the index contains no bodies", () => {
+test("the directory includes the draft and every note without their bodies", () => {
   const guestbook = [
     { id: "a", name: "A / B", date: "2026-01-03T00:00:00.000Z" },
     { id: "b", name: "", date: "2026-01-02T00:00:00.000Z" },
   ];
-  const notes = (limit?: number) =>
-    filesFor(createDirectory({ ...data, guestbook }), data.stats, limit).find(
-      (file) => file.key === "guestbook",
-    );
-
+  const all = createDirectory({ ...data, guestbook }).files.find(
+    (file) => file.key === "guestbook",
+  );
   const draft = { kind: "local", key: paths.newNote, name: "new.md" } as const;
   const first = {
     kind: "document",
-    id: "a",
     key: "guestbook/a",
     name: "2026-01-03-A-B.md",
   } as const;
-  expect(notes(1)).toMatchObject({ count: 2, children: [draft, first] });
-  const all = notes();
   expect(all?.kind === "directory" && all.children).toEqual([
     draft,
     first,
     {
       kind: "document",
-      id: "b",
       key: "guestbook/b",
       name: "2026-01-02-anonymous.md",
     },
@@ -114,7 +100,13 @@ test("the directory identifies local and virtual files without loading them", ()
     name: paths.preferences,
     key: paths.preferences,
   });
-  for (const key of [paths.env, paths.readme]) {
+  for (const key of [
+    paths.env,
+    paths.readme,
+    paths.help,
+    paths.likes,
+    paths.views,
+  ]) {
     expect(files.find((file) => file.key === key)).toEqual({
       kind: "virtual",
       name: key,

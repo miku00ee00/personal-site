@@ -3,8 +3,6 @@ import Image from "next/image";
 import {
   type ReactNode,
   useCallback,
-  useEffectEvent,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -16,11 +14,9 @@ import {
   ansi,
   terminalMedia as media,
 } from "#terminal/design/tokens/terminal.stylex";
-import type { PublicFile } from "#terminal/helpers/files.helper";
-import { useFileContent } from "#terminal/hooks/file-content.hook";
+import { useShortcuts } from "#terminal/hooks/shortcuts.hook";
 
 import { getGuestbookAvatarUrl } from "./guestbook-avatar.helper";
-import { InlineImage } from "./inline-image.component";
 
 const styles = stylex.create({
   page: {
@@ -81,17 +77,14 @@ const Avatar = ({ username }: Readonly<{ username?: string }>) => {
 export type Byline = Pick<GuestbookEntry, "name" | "date" | "githubUsername">;
 
 export const Reader = ({
-  file,
   byline: note,
   children,
   close,
 }: Readonly<{
-  file?: PublicFile;
   byline?: Byline;
   children: ReactNode;
   close: () => void;
 }>) => {
-  const { content, error, retry } = useFileContent(file);
   const pages = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(0);
   const [total, setTotal] = useState(1);
@@ -153,73 +146,48 @@ export const Reader = ({
       element.clientHeight / 3;
     setStatus(`${match.current + 1}/${matches.length}`);
   };
-  const turn = useEffectEvent((event: KeyboardEvent) => {
+  const scroll = (direction: number, byPage = false) => {
     const element = pages.current;
-    if (
-      !element ||
-      event.isComposing ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.defaultPrevented
-    )
-      return;
-    if (searching) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        find("");
-      }
-      return;
-    }
-    const line = parseFloat(getComputedStyle(element).lineHeight);
-    switch (event.key) {
-      case "j":
-      case "ArrowDown":
-        element.scrollTop += line;
-        break;
-      case "k":
-      case "ArrowUp":
-        element.scrollTop -= line;
-        break;
-      case " ":
-      case "ArrowRight":
-      case "PageDown":
-        element.scrollTop += element.clientHeight;
-        break;
-      case "b":
-      case "ArrowLeft":
-      case "PageUp":
-        element.scrollTop -= element.clientHeight;
-        break;
-      case "g":
-      case "Home":
-        element.scrollTop = 0;
-        break;
-      case "G":
-      case "End":
-        element.scrollTop = element.scrollHeight;
-        break;
-      case "/":
-        setSearching(true);
-        break;
-      case "n":
-      case "N":
-        find(query.current, event.key === "n" ? 1 : -1);
-        break;
-      case "q":
-      case "Escape":
-        close();
-        break;
-      default:
-        return;
-    }
-    event.preventDefault();
-  });
-  useEffect(() => {
-    const key = (event: KeyboardEvent) => turn(event);
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
+    if (!element) return;
+    const step = byPage
+      ? element.clientHeight
+      : parseFloat(getComputedStyle(element).lineHeight);
+    element.scrollTop += direction * step;
+  };
+  const down = () => scroll(1);
+  const up = () => scroll(-1);
+  const next = () => scroll(1, true);
+  const previous = () => scroll(-1, true);
+  const top = () => pages.current?.scrollTo(0, 0);
+  const end = () => {
+    const element = pages.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  };
+  useShortcuts(
+    searching
+      ? { Escape: () => find("") }
+      : {
+          j: down,
+          ArrowDown: down,
+          k: up,
+          ArrowUp: up,
+          " ": next,
+          ArrowRight: next,
+          PageDown: next,
+          b: previous,
+          ArrowLeft: previous,
+          PageUp: previous,
+          g: top,
+          Home: top,
+          G: end,
+          End: end,
+          "/": () => setSearching(true),
+          n: () => find(query.current, 1),
+          N: () => find(query.current, -1),
+          q: close,
+          Escape: close,
+        },
+  );
   return (
     <article {...stylex.props(styles.page)}>
       <div {...stylex.props(common.column, styles.reading)}>
@@ -233,34 +201,10 @@ export const Reader = ({
         <div
           {...stylex.props(common.scroll, styles.paper)}
           ref={pages}
-          aria-busy={file && content === undefined && !error}
           tabIndex={-1}
           onScroll={measure}
         >
-          <div {...stylex.props(styles.content)}>
-            {!file ? (
-              children
-            ) : error ? (
-              <button
-                {...stylex.props(common.control)}
-                type="button"
-                onClick={retry}
-              >
-                Could not open. Retry
-              </button>
-            ) : (
-              <>
-                {content !== undefined && file.href.endsWith(".svg") && (
-                  <InlineImage
-                    url={file.href}
-                    alt={file.name}
-                    fallback={file.name}
-                  />
-                )}
-                <p>{content}</p>
-              </>
-            )}
-          </div>
+          <div {...stylex.props(styles.content)}>{children}</div>
         </div>
       </div>
       <footer {...stylex.props(common.row, styles.pager)}>
@@ -310,10 +254,7 @@ export const Reader = ({
                   aria-label="Previous page"
                   {...stylex.props(common.control, styles.action)}
                   disabled={!page}
-                  onClick={() => {
-                    const el = pages.current;
-                    if (el) el.scrollTop -= el.clientHeight;
-                  }}
+                  onClick={previous}
                 >
                   ←
                 </button>
@@ -325,16 +266,13 @@ export const Reader = ({
                   aria-label="Next page"
                   {...stylex.props(common.control, styles.action)}
                   disabled={page === total - 1}
-                  onClick={() => {
-                    const el = pages.current;
-                    if (el) el.scrollTop += el.clientHeight;
-                  }}
+                  onClick={next}
                 >
                   →
                 </button>
               </>
             )}
-            {(!file || content !== undefined) && page === total - 1 && (
+            {page === total - 1 && (
               <span {...stylex.props(common.inverse)}>(END)</span>
             )}
           </>

@@ -2,7 +2,7 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { useAtom, useAtomValue } from "jotai";
-import { useRef } from "react";
+import { useMemo } from "react";
 
 import { paths } from "#lib/shared/terminal/location.helper";
 import { notesShownAtom } from "#terminal/atoms/tree.atom";
@@ -17,13 +17,12 @@ import { common } from "#terminal/design/common.style";
 import { terminalMedia as media } from "#terminal/design/tokens/terminal.stylex";
 import {
   type Directory,
-  filesFor,
   isReadable,
   type FileNode,
 } from "#terminal/helpers/files.helper";
-import { useCounters } from "#terminal/hooks/counters.hook";
 
 import { DirectoryTree } from "./_components/directory.component";
+import { visibleTree } from "./_components/rows.helper";
 import { useTreeKeys } from "./_components/tree-keys.hook";
 
 const styles = stylex.create({
@@ -46,8 +45,10 @@ const Tree = ({
   const terminal = useTerminalNavigation();
   const { expanded } = useProgramLocation("tree");
   const [limit, setLimit] = useAtom(notesShownAtom);
-  const { counters, loading, addLike } = useCounters(directory.stats);
-  const files = filesFor(directory, counters, limit);
+  const { rows, keys, summary } = useMemo(
+    () => visibleTree(directory.files, expanded, limit),
+    [directory.files, expanded, limit],
+  );
   const desk = useAtomValue(deskAtom);
   const open = (item: FileNode) => {
     if (item.kind === "directory") {
@@ -62,11 +63,12 @@ const Tree = ({
       else terminal.less(item.key);
     }
   };
-  const root = useRef<HTMLDivElement>(null);
   const shell = () => terminal.bash();
   const help = () => terminal.less(paths.help);
-  useTreeKeys(root, {
+  const controls = useTreeKeys(keys, {
     expanded,
+    items: directory.files,
+    open,
     help,
     shell,
     back: desk?.enlarged
@@ -76,16 +78,16 @@ const Tree = ({
   return (
     <>
       <Header admin={admin} home title="tree -aF /" />
-      <div {...stylex.props(common.column)} ref={root}>
+      <div {...stylex.props(common.column)}>
         <DirectoryTree
-          items={files}
-          loadingCounters={loading}
+          items={rows}
+          summary={summary}
+          controls={controls}
+          stats={directory.stats}
           admin={admin}
           embedded={Boolean(desk)}
           login={() => terminal.auth()}
           shell={shell}
-          expanded={expanded}
-          like={addLike}
           more={() => setLimit((count) => count + 50)}
           open={open}
         />

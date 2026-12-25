@@ -1,135 +1,113 @@
 import { useStore } from "jotai";
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { paths } from "#lib/shared/terminal/location.helper";
 import { selectedRowAtom, scrollTopAtom } from "#terminal/atoms/tree.atom";
+import type { FileNode } from "#terminal/helpers/files.helper";
+import { useShortcuts } from "#terminal/hooks/shortcuts.hook";
+
+const nearest = {
+  block: "nearest",
+  inline: "nearest",
+  container: "nearest",
+} as const;
 
 type Controls = Readonly<{
   expanded: readonly string[];
+  items: readonly FileNode[];
+  open: (file: FileNode) => void;
   shell: () => void;
   help: () => void;
   back?: () => void;
 }>;
 
-// Refresh the visible row index when the tree changes, never on key repeat.
 export const useTreeKeys = (
-  root: RefObject<HTMLDivElement | null>,
-  { expanded, shell, help, back }: Controls,
+  keys: readonly string[],
+  { expanded, items, open, shell, help, back }: Controls,
 ) => {
   const store = useStore();
-  useLayoutEffect(() => {
-    const nav = root.current?.querySelector("nav");
-    if (!nav) return;
-    nav.scrollTop = store.get(scrollTopAtom);
+  const nav = useRef<HTMLElement>(null);
+  const controls = useRef(new Map<string, HTMLElement>());
+  const register = (key: string) => (el: HTMLElement | null) => {
+    if (!el) return;
+    controls.current.set(key, el);
     return () => {
-      store.set(scrollTopAtom, nav.scrollTop);
+      controls.current.delete(key);
     };
-  }, [root, store]);
+  };
+  const select = (key: string) => store.set(selectedRowAtom, key);
+  const selected = () => store.get(selectedRowAtom);
+  const focus = (key: string) => {
+    const target = controls.current.get(key);
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView(nearest);
+  };
+
   useLayoutEffect(() => {
-    const element = root.current;
-    const nav = element?.querySelector("nav");
-    if (!element || !nav) return;
-    const rows = new Map<string, HTMLElement>();
-    for (const row of nav.querySelectorAll<HTMLElement>("[data-tree-row]")) {
-      const control = row.querySelector<HTMLElement>(
-        "button:enabled:not([data-like]), a",
-      );
-      if (control && row.dataset.file) rows.set(row.dataset.file, control);
-    }
-    const keys = [...rows.keys()];
-    const index = new Map(keys.map((key, i) => [key, i]));
-    const focus = (key: string) => {
-      const target = rows.get(key);
-      if (!target) return;
-      store.set(selectedRowAtom, key);
-      target.focus({ preventScroll: true });
-      const bounds = nav.getBoundingClientRect();
-      const row = target.getBoundingClientRect();
-      if (row.bottom > bounds.bottom)
-        nav.scrollTop += row.bottom - bounds.bottom;
-      else if (row.top < bounds.top) nav.scrollTop -= bounds.top - row.top;
+    const element = nav.current;
+    if (!element) return;
+    element.scrollTop = store.get(scrollTopAtom);
+    return () => {
+      store.set(scrollTopAtom, element.scrollTop);
     };
-    const remember = (event: FocusEvent) => {
-      if (!(event.target instanceof HTMLElement)) return;
-      const key =
-        event.target.closest<HTMLElement>("[data-tree-row]")?.dataset.file;
-      if (key) store.set(selectedRowAtom, key);
-    };
-    const handle = (event: KeyboardEvent) => {
+  }, [store]);
+  useLayoutEffect(() => {
+    if (document.activeElement !== document.body) return;
+    const key = store.get(selectedRowAtom);
+    focus(keys.includes(key) ? key : (expanded.at(-1) ?? paths.readme));
+  }, [store, keys, expanded]);
+
+  const move = (offset: number) => {
+    const key = keys[keys.indexOf(selected()) + offset];
+    if (key) focus(key);
+  };
+  const next = () => move(1);
+  const previous = () => move(-1);
+  const first = () => focus(keys[0]);
+  const last = () => focus(keys[keys.length - 1]);
+  const toggle = (key: string) => {
+    const folder = items.find((item) => item.key === key);
+    if (folder?.kind === "directory") open(folder);
+  };
+  const left = (event: KeyboardEvent) => {
+    const key = selected();
+    const parent = key === "more" ? "guestbook" : key.split("/")[0];
+    if (expanded.includes(key)) toggle(key);
+    else if (parent && parent !== key) focus(parent);
+    else if (event.key === "Escape") back?.();
+  };
+  const right = (event: KeyboardEvent) => {
+    const key = selected();
+    const child = keys.at(keys.indexOf(key) + 1);
+    if (expanded.includes(key)) {
+      if (child?.startsWith(`${key}/`)) focus(child);
+    } else if (!event.repeat) toggle(key);
+  };
+  useShortcuts({
+    ArrowDown: next,
+    j: next,
+    ArrowUp: previous,
+    k: previous,
+    Home: first,
+    g: first,
+    End: last,
+    G: last,
+    ArrowLeft: left,
+    h: left,
+    Escape: left,
+    ArrowRight: right,
+    l: right,
+    ":": shell,
+    "?": help,
+    Enter: (event) => {
       if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.altKey ||
-        event.metaKey ||
-        event.ctrlKey ||
-        !element.getClientRects().length
+        event.target instanceof HTMLElement &&
+        event.target.closest("button,a")
       )
-        return;
-      const key = store.get(selectedRowAtom);
-      const pos = index.get(key) ?? 0;
-      const target = rows.get(key);
-      const parent = key === "more" ? "guestbook" : key.split("/")[0];
-      switch (event.key) {
-        case "j":
-        case "ArrowDown":
-          focus(keys[Math.min(pos + 1, keys.length - 1)]);
-          break;
-        case "k":
-        case "ArrowUp":
-          focus(keys[Math.max(0, pos - 1)]);
-          break;
-        case "Home":
-        case "g":
-          focus(keys[0]);
-          break;
-        case "End":
-        case "G":
-          focus(keys[keys.length - 1]);
-          break;
-        case "h":
-        case "ArrowLeft":
-        case "Escape":
-          if (expanded.includes(key)) target?.click();
-          else if (parent && parent !== key) focus(parent);
-          else if (event.key === "Escape") back?.();
-          break;
-        case "l":
-        case "ArrowRight":
-          if (target?.ariaExpanded === "false" && !event.repeat) target.click();
-          else if (
-            target?.ariaExpanded === "true" &&
-            keys[pos + 1]?.startsWith(`${key}/`)
-          )
-            focus(keys[pos + 1]);
-          break;
-        case ":":
-          shell();
-          break;
-        case "?":
-          help();
-          break;
-        case "Enter":
-          if (
-            event.target instanceof HTMLElement &&
-            event.target.closest("button,a")
-          )
-            return;
-          target?.click();
-          break;
-        default:
-          return;
-      }
-      event.preventDefault();
-    };
-    nav.addEventListener("focusin", remember);
-    window.addEventListener("keydown", handle);
-    if (!element.contains(document.activeElement)) {
-      const selected = store.get(selectedRowAtom);
-      focus(rows.has(selected) ? selected : (expanded.at(-1) ?? paths.readme));
-    }
-    return () => {
-      nav.removeEventListener("focusin", remember);
-      window.removeEventListener("keydown", handle);
-    };
-  }, [root, store, expanded, shell, help, back]);
+        return false;
+      controls.current.get(selected())?.click();
+    },
+  });
+  return { nav, register, select };
 };

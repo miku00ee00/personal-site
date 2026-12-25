@@ -4,10 +4,8 @@ import { z } from "zod";
 
 import { queryConfigs } from "#lib/server/config/config.service";
 import { LIKES, VISITS } from "#lib/shared/config";
-import {
-  queryTerminalDocument,
-  terminalText,
-} from "#terminal/services/document.service";
+import { terminalText } from "#terminal/services/document.service";
+import { readPublishedFile } from "#terminal/services/file.service";
 
 export const queryCounters = async () => {
   const values = await queryConfigs(LIKES, VISITS);
@@ -15,6 +13,6 @@ export const queryCounters = async () => {
 };
 
 export const cat = async (path: string) => {
-  const document = await queryTerminalDocument(z.string().parse(path));
-  return document ? terminalText(document) : "File no longer available.";
+  const file = await readPublishedFile(z.string().parse(path));
+  return file.kind === "text" ? file.body : terminalText(file);
 };

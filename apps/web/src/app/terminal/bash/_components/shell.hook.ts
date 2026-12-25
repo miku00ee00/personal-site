@@ -4,24 +4,19 @@ import { useRef, useState } from "react";
 
 import { logout } from "#lib/server/actions/visitor.actions";
 import { cat } from "#terminal/actions/file.actions";
-import { readPublicFile } from "#terminal/browser/public-file.browser";
-import type {
-  FileNode,
-  LocalFile,
-  VirtualFile,
-} from "#terminal/helpers/files.helper";
+import type { FileNode } from "#terminal/helpers/files.helper";
 
 import { historyAtom, linesAtom, serialAtom } from "./bash.atom";
 import {
   complete,
-  fileSystem,
+  type FileSystem,
   interpret,
   safeCommand,
 } from "./commands.helper";
 
 export type ShellContext = Readonly<{
-  files: readonly FileNode[];
-  text: Record<LocalFile["key"] | VirtualFile["key"], string>;
+  fs: FileSystem;
+  text: Record<Extract<FileNode, { kind: "local" | "virtual" }>["key"], string>;
   admin: boolean;
   cwd: string;
   env: Map<string, string>;
@@ -40,17 +35,16 @@ export type ShellActions = Readonly<{
 }>;
 
 export const useShell = (
-  { files, text: bodies, admin, cwd, env }: ShellContext,
+  { fs, text: bodies, admin, cwd, env }: ShellContext,
   actions: ShellActions,
 ) => {
   const store = useStore();
   const [history, setHistory] = useAtom(historyAtom);
   const position = useRef(history.length);
   const draft = useRef("");
-  const task = useRef<AbortController | null>(null);
+  const task = useRef<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [lines, setLines] = useAtom(linesAtom);
-  const fs = fileSystem(files);
 
   const write = (command: string, text = "") => {
     const id = store.get(serialAtom) + 1;
@@ -74,19 +68,16 @@ export const useShell = (
       setLines((prev) =>
         prev.map((line) => (line.id === id ? { ...line, text } : line)),
       );
-    const wait = async (
-      action: (signal: AbortSignal) => Promise<string | void>,
-    ) => {
-      const controller = new AbortController();
-      task.current = controller;
+    const wait = async (action: () => Promise<string | void>) => {
+      task.current = id;
       setBusy(true);
       try {
-        const text = await action(controller.signal);
-        if (!controller.signal.aborted && text !== undefined) output(text);
+        const text = await action();
+        if (task.current === id && text !== undefined) output(text);
       } catch {
-        if (!controller.signal.aborted) output("Request failed. Try again.");
+        if (task.current === id) output("Request failed. Try again.");
       } finally {
-        if (task.current === controller) {
+        if (task.current === id) {
           task.current = null;
           setBusy(false);
         }
@@ -103,14 +94,9 @@ export const useShell = (
         return setLines([]);
       case "cat": {
         const { file } = result;
-        if (file.kind === "text") return output(file.body);
         if (file.kind === "local" || file.kind === "virtual")
           return output(bodies[file.key]);
-        return wait((signal) =>
-          file.kind === "public"
-            ? readPublicFile(file.href, signal)
-            : cat(file.key),
-        );
+        return wait(() => cat(file.key));
       }
       case "less":
       case "vim":
@@ -140,7 +126,6 @@ export const useShell = (
   };
 
   const cancel = () => {
-    task.current?.abort();
     task.current = null;
     setBusy(false);
     write("^C");

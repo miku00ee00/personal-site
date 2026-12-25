@@ -1,17 +1,32 @@
 import "server-only";
+import { readFile as readText } from "node:fs/promises";
+import { join } from "node:path";
+
+import {
+  resolveRobots,
+  resolveSitemap,
+} from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
+
 import { queryConfig } from "#lib/server/config/config.service";
+import {
+  queryFeed,
+  queryLlms,
+  querySitemap,
+} from "#lib/server/content/public-files.service";
 import { LIKES, SITE, VISITS } from "#lib/shared/config";
-import { paths, publicFiles } from "#lib/shared/terminal/location.helper";
+import { ROUTES } from "#lib/shared/routes/routes.const";
+import { robots } from "#lib/shared/routes/site-metadata.helper";
+import { paths } from "#lib/shared/terminal/location.helper";
 import {
   environmentText,
   publicEnvironment,
 } from "#terminal/helpers/environment.helper";
 import {
-  helpFile,
-  likesFile,
+  helpText,
+  likesText,
   localFile,
   textFile,
-  visitsFile,
+  visitsText,
 } from "#terminal/helpers/files.helper";
 
 import { queryTerminalDocument } from "./document.service";
@@ -31,7 +46,7 @@ export const readFile = async (path: string, admin: boolean) => {
     case paths.newNote:
       return localFile(path);
     case paths.help:
-      return helpFile;
+      return textFile(path, helpText);
     case paths.readme:
     case paths.env: {
       const { author, title, readme } = await queryShellSettings();
@@ -43,13 +58,30 @@ export const readFile = async (path: string, admin: boolean) => {
           );
     }
     case paths.likes:
-      return likesFile(await queryConfig(LIKES));
+      return textFile(path, likesText(await queryConfig(LIKES)));
     case paths.views:
-      return visitsFile(await queryConfig(VISITS));
+      return textFile(path, visitsText(await queryConfig(VISITS)));
   }
 
-  const href = publicFiles.find((url) => url.slice(1) === path);
-  if (href) return { kind: "public" as const, key: path, name: path, href };
+  return readPublishedFile(path);
+};
+
+export const readPublishedFile = async (path: string) => {
+  switch (`/${path}`) {
+    case ROUTES.LLMS:
+      return textFile(path, await queryLlms());
+    case ROUTES.RSS:
+      return textFile(path, await queryFeed());
+    case ROUTES.ROBOTS:
+      return textFile(path, resolveRobots(robots));
+    case ROUTES.SITEMAP:
+      return textFile(path, resolveSitemap(await querySitemap()));
+    case ROUTES.FAVICON:
+      return textFile(
+        path,
+        await readText(join(process.cwd(), "public/favicon.svg"), "utf8"),
+      );
+  }
   return (
     (await queryTerminalDocument(path)) ??
     textFile(path, "File no longer available.", "document.md")

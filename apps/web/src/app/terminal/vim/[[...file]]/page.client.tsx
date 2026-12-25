@@ -7,24 +7,20 @@ import { usePublication } from "#terminal/components/guestbook/publication.hook"
 import { Header } from "#terminal/components/header/header.component";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
 import { LocalContent } from "#terminal/components/workspace/local-file.component";
-import type {
-  OpenFile,
-  PublicFile,
-  TextFile,
-} from "#terminal/helpers/files.helper";
+import type { FileContent, TextFile } from "#terminal/helpers/files.helper";
 
 import { Editor } from "../_components/editor.component";
 
 const Vim = ({
   admin,
   file,
-}: Readonly<{ admin: boolean; file?: OpenFile }>) => {
+}: Readonly<{ admin: boolean; file?: FileContent }>) => {
   const { bfcacheId } = useRouter();
   const terminal = useTerminalNavigation();
   const path = file?.key ?? "";
   const exit = () => terminal.close(path);
   const { publish, dialog } = usePublication(exit);
-  const editor = (source?: TextFile | PublicFile) => (
+  const editor = (source?: TextFile) => (
     <Editor
       key={bfcacheId}
       file={source}

@@ -16,30 +16,40 @@ import {
   environmentText,
   publicEnvironment,
 } from "#terminal/helpers/environment.helper";
-import { filesFor, type Directory } from "#terminal/helpers/files.helper";
+import {
+  helpText,
+  likesText,
+  visitsText,
+  type Directory,
+} from "#terminal/helpers/files.helper";
 import { useCounters } from "#terminal/hooks/counters.hook";
 import { useMusic } from "#terminal/hooks/music.hook";
 
 import { CommandLine } from "./_components/command-line.component";
+import type { FileSystem } from "./_components/commands.helper";
 
 const Bash = ({
   admin,
-  directory,
+  fs,
+  stats,
   site,
 }: Readonly<{
   admin: boolean;
-  directory: Directory;
+  fs: FileSystem;
+  stats: Directory["stats"];
   site: { author: string; title: string; readme: string };
 }>) => {
   const { cwd } = useProgramLocation("bash");
   const terminal = useTerminalNavigation();
   const preferences = usePreferences(Boolean(useAtomValue(deskAtom)));
   const draft = useDraftFile();
-  const { counters, addLike } = useCounters(directory.stats);
-  const files = filesFor(directory, counters);
+  const { likes, visits, addLike } = useCounters(stats);
   const env = publicEnvironment(site.author, admin, site.title);
   const text = {
     [paths.readme]: site.readme,
+    [paths.help]: helpText,
+    [paths.likes]: likesText(likes),
+    [paths.views]: visitsText(visits),
     [paths.env]: environmentText(env),
     [paths.preferences]: preferences.file.body,
     [paths.newNote]: draft.body,
@@ -52,7 +62,7 @@ const Bash = ({
       <CommandLine
         context={{
           admin,
-          files,
+          fs,
           text,
           env,
           cwd,

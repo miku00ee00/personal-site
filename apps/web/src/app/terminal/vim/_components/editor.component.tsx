@@ -9,8 +9,7 @@ import {
   ansi,
   terminalMedia as media,
 } from "#terminal/design/tokens/terminal.stylex";
-import type { PublicFile, TextFile } from "#terminal/helpers/files.helper";
-import { useFileContent } from "#terminal/hooks/file-content.hook";
+import type { TextFile } from "#terminal/helpers/files.helper";
 
 const styles = stylex.create({
   body: {
@@ -70,7 +69,7 @@ const styles = stylex.create({
 });
 
 type Props = Readonly<{
-  file?: PublicFile | TextFile;
+  file?: TextFile;
   exit: () => void;
   action?: { label: string; run: () => void };
 }>;
@@ -83,7 +82,6 @@ const arrows = new Map([
 ]);
 
 export const Editor = ({ file, exit, action }: Props) => {
-  const { content, error } = useFileContent(file);
   const [confirming, setConfirming] = useState(false);
   const [buffer, setBuffer] = useState<string>();
   const [insert, setInsert] = useState(false);
@@ -94,10 +92,10 @@ export const Editor = ({ file, exit, action }: Props) => {
   const pending = useRef("");
   const register = useRef("");
   const search = useRef("");
-  const write = file?.kind === "text" ? file.write : undefined;
+  const write = file?.write;
   const readonly = Boolean(file && !write);
-  const saved = !file ? "" : error ? "Could not open file." : content;
-  const text = buffer ?? saved ?? "";
+  const saved = file?.body ?? "";
+  const text = buffer ?? saved;
   const dirty = buffer !== undefined && text !== saved;
 
   useLayoutEffect(() => {
@@ -322,7 +320,6 @@ export const Editor = ({ file, exit, action }: Props) => {
       <textarea
         ref={area}
         aria-label="Vim buffer"
-        aria-busy={saved === undefined}
         readOnly={!insert}
         value={text}
         spellCheck={false}

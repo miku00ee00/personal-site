@@ -168,8 +168,14 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
   The virtual environment contains only public site data.
 - `cat`, `less` and `vim` share a [document cache](../apps/web/src/app/terminal/_services/document.service.ts).
   Invalidate `post(id)`, `thoughts` or `config(GUESTBOOK)` after out-of-band edits.
-- The [directory](../apps/web/src/app/terminal/_services/directory.service.ts) revalidates after 10 minutes.
-  Tree and Bash refresh both counters on the client. Catch-up hearts never write likes.
+  [Public files](../apps/web/src/app/terminal/_services/file.service.ts) load on the server.
+  Only local drafts and preferences need browser storage.
+- The terminal uses internal Next.js serializers for `robots.txt` and `sitemap.xml`.
+  After upgrading Next.js, compare both files with their public responses.
+- The [directory](../apps/web/src/app/terminal/_services/directory.service.ts) and
+  [Bash index](../apps/web/src/app/terminal/bash/page.tsx) revalidate after 10 minutes.
+  Tree and Bash refresh both counters on the client. Only Tree delays the animation.
+  Catch-up hearts never write likes.
 - `vim guestbook/new.md` edits a local draft. `:wq` saves and closes it.
   Confirming `guestbook publish` makes the [entry](../apps/web/src/lib/server/desk/guestbook.service.ts)
   public immediately, including the email address.

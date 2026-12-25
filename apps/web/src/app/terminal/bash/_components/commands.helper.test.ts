@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { textFile, type ReadableFile } from "#terminal/helpers/files.helper";
+import { localFile, type ReadableFile } from "#terminal/helpers/files.helper";
 
 import {
   complete,
@@ -13,7 +13,6 @@ const article = (id: string, name: string): ReadableFile => ({
   key: `posts/${id}`,
   name,
   kind: "document",
-  id,
 });
 const posts = [
   article("first", "Hello World"),
@@ -22,17 +21,17 @@ const posts = [
   article("fourth", "随笔"),
 ];
 const fs = fileSystem([
-  textFile("README.md", "Welcome"),
+  { kind: "virtual", key: "README.md", name: "README.md" },
   { kind: "directory", key: "posts", name: "posts/", children: posts },
   { kind: "auth", key: "auth", name: "auth", href: "/auth" },
   { kind: "link", key: "dashboard", name: "dashboard", href: "/dashboard" },
-  textFile(".env", "USER=guest"),
-  textFile(".nestrc", "LAMP=on"),
+  { kind: "virtual", key: ".env", name: ".env" },
+  localFile(".nestrc"),
   {
     kind: "directory",
     key: "guestbook",
     name: "guestbook/",
-    children: [textFile("guestbook/new.md", "Draft")],
+    children: [localFile("guestbook/new.md")],
   },
 ]);
 const tab = (line: string, cwd = "") => complete(fs, cwd, line, line.length);
@@ -66,6 +65,16 @@ test("file completion preserves prefixes, case, Unicode and directory constraint
   expect(tab("less /posts/随").value).toBe("less /posts/随笔.md ");
   expect(tab("vim guestbook/n").value).toBe("vim guestbook/new.md ");
   expect(tab("cat r").matches).toEqual([]);
+});
+
+test("the shell index stores each folder's children only under its own path", () => {
+  expect(fs.get("")?.find(({ name }) => name === "posts")).toEqual({
+    name: "posts",
+    directory: true,
+  });
+  expect(fs.get("posts")).toHaveLength(posts.length);
+  expect(run("ls").type).toBe("print");
+  expect(tab("cat ").matches).not.toContain("dashboard");
 });
 
 test("ls, cat and less agree on filenames, including duplicate titles and IDs", () => {
