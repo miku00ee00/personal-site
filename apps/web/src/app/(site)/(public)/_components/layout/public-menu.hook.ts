@@ -14,7 +14,7 @@ import { deskWideQuery } from "../../_design/layout.stylex";
 
 type Panel = "navigation" | "music";
 
-export function useDeskMenu(pathname: string) {
+export function usePublicMenu(pathname: string) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const open = panel === "navigation";
   const musicTrigger = useRef<HTMLButtonElement>(null);
@@ -58,7 +58,7 @@ export function useDeskMenu(pathname: string) {
   const focusControl = (target: Panel) => {
     const selector =
       target === "navigation"
-        ? "#desk-navigation a"
+        ? "#public-navigation a"
         : "#nav-record-panel button";
     root.current?.querySelector<HTMLElement>(selector)?.focus();
   };

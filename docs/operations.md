@@ -14,25 +14,18 @@ Keep secrets out of Git and replace local credentials in production.
 
 ## Host development
 
-Use [Bun](../package.json) and Node.js 22.18+ (24 in Compose and CI).
-Keep `.env.development` at the repository root and run the following commands there.
-After [Compose setup](../README.md#getting-started), leave PostgreSQL and storage running.
-Compose reserves port 3000.
-
-```sh
-docker compose stop web
-just install
-just dev
-```
+Use [Bun](../package.json) and Node.js 22.18+ (24 in CI).
+Keep `.env.development` at the repository root and run commands there.
+[`just services`](../Justfile) starts PostgreSQL and S3 with [Compose](../compose.yaml).
 
 The [Justfile](../Justfile) loads `.env.example` and then `.env.development`
-for local web and data tasks. `just dev` and `just start` default to port 3001.
+for local web and data tasks. `just dev` and `just start` default to port 3000.
 Override it with `PORT` or `--port`. Preview a production build locally with
 `just build && just start`. Use the Bun commands below for deployment.
 
-Without just, run `bun --env-file=.env.example --env-file=.env.development run dev --port 3001`.
+Without just, run `bun --env-file=.env.example --env-file=.env.development run dev`.
 Reuse both flags for database, storage, build and start commands.
-If uploads or playback fail on 3001, check bucket CORS overrides against
+If uploads or playback fail, check bucket CORS overrides against
 [Compose](../compose.yaml). For LAN access, add the host to
 [`allowedDevOrigins`](../apps/web/next.config.mts).
 
@@ -46,7 +39,7 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
 ## Build configuration
 
 - [Next.js](../apps/web/next.config.mts) resolves and traces dependencies from
-  the workspace root. Build output and the Compose cache live in `apps/web/.next/`.
+  the workspace root. Build output lives in `apps/web/.next/`.
 - [Site](<../apps/web/src/app/(site)/layout.tsx>) and [terminal](../apps/web/src/app/terminal/layout.tsx)
   own separate root layouts, components and StyleX entry points. Use `#site/*`
   and `#terminal/*` for their private folders. Keep UI out of `#lib/*`.
@@ -69,8 +62,8 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
 
 Keep `site` private with a dedicated table owner. Review [tables](../apps/web/src/lib/server/db/db.table.ts)
 and [views](../apps/web/src/lib/server/db/db.view.ts), back up data, then run `bun run db:push`
-before building. Initialize an empty database with `bun run db:reset --if-empty`.
-Compose does this automatically.
+before building. To add welcome entries locally, run `just storage-audio` and
+`bun --env-file=.env.example --env-file=.env.development run db:reset --if-empty`.
 
 **Both commands below erase all site data in `DATABASE_URL`.** Use a disposable
 database. The host shortcuts `just db-reset` and `just db-seed` ask for confirmation.

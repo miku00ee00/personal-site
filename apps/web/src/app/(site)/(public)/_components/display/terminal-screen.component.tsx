@@ -4,11 +4,11 @@ import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
+import { birdWakeMs, NestBird } from "#site/components/ui/nest-bird.component";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import { displayMaterial } from "../../_design/materials.stylex";
-import { birdWakeMs, NestBird } from "./nest-bird.component";
 import { useTerminalFrame } from "./terminal-frame.hook";
 
 const sweep = stylex.keyframes({

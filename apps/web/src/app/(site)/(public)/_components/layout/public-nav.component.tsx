@@ -9,10 +9,10 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { objectMarker } from "../../_design/object-feedback.stylex";
-import type { useDeskMenu } from "./desk-menu.hook";
-import { DeskLink } from "./desk-navigation.component";
-import { shell } from "./desk-shell.style";
 import { navigation } from "./navigation.const";
+import { PublicLink } from "./public-link.component";
+import type { usePublicMenu } from "./public-menu.hook";
+import { shell } from "./public-shell.style";
 
 const styles = stylex.create({
   root: { display: "contents" },
@@ -73,10 +73,10 @@ const styles = stylex.create({
     transitionDelay: "70ms, 70ms, 0s",
   },
 });
-export function DeskNav({
+export function PublicNav({
   pathname,
   menu,
-}: Readonly<{ pathname: string; menu: ReturnType<typeof useDeskMenu> }>) {
+}: Readonly<{ pathname: string; menu: ReturnType<typeof usePublicMenu> }>) {
   return (
     <div
       {...stylex.props(styles.root)}
@@ -87,7 +87,7 @@ export function DeskNav({
         type="button"
         {...stylex.props(styles.trigger, foundation.focus)}
         aria-expanded={menu.open}
-        aria-controls="desk-navigation"
+        aria-controls="public-navigation"
         onClick={(event) => menu.toggle("navigation", event)}
         onKeyDown={(event) => menu.keyDown("navigation", event)}
       >
@@ -97,7 +97,7 @@ export function DeskNav({
         </Magnetic>
       </button>
       <nav
-        id="desk-navigation"
+        id="public-navigation"
         inert={menu.hidden}
         {...stylex.props(
           styles.links,
@@ -109,7 +109,7 @@ export function DeskNav({
         {navigation
           .filter((item) => item.href !== "/")
           .map((item) => (
-            <DeskLink
+            <PublicLink
               key={item.href}
               href={item.href}
               onClick={menu.close}
@@ -139,7 +139,7 @@ export function DeskNav({
                   )}
                 />
               </Magnetic>
-            </DeskLink>
+            </PublicLink>
           ))}
       </nav>
     </div>

@@ -1,34 +1,4 @@
 services:
-  web:
-    build:
-      dockerfile_inline: |
-        FROM oven/bun:1.5.0 AS bun
-        FROM node:24-bookworm-slim
-        RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-        COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
-        WORKDIR /app
-    depends_on:
-      postgres:
-        condition: service_healthy
-      storage:
-        condition: service_healthy
-    # The browser and web server both reach S3 at 127.0.0.1:8333.
-    network_mode: service:storage
-    volumes:
-      - .:/app
-      - modules:/app/node_modules
-      - next:/app/apps/web/.next
-    env_file: .env.example
-    environment:
-      DATABASE_URL: &database-url postgresql://site:site-local@postgres:5432/personal_site
-      DATABASE_MIGRATION_URL: *database-url
-    command: >
-      sh -ec 'bun install --frozen-lockfile &&
-      bun --env-file=.env.development run storage:audio &&
-      bun run db:push &&
-      bun run db:reset --if-empty &&
-      exec bun run dev --hostname 0.0.0.0'
-
   postgres:
     image: postgres:17
     environment:
@@ -45,7 +15,7 @@ services:
 
   storage:
     image: chrislusf/seaweedfs:4.59
-    command: mini -s3.config=/s3.json -s3.allowedOrigins=http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://127.0.0.1:3001
+    command: mini -s3.config=/s3.json -s3.allowedOrigins=http://localhost:3000,http://127.0.0.1:3000
     configs:
       - source: s3
         target: /s3.json
@@ -53,9 +23,7 @@ services:
       AWS_ACCESS_KEY_ID: site-local
       AWS_SECRET_ACCESS_KEY: site-local-storage
       S3_BUCKET: personal-site
-    ports:
-      - "127.0.0.1:3000:3000"
-      - "127.0.0.1:8333:8333"
+    ports: ["127.0.0.1:8333:8333"]
     volumes: ["storage:/data"]
     healthcheck:
       test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://127.0.0.1:8333/"]
@@ -72,7 +40,5 @@ configs:
       }]}
 
 volumes:
-  modules:
-  next:
   postgres:
   storage:

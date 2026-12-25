@@ -12,7 +12,7 @@ import { font } from "#site/design/tokens/typography.stylex";
 import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
-import type { useDeskMenu } from "../layout/desk-menu.hook";
+import type { usePublicMenu } from "../layout/public-menu.hook";
 import { RecordMode } from "./record-mode.component";
 import { RecordSpectrum } from "./record-spectrum.component";
 
@@ -103,7 +103,7 @@ const styles = stylex.create({
 export function NavRecord({
   home,
   menu,
-}: Readonly<{ home: boolean; menu: ReturnType<typeof useDeskMenu> }>) {
+}: Readonly<{ home: boolean; menu: ReturnType<typeof usePublicMenu> }>) {
   const player = usePlayback();
   const wide = useWideDesk();
   const playing = player?.state === "playing";

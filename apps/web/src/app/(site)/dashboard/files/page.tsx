@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { z } from "zod";
 
 import { requireAdminPage } from "#lib/server/auth/session.service";
@@ -6,7 +5,6 @@ import { getPublicUrl, listObjects } from "#lib/server/s3/s3.service";
 import { displayFileName, folderPrefix } from "#lib/shared/files/file.helper";
 import { filePathSchema, folderSchema } from "#lib/shared/files/file.schema";
 
-import Loading from "../_components/loading.component";
 import FileExplorer from "./_components/file-explorer.component";
 
 type Props = {
@@ -16,7 +14,7 @@ type Props = {
   }>;
 };
 
-const FilesData = async ({ searchParams }: Props) => {
+export default async function Page({ searchParams }: Props) {
   await requireAdminPage();
   const params = await searchParams;
   const folder = folderSchema.catch("").parse(params.folder);
@@ -60,13 +58,5 @@ const FilesData = async ({ searchParams }: Props) => {
       next={next}
       firstPage={!token}
     />
-  );
-};
-
-export default function Page(props: Props) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <FilesData {...props} />
-    </Suspense>
   );
 }

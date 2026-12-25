@@ -10,7 +10,7 @@ import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
 import { deskMaterial, objectShadow } from "../../_design/materials.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
-import { DeskLink } from "../layout/desk-navigation.component";
+import { PublicLink } from "../layout/public-link.component";
 import { ObjectFeedback } from "../object-feedback.component";
 
 const styles = stylex.create({
@@ -116,7 +116,7 @@ export function Letter({
     <div {...stylex.props(styles.letter, objectMarker)}>
       <span {...stylex.props(styles.letterUnder)} />
       <div {...stylex.props(styles.letterFront)}>
-        <DeskLink
+        <PublicLink
           href="/thoughts"
           aria-label="Read thoughts"
           {...stylex.props(foundation.objectLink, styles.letterSheet)}
@@ -124,7 +124,7 @@ export function Letter({
           <span {...stylex.props(styles.letterHeader)}>{config.heading}</span>
           <span {...stylex.props(styles.letterCopy)}>{config.body}</span>
           <span {...stylex.props(styles.signature)}>{config.signature}</span>
-        </DeskLink>
+        </PublicLink>
         <span {...stylex.props(styles.clip)} aria-hidden="true" />
       </div>
       <ObjectFeedback label={name} xstyle={styles.letterFrame} />

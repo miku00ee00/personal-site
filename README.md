@@ -4,34 +4,27 @@ A personal site and single-owner CMS built with Next.js, StyleX, PostgreSQL and 
 
 ## Getting started
 
-Set a private `ADMIN_TOKEN` in `.env.development`. Docker Compose supplies the
-other required settings from [.env.example](./.env.example).
+Use the [pinned Bun version](./package.json), [just](https://just.systems/) and
+Docker Compose. Set a private `ADMIN_TOKEN` in `.env.development`. The Justfile
+loads local defaults from [.env.example](./.env.example).
 
 ```sh
-docker compose up -d
+just services
+just install
+just db-push
+just dev
 ```
 
 Open the [site](http://localhost:3000) or [sign in](http://localhost:3000/auth).
-Follow startup with `docker compose logs -f web`. Stop with `docker compose stop`.
+Stop PostgreSQL and S3 with `docker compose stop`.
 
 ## Development
-
-Use the [pinned Bun version](./package.json) and [just](https://just.systems/).
-After Compose setup, run the [web app](./apps/web/package.json) on the host
-at [localhost:3001](http://localhost:3001) with hot reloading.
-
-```sh
-docker compose stop web
-just install
-just dev
-```
 
 Run `just` to list [tasks](./Justfile). Use `just dev --port 3100` to change
 the port or `just build && just start` for a local production preview.
 See [host development](./docs/operations.md#host-development) for environment settings.
 
 The underlying Bun scripts still work from the repository root.
-To run Bun commands in the container, prefix them with `docker compose exec web`.
 Run `just fmt-fix <paths>` and `just lint-fix <paths>` on changed files.
 
 Add custom rules to the [Oxlint plugin](./packages/oxlint-plugin/index.mts)

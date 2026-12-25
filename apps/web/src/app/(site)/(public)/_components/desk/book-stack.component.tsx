@@ -9,7 +9,7 @@ import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
 import { deskMaterial, objectShadow } from "../../_design/materials.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
-import { DeskLink } from "../layout/desk-navigation.component";
+import { PublicLink } from "../layout/public-link.component";
 import { ObjectFeedback } from "../object-feedback.component";
 
 const styles = stylex.create({
@@ -125,7 +125,7 @@ export function BookStack({
 }: Readonly<Pick<Extract<DeskItem, { type: "books" }>, "name" | "config">>) {
   return (
     <div {...stylex.props(styles.books, objectMarker)}>
-      <DeskLink
+      <PublicLink
         href="/posts"
         aria-label="Browse posts"
         {...stylex.props(foundation.objectLink)}
@@ -137,7 +137,7 @@ export function BookStack({
           <span {...stylex.props(styles.bookAuthor)}>{config.author}</span>
           <span {...stylex.props(styles.bookmark)} />
         </span>
-      </DeskLink>
+      </PublicLink>
       <ObjectFeedback label={name} xstyle={styles.bookFrame} />
     </div>
   );

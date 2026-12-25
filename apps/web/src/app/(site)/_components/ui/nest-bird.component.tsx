@@ -36,7 +36,10 @@ const styles = stylex.create({
     transitionDuration: motionToken.normal,
   },
   sleep: {
-    animationName: drift,
+    animationName: {
+      default: drift,
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
     animationDuration: "4s",
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
@@ -44,23 +47,32 @@ const styles = stylex.create({
   eye: {
     animationIterationCount: "infinite",
     transformOrigin: "23px 11px",
-    animationName: blink,
+    animationName: {
+      default: blink,
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
     animationDuration: `${birdWakeMs}ms`,
   },
   wake: {
-    animationName: wake,
+    animationName: {
+      default: wake,
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
     animationDuration: `${birdWakeMs}ms`,
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
   },
 });
 
-export const NestBird = ({ awake }: Readonly<{ awake: boolean }>) => (
+export const NestBird = ({
+  awake,
+  xstyle,
+}: Readonly<{ awake: boolean; xstyle?: stylex.StyleXStyles }>) => (
   <svg
     viewBox="0 0 36 26"
     aria-hidden="true"
     shapeRendering="crispEdges"
-    {...stylex.props(styles.bird)}
+    {...stylex.props(styles.bird, xstyle)}
   >
     {!awake && (
       <path

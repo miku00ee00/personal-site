@@ -1,25 +1,36 @@
 "use client";
-import { useAtomValue, useSetAtom } from "jotai";
-import { useSyncExternalStore } from "react";
 
-import { resolvedThemeAtom, themeAtom } from "./theme.atom";
-import { Theme } from "./theme.const";
-const subscribe = () => () => {};
-const clientSnapshot = () => true;
-const serverSnapshot = () => false;
+import { useSetAtom, useStore } from "jotai";
+import { useCallback, useSyncExternalStore } from "react";
 
-/** Each hydration boundary starts with the server snapshot, even if the store is already mounted. */
-const useHydrated = () =>
-  useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
+import {
+  initialTheme,
+  setThemePreferenceAtom,
+  themeStateAtom,
+} from "./theme.atom";
+import { resolveTheme } from "./theme.helper";
+
+// A streamed boundary can hydrate after another subscriber has restored the preference.
+const useThemeSnapshot = () => {
+  const store = useStore();
+  const subscribe = useCallback(
+    (notify: () => void) => store.sub(themeStateAtom, notify),
+    [store],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => store.get(themeStateAtom),
+    () => initialTheme,
+  );
+};
 
 export const useThemePreference = () => {
-  const hydrated = useHydrated();
-  const preference = useAtomValue(themeAtom);
-  const setPreference = useSetAtom(themeAtom);
-  return [hydrated ? preference : Theme.SYSTEM, setPreference] as const;
+  const { preference } = useThemeSnapshot();
+  const setPreference = useSetAtom(setThemePreferenceAtom);
+  return [preference, setPreference] as const;
 };
+
 export const useResolvedTheme = () => {
-  const hydrated = useHydrated();
-  const theme = useAtomValue(resolvedThemeAtom);
-  return hydrated ? theme : Theme.LIGHT;
+  const { preference, systemDark } = useThemeSnapshot();
+  return resolveTheme(preference, systemDark);
 };

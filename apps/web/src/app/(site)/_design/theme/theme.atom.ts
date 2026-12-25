@@ -10,7 +10,7 @@ import {
   THEME_PREFERENCE_ATTRIBUTE,
 } from "./theme.const";
 import { parseTheme, resolveTheme } from "./theme.helper";
-import type { ThemePreference, ResolvedTheme } from "./theme.type";
+import type { ThemePreference } from "./theme.type";
 
 type ThemeState = Readonly<{
   preference: ThemePreference;
@@ -25,14 +25,14 @@ type ThemeUpdate =
     }>
   | Readonly<{ type: "system"; systemDark: boolean }>;
 
-const initialTheme: ThemeState = {
+export const initialTheme: ThemeState = {
   preference: Theme.SYSTEM,
   systemDark: false,
 };
 const displayedTheme = atom(initialTheme);
 const desiredTheme = atom(initialTheme);
 
-const stateAtom = atom(
+export const themeStateAtom = atom(
   (get) => get(displayedTheme),
   (get, set, update: ThemeUpdate) => {
     const current = get(desiredTheme);
@@ -69,7 +69,7 @@ const stateAtom = atom(
   },
 );
 
-stateAtom.onMount = (update) => {
+themeStateAtom.onMount = (update) => {
   const media = matchMedia(THEME_MEDIA_QUERY);
   let preference: ThemePreference = Theme.SYSTEM;
   try {
@@ -105,14 +105,14 @@ stateAtom.onMount = (update) => {
   };
 };
 
-export const themeAtom = atom(
-  (get) => get(stateAtom).preference,
+export const setThemePreferenceAtom = atom(
+  null,
   (
     get,
     set,
     update: ThemePreference | ((previous: ThemePreference) => ThemePreference),
   ) =>
-    set(stateAtom, {
+    set(themeStateAtom, {
       type: "preference",
       preference:
         typeof update === "function"
@@ -121,8 +121,3 @@ export const themeAtom = atom(
       persist: true,
     }),
 );
-
-export const resolvedThemeAtom = atom<ResolvedTheme>((get) => {
-  const { preference, systemDark } = get(stateAtom);
-  return resolveTheme(preference, systemDark);
-});

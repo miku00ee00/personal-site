@@ -1,27 +1,15 @@
-import { Suspense } from "react";
-import { z } from "zod";
-
 import { requireAdminPage } from "#lib/server/auth/session.service";
 import { listManagedGuestbook } from "#lib/server/desk/guestbook.service";
 
-import Loading from "../_components/loading.component";
+import {
+  pageIndexSchema,
+  type PaginatedPageProps,
+} from "../_lib/pagination.schema";
 import { GuestbookManager } from "./_components/guestbook-manager.component";
-type Props = Readonly<{ searchParams: Promise<{ page?: string }> }>;
-async function Data({ searchParams }: Props) {
+
+export default async function Page({ searchParams }: PaginatedPageProps) {
   await requireAdminPage();
-  const page = z.coerce
-    .number()
-    .int()
-    .min(0)
-    .max(100000)
-    .catch(0)
-    .parse((await searchParams).page ?? 0);
-  return <GuestbookManager {...await listManagedGuestbook(page)} page={page} />;
-}
-export default function Page(props: Props) {
-  return (
-    <Suspense fallback={<Loading />}>
-      <Data {...props} />
-    </Suspense>
-  );
+  const page = pageIndexSchema.parse((await searchParams).page);
+  const guestbook = await listManagedGuestbook(page);
+  return <GuestbookManager {...guestbook} page={page} />;
 }

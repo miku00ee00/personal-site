@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { PublicServices } from "#components/public-services.component";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import {
+  birdIcons,
   pageAlternates,
   siteOrigin,
 } from "#lib/shared/routes/site-metadata.helper";
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
   description:
     "Explore posts, thoughts and the guestbook in a keyboard-friendly terminal.",
   alternates: pageAlternates(ROUTES.TERMINAL),
-  icons: { icon: { url: "/favicon.svg", type: "image/svg+xml" } },
+  icons: birdIcons("headphones"),
 };
 
 type Props = Readonly<{

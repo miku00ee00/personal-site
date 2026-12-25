@@ -10,10 +10,10 @@ default:
 install:
     bun install --frozen-lockfile
 
-# Start Next.js on the host. Compose reserves port 3000.
+# Start Next.js on the host
 [group('web')]
 dev *args:
-    @PORT="${PORT:-3001}" {{ local }} dev "$@"
+    @{{ local }} dev "$@"
 
 # Build with local settings for a production preview
 [group('web')]
@@ -23,7 +23,7 @@ build *args:
 # Serve the local build
 [group('web')]
 start *args:
-    @PORT="${PORT:-3001}" {{ local }} start "$@"
+    @{{ local }} start "$@"
 
 # Check the Rust and Bun workspaces
 [group('checks')]
@@ -59,6 +59,11 @@ typecheck:
 [group('checks')]
 check-doc:
     bun run check-doc
+
+# Start PostgreSQL and S3
+[group('data')]
+services:
+    docker compose up --wait postgres storage
 
 # Apply the schema to the configured database
 [group('data')]

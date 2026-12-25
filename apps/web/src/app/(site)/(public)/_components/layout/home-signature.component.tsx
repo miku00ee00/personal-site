@@ -11,7 +11,7 @@ import { font } from "#site/design/tokens/typography.stylex";
 import { foundation } from "../../_design/foundation.style";
 import { siteLayout } from "../../_design/layout.stylex";
 import { signature } from "../../_design/object-feedback.stylex";
-import { DeskLink } from "./desk-navigation.component";
+import { PublicLink } from "./public-link.component";
 import { useSignatureSize } from "./signature-size.hook";
 
 const styles = stylex.create({
@@ -112,7 +112,7 @@ export function HomeSignature({ current }: Readonly<{ current: boolean }>) {
   const size = useSignatureSize();
   const author = defaultDictionary.desk.author.toLowerCase();
   return (
-    <DeskLink
+    <PublicLink
       href="/"
       aria-label={`Home — code and design by ${author}`}
       aria-current={current ? "page" : undefined}
@@ -140,6 +140,6 @@ export function HomeSignature({ current }: Readonly<{ current: boolean }>) {
           by {author}
         </span>
       </Magnetic>
-    </DeskLink>
+    </PublicLink>
   );
 }

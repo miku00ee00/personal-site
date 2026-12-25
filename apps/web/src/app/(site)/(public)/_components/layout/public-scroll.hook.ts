@@ -3,7 +3,7 @@ import { useMotionValue } from "framer-motion";
 import type Lenis from "lenis";
 import { useEffect, useRef, useState } from "react";
 
-export function useDeskScroll(locked: boolean, homepage: boolean) {
+export function usePublicScroll(locked: boolean, homepage: boolean) {
   const instance = useRef<Lenis | null>(null);
   const lock = useRef(locked);
   const progress = useMotionValue(0);

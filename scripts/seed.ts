@@ -125,7 +125,6 @@ try {
   const data = dataset(mode === "test");
   await db.transaction(async (tx) => {
     if (guard) {
-      // The Compose startup path never truncates data.
       if (
         (await tx.$count(configs)) ||
         (await tx.$count(posts)) ||

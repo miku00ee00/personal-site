@@ -1,19 +1,18 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, type ComponentProps } from "react";
+import type { ComponentProps } from "react";
 
-export const NavigationContext = createContext<(href: string) => void>(
-  () => undefined,
-);
-export function DeskLink({
+import { usePublicNavigation } from "../page-transition/page-transition.component";
+
+export function PublicLink({
   href,
   children,
   ...props
 }: Omit<ComponentProps<typeof Link>, "href" | "onNavigate" | "prefetch"> &
   Readonly<{ href: string }>) {
   const router = useRouter();
-  const navigate = useContext(NavigationContext);
+  const { navigate } = usePublicNavigation();
   return (
     <Link
       {...props}
