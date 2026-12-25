@@ -55,7 +55,11 @@ export const useFiles = (path: string, items: readonly StoredFile[]) => {
     startTransition(async () => {
       hide(file.path);
       try {
-        await deleteObject(file.path);
+        const error = await deleteObject(file.path);
+        if (error) {
+          toast.error(error);
+          return;
+        }
         toast.success("File deleted.");
       } catch {
         toast.error("Could not delete this file. Please try again.");

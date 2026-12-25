@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 
-import {
-  audioAssetKey,
-  audioRecordSchema,
-} from "#lib/server/audio/audio-record.schema";
 import { createDb } from "#lib/server/db/db.factory";
 import { configs, posts, thoughts } from "#lib/server/db/db.table";
-import { playlist } from "#lib/shared/audio/playlist.const";
+import {
+  CONFIG_KEYS,
+  configsSchema,
+  guestbookSchema,
+} from "#lib/shared/config";
 import {
   postSaveSchema,
   type PostInput,
@@ -16,8 +16,6 @@ import {
   thoughtSaveSchema,
   type ThoughtInput,
 } from "#lib/shared/content/thought.schema";
-import { defaultDeskConfiguration } from "#lib/shared/desk/desk-defaults.const";
-import { guestbookEntrySchema } from "#lib/shared/desk/desk.schema";
 
 type ConfigRow = typeof configs.$inferInsert;
 
@@ -51,20 +49,6 @@ const welcomeThought: ThoughtInput = {
     ...welcomeBody,
   ],
 };
-
-const recordings = playlist.map((track): ConfigRow => ({
-  key: audioAssetKey(track.id),
-  value: audioRecordSchema.parse({
-    title: track.title,
-    artist: track.artist,
-    playback_path: `${track.id}/${track.file}`,
-    duration: track.duration,
-    spectrum_path: `${track.id}/spectrum.bin`,
-    description_path: `${track.id}/description.vtt`,
-    status: "ready",
-    created_at: "2026-09-13T00:00:00Z",
-  }),
-}));
 
 const sampleDate = (n: number) =>
   new Date(Date.UTC(2026, 8, 13 - n, 9)).toISOString();
@@ -109,7 +93,7 @@ const testThoughts = () =>
 const testGuestbook = () =>
   Array.from({ length: 60 }, (_, index) => {
     const n = index + 1;
-    return guestbookEntrySchema.parse({
+    return guestbookSchema.parse({
       id: sampleId(3, n),
       date: sampleDate(n),
       name: `Visitor ${n}`,
@@ -121,18 +105,14 @@ const testGuestbook = () =>
 const dataset = (testing: boolean) => ({
   posts: [welcomePost, ...(testing ? testPosts() : [])],
   thoughts: [welcomeThought, ...(testing ? testThoughts() : [])],
-  configs: [
-    { key: "desk.likes", value: testing ? 42 : 0 },
-    { key: "desk.visits", value: testing ? 1250 : 0 },
-    {
-      key: "desk.guestbook",
-      value: { entries: testing ? testGuestbook() : [], recent: [] },
-    },
-    ...recordings,
-    ...(testing
-      ? [{ key: "desk.configuration", value: defaultDeskConfiguration }]
-      : []),
-  ] satisfies ConfigRow[],
+  configs: Object.entries(
+    configsSchema.parse({
+      [CONFIG_KEYS.GUESTBOOK]: testing ? testGuestbook() : [],
+      ...(testing
+        ? { [CONFIG_KEYS.LIKES]: 42, [CONFIG_KEYS.VISITS]: 1250 }
+        : {}),
+    }),
+  ).map(([key, value]) => ({ key, value })) satisfies ConfigRow[],
 });
 
 const [mode, guard] = z

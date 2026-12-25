@@ -46,13 +46,12 @@ export const Publish = ({
     setBusy(true);
     try {
       const saved = await submitGuestbook(result.data);
-      if (!saved.ok) return setError(saved.error);
       setDraft((previous) =>
         draftText(previous) === draftText(snapshot)
           ? { ...previous, message: "" }
           : previous,
       );
-      close(saved.entry);
+      close(saved);
     } catch {
       setError(defaultDictionary.desk.submitFailed);
     } finally {

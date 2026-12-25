@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { IntroConfig } from "#lib/shared/desk/desk-configuration.schema";
+import type { SiteConfig } from "#lib/shared/config";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { SocialIcon } from "#site/components/ui/social-icon.component";
 import { color } from "#site/design/tokens/color.stylex";
@@ -38,7 +38,7 @@ const styles = stylex.create({
 });
 export function SocialLinks({
   links,
-}: Readonly<{ links: IntroConfig["links"] }>) {
+}: Readonly<{ links: SiteConfig["links"] }>) {
   return (
     <div {...stylex.props(styles.root)} aria-label="Elsewhere">
       {(["github", "email", "x", "bilibili"] as const).map((kind) => {

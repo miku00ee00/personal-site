@@ -2,7 +2,6 @@
 
 - [ ] Document and apply conventions for variable naming and where variables
       are declared, including shared constants and state.
-- [ ] Refactor the configuration system.
 - [ ] Optimize data flow and caching.
 - [ ] Verify [public page metadata and JSON-LD](./operations.md#public-pages),
       the sitemap and RSS feed stay consistent after publishing changes.

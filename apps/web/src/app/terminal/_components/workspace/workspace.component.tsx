@@ -7,7 +7,6 @@ import { toast, Toaster } from "sonner";
 
 import { usePlayback } from "#hooks/audio/playback.hook";
 import type { GuestbookEntry } from "#lib/shared/desk/desk.schema";
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import { paths, pathHash } from "#lib/shared/terminal/location.helper";
 import { DirectoryTree } from "#terminal/components/directory.component";
@@ -106,8 +105,6 @@ const styles = stylex.create({
   hideTiny: { display: { default: null, [media.tiny]: "none" } },
 });
 
-const copy = defaultDictionary.desk;
-
 const RetryTerminal = ({ embedded }: Readonly<{ embedded: boolean }>) => {
   useEffect(() => {
     if (embedded) sendToDesk({ type: "terminal:failed" });
@@ -168,8 +165,8 @@ const Workspace = ({
   }, [program, selected]);
   const { likes, addLike } = useLikes(data.stats.likes);
   const root = useRef<HTMLDivElement>(null);
-  const author = data.author || copy.author;
-  const env = publicEnvironment(author, admin);
+  const author = data.author;
+  const env = publicEnvironment(author, admin, data.siteTitle);
   const files = [
     ...filesFor(data, guestbook.book, likes, guestbook.file),
     textFile(paths.env, environmentText(env)),

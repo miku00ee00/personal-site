@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { IntroConfig } from "#lib/shared/desk/desk-configuration.schema";
+import type { SiteConfig } from "#lib/shared/config";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape, space } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
@@ -109,12 +109,10 @@ const styles = stylex.create({
   prose: { lineHeight: 1.7, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 });
 export function CompactHome({
-  config,
-  hasLamp,
+  site,
   terminalAction,
 }: Readonly<{
-  config?: IntroConfig;
-  hasLamp: boolean;
+  site: SiteConfig;
   terminalAction: ReactNode;
 }>) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -139,7 +137,7 @@ export function CompactHome({
     observer.observe(slot);
     observer.observe(content);
     return () => observer.disconnect();
-  }, [config?.introduction]);
+  }, [site.introduction]);
   useEffect(() => {
     if (!aboutOpen) return;
     const element = dialog.current;
@@ -147,15 +145,15 @@ export function CompactHome({
     return () => element?.close();
   }, [aboutOpen]);
   return (
-    <div {...stylex.props(styles.root, hasLamp && styles.withLamp)}>
+    <div {...stylex.props(styles.root, styles.withLamp)}>
       <div {...stylex.props(styles.card)}>
         <div ref={preview} {...stylex.props(styles.preview)}>
-          {condensed && config && (
+          {condensed && (
             <h1
               tabIndex={-1}
               {...stylex.props(desk.title, styles.fallbackTitle)}
             >
-              {config.name}
+              {site.name}
             </h1>
           )}
           <div
@@ -163,16 +161,14 @@ export function CompactHome({
             inert={condensed}
             {...stylex.props(condensed && styles.concealed)}
           >
-            {config && (
-              <Intro
-                config={config}
-                description={
-                  <p ref={body} {...stylex.props(desk.body, styles.summary)}>
-                    {config.introduction}
-                  </p>
-                }
-              />
-            )}
+            <Intro
+              site={site}
+              description={
+                <p ref={body} {...stylex.props(desk.body, styles.summary)}>
+                  {site.introduction}
+                </p>
+              }
+            />
           </div>
         </div>
         <div {...stylex.props(styles.actions)}>
@@ -208,10 +204,10 @@ export function CompactHome({
               <X size={18} />
             </button>
           </div>
-          {condensed && config ? (
-            <Intro config={config} />
+          {condensed ? (
+            <Intro site={site} />
           ) : (
-            <p {...stylex.props(styles.prose)}>{config?.introduction}</p>
+            <p {...stylex.props(styles.prose)}>{site.introduction}</p>
           )}
         </dialog>
       )}

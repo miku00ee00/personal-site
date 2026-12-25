@@ -6,24 +6,18 @@ import {
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { and, eq, sql } from "drizzle-orm";
+import { updateTag } from "next/cache";
 import { z } from "zod";
 
+import { PASSKEY, passkeySchema } from "#lib/shared/config";
+
+import { CACHE_TAGS } from "../cache/cache-tags.const";
+import { queryConfig } from "../config/config.service";
 import { db } from "../db/db.instance";
 import { configs } from "../db/db.table";
-import { readConfig } from "../desk/config.service";
 import { consumeChallenge, passkeyOrigin } from "./passkey-challenge.service";
 
-const PASSKEY_KEY = "auth.passkey";
-const PASSKEY_SCHEMA = z.object({
-  id: z.base64url(),
-  rp_id: z.string(),
-  user_handle: z.base64url(),
-  public_key: z.base64url(),
-  counter: z.int().nonnegative(),
-});
-
-export const readPasskey = async () =>
-  PASSKEY_SCHEMA.optional().parse(await readConfig(PASSKEY_KEY));
+export const readPasskey = () => queryConfig(PASSKEY);
 
 export const registerPasskey = async (
   challenge: string,
@@ -37,7 +31,7 @@ export const registerPasskey = async (
   }).catch(() => null);
   if (!result?.verified) return false;
   const { credential } = result.registrationInfo;
-  const value = PASSKEY_SCHEMA.parse({
+  const value = passkeySchema.parse({
     id: credential.id,
     rp_id: request.verification.expectedRPID,
     user_handle: request.userHandle,
@@ -46,8 +40,9 @@ export const registerPasskey = async (
   });
   const { count } = await db
     .insert(configs)
-    .values({ key: PASSKEY_KEY, value })
+    .values({ key: PASSKEY, value })
     .onConflictDoNothing();
+  if (count) updateTag(CACHE_TAGS.config(PASSKEY));
   return count === 1;
 };
 
@@ -57,10 +52,11 @@ export const removePasskey = async (id: string) => {
     .delete(configs)
     .where(
       and(
-        eq(configs.key, PASSKEY_KEY),
+        eq(configs.key, PASSKEY),
         sql`${configs.value}->>'id' = ${z.base64url().parse(id)}`,
       ),
     );
+  if (count) updateTag(CACHE_TAGS.config(PASSKEY));
   return count === 1;
 };
 
@@ -93,6 +89,7 @@ export const verifyPasskey = async (
     .set({
       value: { ...key, counter: result.authenticationInfo.newCounter },
     })
-    .where(and(eq(configs.key, PASSKEY_KEY), eq(configs.value, key)));
+    .where(and(eq(configs.key, PASSKEY), eq(configs.value, key)));
+  if (count) updateTag(CACHE_TAGS.config(PASSKEY));
   return count === 1;
 };

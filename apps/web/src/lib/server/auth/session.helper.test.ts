@@ -118,8 +118,7 @@ describe("dashboard authentication", () => {
   test("actions require a session before validating input", async () => {
     const { managePasskey, finishRegistration, revokePasskey } =
       await import("../actions/auth.actions");
-    const { saveHomepage } =
-      await import("../actions/desk-configuration.actions");
+    const { saveConfigs } = await import("../actions/config.actions");
     const { deleteGuestbookEntry } =
       await import("../actions/guestbook.actions");
     const { importAudio } = await import("../actions/audio.actions");
@@ -143,7 +142,7 @@ describe("dashboard authentication", () => {
         }),
       () => revokePasskey("invalid"),
       () => importAudio("invalid"),
-      () => saveHomepage({ items: [] }),
+      () => saveConfigs({ site: {} }),
       () => deleteGuestbookEntry(""),
       () => loadLinkMetadata(""),
       () => post.queryPost(target.id),
@@ -162,14 +161,17 @@ describe("dashboard authentication", () => {
     }
   });
 
+  test("configuration reads reject unregistered keys", async () => {
+    const { queryConfig } = await import("../config/config.service");
+    // @ts-expect-error Unknown keys must also be rejected at compile time.
+    await rejects(queryConfig("unknown.key"), /Invalid configuration keys/);
+  });
+
   test("direct dashboard reads require an admin session", async () => {
-    const { readAdminDeskConfiguration } =
-      await import("../desk/desk-configuration.service");
     const { listManagedGuestbook } = await import("../desk/guestbook.service");
     const { listAudioAssets } = await import("../audio/audio-assets.service");
     const { AdminAccessError } = await import("./session.service");
     for (const read of [
-      () => readAdminDeskConfiguration(),
       () => listManagedGuestbook(0),
       () => listAudioAssets(),
     ]) {

@@ -42,15 +42,15 @@ Use the same [cache tag](../apps/web/src/lib/server/cache/cache-tags.const.ts)
 on the page query, `generateMetadata` and `Page` so a single edit refreshes all three.
 Build [JSON-LD](../apps/web/src/components/json-ld.component.tsx) from the page data.
 
-| Route                                                               | Cache tag  | Structured data                            |
-| ------------------------------------------------------------------- | ---------- | ------------------------------------------ |
-| [Home](<../apps/web/src/app/(site)/(public)/page.tsx>)              | `desk`     | `WebSite` with an optional `Person` author |
-| [Posts](<../apps/web/src/app/(site)/(public)/posts/page.tsx>)       | `posts`    | `ItemList`                                 |
-| [Post](<../apps/web/src/app/(site)/(public)/posts/[id]/page.tsx>)   | `post(id)` | `BlogPosting`                              |
-| [Thoughts](<../apps/web/src/app/(site)/(public)/thoughts/page.tsx>) | `thoughts` | `ItemList`                                 |
+| Route                                                               | Cache tag     | Structured data                            |
+| ------------------------------------------------------------------- | ------------- | ------------------------------------------ |
+| [Home](<../apps/web/src/app/(site)/(public)/page.tsx>)              | `config:site` | `WebSite` with an optional `Person` author |
+| [Posts](<../apps/web/src/app/(site)/(public)/posts/page.tsx>)       | `posts`       | `ItemList`                                 |
+| [Post](<../apps/web/src/app/(site)/(public)/posts/[id]/page.tsx>)   | `post(id)`    | `BlogPosting`                              |
+| [Thoughts](<../apps/web/src/app/(site)/(public)/thoughts/page.tsx>) | `thoughts`    | `ItemList`                                 |
 
 The [RSS feed](<../apps/web/src/app/(site)/(public)/rss.xml/route.ts>) and
-[sitemap](<../apps/web/src/app/(site)/(public)/sitemap.ts>) share the `posts` tag.
+[sitemap](<../apps/web/src/app/(site)/(public)/sitemap.ts>) share the `posts` tag. RSS and llms.txt also depend on `config:site`.
 
 ## Standalone Wasm
 
@@ -142,7 +142,7 @@ Run `bun run db:push` before building. To add welcome entries locally, run `just
 database. The host shortcuts `just db-reset` and `just db-seed` ask for confirmation.
 [Seeding](../scripts/seed.ts) leaves S3 untouched. Restart the server to clear cached pages.
 
-- `bun run db:reset` restores welcome entries and the built-in playlist.
+- `bun run db:reset` restores welcome entries and site defaults.
 - `bun run db:seed` also adds sample data.
 
 ## Publishing and privacy
@@ -167,12 +167,12 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
   public immediately, including the email address.
 - [Upload signatures](../apps/web/src/lib/server/s3/s3.service.ts) expire after 15 minutes.
   Files remain public by URL even after discarding a draft.
-  Deleting files can break posts or recordings.
+  Deleting files can break posts. Use the homepage importer for recordings.
 - [Link previews](../apps/web/src/lib/server/actions/link-metadata.actions.ts) send URLs to Microlink.
   [PlantUML](../apps/web/src/lib/shared/content/plantuml.helper.ts) sends diagram source to `www.plantuml.com`.
 - [Audio imports](../apps/web/src/lib/server/audio/audio-import.service.ts) accept MP3, M4A, WAV and FLAC up to 50 MiB and 15 minutes.
-  Keep the homepage editor open until import finishes. Save the playlist to publish tracks.
-  Removing a track keeps the recording.
+  Keep the homepage editor open until import finishes. All ready recordings publish
+  immediately in ID order, independently of the homepage form.
 
 ## Deployment
 
@@ -185,22 +185,107 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
 4. Check article rendering, sign-in, uploads, playback and FFmpeg imports.
    Allow up to 300 seconds per import.
 
-<details>
-<summary>Upgrade an existing database with local audio URLs</summary>
+## Site configuration and audio
 
-After syncing S3 and before restarting, set S3 paths for custom URL-only records.
-Run this once for the two built-in recordings.
+The [schemas](../apps/web/src/lib/shared/config/config.schema.ts) supply defaults
+for missing fields and rows. The site includes the profile. Desk items and the
+book and letter text live in the UI.
+[Server reads](../apps/web/src/lib/server/config/config.service.ts)
+use `queryConfig` for one key or `queryConfigs` for a set in one query.
+Each query tags every requested key. Writes invalidate the corresponding tags.
+[Dashboard saves](../apps/web/src/lib/server/actions/config.actions.ts)
+can replace any registered keys in one statement. Only submitted keys are written
+and their `config:<key>` tags are invalidated after success.
+Keep raw configuration on the server. Authentication returns only the fields needed for each challenge. The guestbook stores a flat array of public notes without a posting limit.
+The public player uses `audio:library`. The admin library reads S3 directly.
 
-```sql
-UPDATE site.configs c
-SET value = (value - 'src' - 'spectrum_src' - 'description_src') ||
-    jsonb_build_object('playback_path', id || '/track.' || ext,
-                       'spectrum_path', id || '/spectrum.bin',
-                       'description_path', id || '/description.vtt')
-FROM (VALUES ('quiet-morning', 'wav'), ('miku', 'mp3')) AS tracks(id, ext)
-WHERE c.key = 'audio.asset.' || id AND NOT (value ? 'playback_path')
-  AND value->>'src' IN ('/audio/' || id || '.' || ext, '/redesign/' || id || '.' || ext,
-                        '/audio/' || id || '/track.' || ext);
+### New installation
+
+Export the [settings](../.env.example) in a private shell. Check the database
+host, database name, S3 endpoint and bucket before writing. Use an empty
+database and a dedicated bucket with conditional PUT and DELETE support.
+
+```sh
+bun run db:push
+bun run storage:audio
+bun run db:reset --if-empty
+bun run build
+bun run start
 ```
 
-</details>
+Check both tracks in Dashboard → Homepage and test playback. The guarded seed
+also creates welcome entries, statistics and the guestbook. Never reset an
+existing installation to upgrade it.
+
+### Upgrade from desk.configuration
+
+1. Pause admin, import and other writes. Keep the previous build. Back up
+   PostgreSQL and take a versioned bucket snapshot. Keep backups private.
+   Use the schema owner for the upgrade. Confirm both database URLs refer
+   to the same database and verify the storage target.
+2. Inspect legacy keys and objects. The [migration](../scripts/migrate-configs.ts)
+   defaults to a read-only preflight. It checks IDs, canonical paths, nonempty
+   media, spectrum and declared captions and refuses
+   conflicting manifests or configuration. Review legacy titles and artists
+   for private data before publishing. Resolve URL-only records manually by
+   verifying the original files and recording paths relative to `audio/`.
+   Restore missing media from backup. For missing built-ins, inspect their
+   directories first, run `bun run storage:audio` and repeat preflight.
+3. Review the reported missing manifests and keys. Apply once, then run the
+   check again. Expect both lists to be empty.
+
+```sh
+umask 077
+backup=$(mktemp -d)
+pg_dump -Fc "$DATABASE_MIGRATION_URL" -f "$backup/site.dump"
+psql "$DATABASE_MIGRATION_URL" -c "select current_database(), key from site.configs order by key"
+aws --endpoint-url "$S3_ENDPOINT" s3 ls "s3://$S3_BUCKET/audio/" --recursive
+bun --conditions=react-server scripts/migrate-configs.ts
+bun --conditions=react-server scripts/migrate-guestbook.ts
+# After checking the plan and backups
+bun --conditions=react-server scripts/migrate-configs.ts --apply
+bun --conditions=react-server scripts/migrate-guestbook.ts --apply
+bun --conditions=react-server scripts/migrate-configs.ts
+```
+
+For a guestbook-only upgrade, use the same backup and write pause and run
+only the [guestbook migration](../scripts/migrate-guestbook.ts) twice, first
+without and then with `--apply`. It archives the original object under
+`desk.guestbook.legacy`, copies only visible entries into the array and
+replaces the statistics view in one transaction. Repeated runs keep the array.
+Keep the archive private.
+
+Use a configured AWS CLI profile for the listing. The script imports the intro
+from `desk.configuration.items` into `site`, using defaults for missing fields.
+Old selections, display overrides and custom book and letter text remain in the
+legacy row only. **Review every S3 recording before deployment.** All complete
+recordings will be public, including previously unselected tracks.
+
+S3 and PostgreSQL commit independently. The script conditionally creates and
+verifies manifests, then rechecks the input and inserts the missing site row under
+a table lock in one transaction. After interruption fix the reported cause
+and repeat preflight and apply. Matching data is reused. Retain old rows and
+media for rollback. No startup migration or automatic cleanup runs.
+
+Build and deploy with a fresh Next cache, purge any CDN copies and check
+the home page, RSS, Terminal, guestbook, counts, admin access and playlist
+before resuming writes. To roll back while writes are paused, restore the
+pre-upgrade database dump (including the guestbook and statistics view),
+restore the previous build and purge its caches.
+If writes resumed, pause again, restore the dump to a separate database with
+`pg_restore -d "$RESTORE_URL" "$backup/site.dump"` and reconcile later changes
+and bucket versions before switching. Review cleanup separately.
+
+### Storage maintenance
+
+Only publish `title`, `artist`, `duration` and `file` in
+`audio/<id>/metadata.json`. Write it last, after `track.mp3` or `track.wav`,
+`spectrum.bin` and optional `description.vtt`. Keep source URLs, credentials
+and jobs private. Known URLs in a public bucket can be read directly, including
+incomplete recordings and uploaded originals.
+
+Deleting audio or spectrum files removes a track from playback. Delete metadata last.
+For external changes pause writes, verify files and manifests in the uncached
+admin library, preview the audio and check ID order. Purge
+`audio:library`, affected configuration tags and CDN objects on every instance,
+or rebuild and redeploy with empty caches. Check playback in a new session.

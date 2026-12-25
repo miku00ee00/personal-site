@@ -17,9 +17,10 @@ Web paths are relative to [apps/web](./apps/web/AGENTS.md).
   access, S3 credentials and signing on the server.
 - Query posts and thoughts directly on the server. Filter public reads by
   `status = "show"`. Derive titles from the first top-level heading.
-- Store only desk item IDs, types, names and content settings. Layout stays in UI.
-- Keep recordings in private `audio.asset.<id>` records. Check task ownership
-  atomically and expose only selected, ready tracks through the public playlist.
+- Keep desk items, book and letter copy, and layout in the UI.
+- Store recordings and public metadata in S3. Keep private sources out of
+  manifests. Check import ownership atomically and publish all ready
+  recordings in ID order.
 - Keep site and terminal UI in their own route roots. Import tokens from
   `#site/design/tokens/*` or `#terminal/design/tokens/*` in StyleX declarations
   and from the corresponding `design/index` elsewhere.

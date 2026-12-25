@@ -7,7 +7,8 @@ import { filesFor, isReadable, textFile, type Directory } from "./files.helper";
 
 const data: Directory = {
   admin: false,
-  author: undefined,
+  siteTitle: "Example",
+  author: "",
   introduction: "",
   stats: { posts: 1, thoughts: 0, guestbook: 0, likes: 0, visits: 0 },
   posts: [{ id: "first", title: "随笔" }],

@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { DeskItem } from "#lib/shared/desk/desk-configuration.schema";
 import { color } from "#site/design/tokens/color.stylex";
 import { media } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
@@ -108,10 +107,7 @@ const styles = stylex.create({
   },
 });
 
-export function Letter({
-  name,
-  config,
-}: Readonly<Pick<Extract<DeskItem, { type: "letter" }>, "name" | "config">>) {
+export function Letter() {
   return (
     <div {...stylex.props(styles.letter, objectMarker)}>
       <span {...stylex.props(styles.letterUnder)} />
@@ -121,13 +117,17 @@ export function Letter({
           aria-label="Read thoughts"
           {...stylex.props(foundation.objectLink, styles.letterSheet)}
         >
-          <span {...stylex.props(styles.letterHeader)}>{config.heading}</span>
-          <span {...stylex.props(styles.letterCopy)}>{config.body}</span>
-          <span {...stylex.props(styles.signature)}>{config.signature}</span>
+          <span {...stylex.props(styles.letterHeader)}>THINKING OUT LOUD</span>
+          <span {...stylex.props(styles.letterCopy)}>
+            {
+              "Small thoughts,\neveryday ramblings,\nand whatever comes to mind."
+            }
+          </span>
+          <span {...stylex.props(styles.signature)}>— notes from my day</span>
         </PublicLink>
         <span {...stylex.props(styles.clip)} aria-hidden="true" />
       </div>
-      <ObjectFeedback label={name} xstyle={styles.letterFrame} />
+      <ObjectFeedback label="Thoughts" xstyle={styles.letterFrame} />
     </div>
   );
 }

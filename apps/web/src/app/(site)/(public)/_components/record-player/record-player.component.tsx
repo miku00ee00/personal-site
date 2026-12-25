@@ -36,14 +36,14 @@ const styles = stylex.create({
     outline: "none",
   },
 });
-export function RecordPlayer({ name }: Readonly<{ name: string }>) {
+export function RecordPlayer() {
   const player = usePlayback();
   const playing = player?.state === "playing";
   return (
     <section
       {...stylex.props(styles.root, recordMarker)}
       aria-label={
-        player ? `${player.track.title} — ${player.track.artist}` : name
+        player ? `${player.track.title} — ${player.track.artist}` : "Music"
       }
       data-playing={playing}
     >

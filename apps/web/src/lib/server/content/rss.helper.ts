@@ -20,6 +20,7 @@ export const renderPostFeed = (
     "id" | "title" | "published_at" | "excerpt"
   >[],
   origin: string,
+  title: string,
 ): string => {
   const items = posts.map((post) => {
     const link = escapeXml(new URL(ROUTES.POST(post.id), origin).href);
@@ -36,7 +37,7 @@ export const renderPostFeed = (
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>The Little Nest</title>
+    <title>${escapeXml(title)}</title>
     <link>${escapeXml(origin)}${ROUTES.POSTS}</link>
     <description>Writings and articles about tech, life, and everything in between.</description>
     <atom:link href="${escapeXml(origin)}${ROUTES.RSS}" rel="self" type="application/rss+xml" />

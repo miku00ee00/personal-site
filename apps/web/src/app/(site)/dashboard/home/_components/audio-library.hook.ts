@@ -24,17 +24,14 @@ export const useAudioLibrary = () => {
         const url =
           typeof source === "string"
             ? source
-            : await uploadFile(source, "audio");
+            : await uploadFile(source, "uploads");
         const error = await importAudio(url);
         if (error) {
           toast.error(error, { id });
           return;
         }
         router.refresh();
-        toast.success(
-          "Recording imported. Add it to your playlist, then save the homepage.",
-          { id },
-        );
+        toast.success("Recording imported and published.", { id });
       } catch {
         toast.error("Import failed. Please try again.", { id });
       }

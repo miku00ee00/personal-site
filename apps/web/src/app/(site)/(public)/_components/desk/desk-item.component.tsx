@@ -1,7 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import type { DeskItem } from "#lib/shared/desk/desk-configuration.schema";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 
 import { deskMedia } from "../../_design/layout.stylex";
@@ -84,15 +83,18 @@ const styles = stylex.create({
 });
 
 export function DeskItemFrame({
-  item,
+  type,
   children,
-}: Readonly<{ item: DeskItem; children: ReactNode }>) {
-  const decorative = item.type === "coffee" || item.type === "pencil";
+}: Readonly<{
+  type: Exclude<keyof typeof styles, "root">;
+  children: ReactNode;
+}>) {
+  const decorative = type === "coffee" || type === "pencil";
   return (
     <div
-      data-desk-item={item.type}
+      data-desk-item={type}
       aria-hidden={decorative || undefined}
-      {...stylex.props(styles.root, styles[item.type])}
+      {...stylex.props(styles.root, styles[type])}
     >
       {children}
     </div>

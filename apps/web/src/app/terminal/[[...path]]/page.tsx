@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PublicServices } from "#components/public-services.component";
+import { queryConfig } from "#lib/server/config/config.service";
+import { CONFIG_KEYS } from "#lib/shared/config";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import {
   birdIcons,
@@ -12,13 +14,16 @@ import {
 } from "#lib/shared/routes/site-metadata.helper";
 import { pathHash } from "#lib/shared/terminal/location.helper";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteOrigin),
-  title: "NestOS · The Little Nest",
-  description:
-    "Explore posts, thoughts and the guestbook in a keyboard-friendly terminal.",
-  alternates: pageAlternates(ROUTES.TERMINAL),
-  icons: birdIcons("headphones"),
+export const generateMetadata = async (): Promise<Metadata> => {
+  const site = await queryConfig(CONFIG_KEYS.SITE);
+  return {
+    metadataBase: new URL(siteOrigin),
+    title: `NestOS · ${site.title}`,
+    description:
+      "Explore posts, thoughts and the guestbook in a keyboard-friendly terminal.",
+    alternates: pageAlternates(ROUTES.TERMINAL),
+    icons: birdIcons("headphones"),
+  };
 };
 
 type Props = Readonly<{

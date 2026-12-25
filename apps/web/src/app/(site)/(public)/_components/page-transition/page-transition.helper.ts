@@ -1,14 +1,10 @@
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 
 import { navigation } from "../layout/navigation.const";
 
-const pageLabel = (pathname: string) => {
+const pageLabel = (pathname: string, title: string) => {
   if (pathname.startsWith(`${ROUTES.POSTS}/`)) return "Post";
-  return (
-    navigation.find(({ href }) => href === pathname)?.label ??
-    defaultDictionary.meta.siteTitle
-  );
+  return navigation.find(({ href }) => href === pathname)?.label ?? title;
 };
 
 export type Transition = Readonly<
@@ -25,10 +21,11 @@ export type Transition = Readonly<
 export const createTransition = (
   href: string,
   source: "initial" | "link",
+  title: string,
 ): Transition => ({
   phase: source === "initial" ? "intro" : "covering",
   href,
-  label: pageLabel(href),
+  label: pageLabel(href, title),
   presentation:
     source === "link" ? "curtain" : href === ROUTES.HOME ? "greeting" : "title",
 });

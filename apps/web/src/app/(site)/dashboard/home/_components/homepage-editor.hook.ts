@@ -2,23 +2,18 @@ import { isEqual } from "es-toolkit";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { saveHomepage } from "#lib/server/actions/desk-configuration.actions";
-import {
-  deskConfigurationSchema,
-  type DeskConfiguration,
-  type DeskItem,
-} from "#lib/shared/desk/desk-configuration.schema";
+import { saveConfigs } from "#lib/server/actions/config.actions";
+import { siteSchema, type SiteConfig } from "#lib/shared/config";
 
 import { useDashboardNavigation } from "../../_hooks/dashboard-navigation.hook";
 import { useAudioLibrary } from "./audio-library.hook";
 
-export const useHomepageEditor = (initial: DeskConfiguration) => {
+export const useHomepageEditor = (initial: SiteConfig) => {
   const [snapshot, setSnapshot] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const library = useAudioLibrary();
   const [pending, startTransition] = useTransition();
-  const [revision, setRevision] = useState(0);
   const { registerGuard } = useDashboardNavigation();
   const acceptedNavigation = useRef(false);
   const dirty = !isEqual(draft, snapshot);
@@ -48,14 +43,10 @@ export const useHomepageEditor = (initial: DeskConfiguration) => {
     return () => window.removeEventListener("beforeunload", prevent);
   }, [busy, dirty]);
 
-  const update = (item: DeskItem) => {
+  const update = (value: SiteConfig) => {
     if (pending) return;
     acceptedNavigation.current = false;
-    setDraft((previous) => ({
-      items: previous.items.map((current) =>
-        current.id === item.id ? item : current,
-      ),
-    }));
+    setDraft(value);
     setErrors({});
   };
   const discard = () => {
@@ -63,11 +54,10 @@ export const useHomepageEditor = (initial: DeskConfiguration) => {
       return;
     setDraft(snapshot);
     setErrors({});
-    setRevision((previous) => previous + 1);
   };
   const save = () => {
     if (busy || !dirty) return;
-    const parsed = deskConfigurationSchema.safeParse(draft);
+    const parsed = siteSchema.safeParse(draft);
     if (!parsed.success) {
       setErrors(
         Object.fromEntries(
@@ -77,19 +67,20 @@ export const useHomepageEditor = (initial: DeskConfiguration) => {
           ]),
         ),
       );
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLElement>('#homepage-editor [aria-invalid="true"]')
+          ?.focus(),
+      );
       toast.error("Check the highlighted fields before saving.");
       return;
     }
     setErrors({});
     startTransition(async () => {
       try {
-        const result = await saveHomepage(parsed.data);
-        if ("error" in result) {
-          toast.error(result.error);
-          return;
-        }
-        setSnapshot(result);
-        setDraft(result);
+        await saveConfigs({ site: parsed.data });
+        setSnapshot(parsed.data);
+        setDraft(parsed.data);
         toast.success("Homepage saved.");
       } catch {
         toast.error(
@@ -104,7 +95,6 @@ export const useHomepageEditor = (initial: DeskConfiguration) => {
     busy,
     pending,
     library,
-    revision,
     errors,
     update,
     discard,

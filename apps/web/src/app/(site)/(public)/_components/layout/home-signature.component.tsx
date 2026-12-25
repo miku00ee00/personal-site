@@ -1,7 +1,6 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
@@ -108,9 +107,12 @@ const styles = stylex.create({
     },
   },
 });
-export function HomeSignature({ current }: Readonly<{ current: boolean }>) {
+export function HomeSignature({
+  author,
+  current,
+}: Readonly<{ author: string; current: boolean }>) {
   const size = useSignatureSize();
-  const author = defaultDictionary.desk.author.toLowerCase();
+
   return (
     <PublicLink
       href="/"

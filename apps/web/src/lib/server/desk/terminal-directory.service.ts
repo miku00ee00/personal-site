@@ -1,6 +1,8 @@
 import "server-only";
 import { desc, eq } from "drizzle-orm";
 
+import { queryConfig } from "#lib/server/config/config.service";
+import { CONFIG_KEYS } from "#lib/shared/config";
 import {
   documentText,
   documentTitle,
@@ -10,7 +12,6 @@ import { hasAdminSession } from "../auth/session.service";
 import { db } from "../db/db.instance";
 import { posts, thoughts } from "../db/db.table";
 import { statistics } from "../db/db.view";
-import { readPublicDeskConfiguration } from "./desk-configuration.service";
 import { readPublicGuestbook } from "./guestbook.service";
 
 const getStatistics = async () => {
@@ -19,7 +20,7 @@ const getStatistics = async () => {
 };
 
 export const getTerminalDirectory = async () => {
-  const [articles, notes, admin, stats, desk, guestbook] = await Promise.all([
+  const [articles, notes, admin, stats, site, guestbook] = await Promise.all([
     db
       .select({ id: posts.id, title: posts.title })
       .from(posts)
@@ -36,10 +37,10 @@ export const getTerminalDirectory = async () => {
       .orderBy(desc(thoughts.published_at), thoughts.id),
     hasAdminSession(),
     getStatistics(),
-    readPublicDeskConfiguration(),
+    queryConfig(CONFIG_KEYS.SITE),
     readPublicGuestbook(0),
   ]);
-  const intro = desk.items.find((item) => item.type === "intro")?.config;
+
   return {
     admin,
     posts: articles,
@@ -52,9 +53,8 @@ export const getTerminalDirectory = async () => {
         documentText(document).trim().split("\n")[0].slice(0, 100) ||
         published_at.slice(0, 10),
     })),
-    author: intro?.name,
-    introduction: [intro?.role, intro?.introduction]
-      .filter(Boolean)
-      .join("\n\n"),
+    siteTitle: site.title,
+    author: site.name,
+    introduction: [site.role, site.introduction].filter(Boolean).join("\n\n"),
   };
 };

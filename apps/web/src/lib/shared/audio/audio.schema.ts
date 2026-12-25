@@ -1,32 +1,16 @@
 import * as z from "zod";
 
-import { playlist } from "./playlist.const";
-
 export const MAX_AUDIO_SECONDS = 15 * 60;
-
-const trackEntrySchema = z.object({
-  assetId: z.string().min(1).max(100),
-  title: z.string().trim().min(1).max(200),
-  artist: z.string().trim().max(200),
+export const audioIdSchema = z
+  .string()
+  .max(100)
+  .regex(/^[A-Za-z0-9_-]+$/);
+export const manifestSchema = z.strictObject({
+  title: z.string().min(1).max(200),
+  artist: z.string().max(200),
+  duration: z.number().positive().max(MAX_AUDIO_SECONDS),
+  file: z.enum(["track.mp3", "track.wav"]),
 });
-export const recordConfigSchema = z.object({
-  tracks: z
-    .array(trackEntrySchema)
-    .max(100)
-    .refine(
-      (tracks) =>
-        new Set(tracks.map((track) => track.assetId)).size === tracks.length,
-      "Each recording can only appear once.",
-    )
-    .default(
-      playlist.map((track) => ({
-        assetId: track.id,
-        title: track.title,
-        artist: track.artist,
-      })),
-    ),
-});
-
 export type AudioTrack = Readonly<{
   id: string;
   title: string;
@@ -36,8 +20,6 @@ export type AudioTrack = Readonly<{
   descriptionSrc: string | null;
   spectrumSrc: string | null;
 }>;
-
-export type TrackEntry = z.infer<typeof trackEntrySchema>;
 
 export const sourceContentType = (name: string) => {
   switch (name.split(".").at(-1)?.toLowerCase() ?? "") {

@@ -23,11 +23,15 @@ export const usePublicNavigation = () => {
 };
 
 export const PageTransition = ({
+  title,
   children,
-}: Readonly<{ children: ReactNode }>) => {
+}: Readonly<{ title: string; children: ReactNode }>) => {
   const content = useRef<HTMLDivElement>(null);
   const curtain = useRef<HTMLDialogElement>(null);
-  const { navigation, transition, complete } = usePageTransition(content);
+  const { navigation, transition, complete } = usePageTransition(
+    content,
+    title,
+  );
   const { active } = navigation;
 
   useLayoutEffect(() => {

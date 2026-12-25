@@ -4,32 +4,26 @@ import * as stylex from "@stylexjs/stylex";
 import { ExternalLink, RotateCcw, Save } from "lucide-react";
 
 import type { AudioTrack } from "#lib/shared/audio/audio.schema";
-import type { DeskConfiguration } from "#lib/shared/desk/desk-configuration.schema";
+import { type SiteConfig } from "#lib/shared/config";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import Button from "#site/components/ui/button.component";
 
 import DashboardShell from "../../_components/layout/dashboard-shell.component";
 import { useHomepageEditor } from "./homepage-editor.hook";
 import { editorStyles as styles } from "./homepage-editor.style";
-import { ItemFields } from "./item-fields.component";
+import { PaperField } from "./paper-field.component";
+import { ProfileFields } from "./profile-fields.component";
 import { RecordEditor } from "./record-editor.component";
-
-const sections = [
-  { type: "intro", title: "Introduction" },
-  { type: "books", title: "Posts" },
-  { type: "letter", title: "Thoughts" },
-  { type: "display", title: "Display" },
-  { type: "record", title: "Music" },
-] as const;
 
 export default function HomepageEditor({
   initial,
   assets,
 }: Readonly<{
-  initial: DeskConfiguration;
+  initial: SiteConfig;
   assets: readonly AudioTrack[];
 }>) {
   const editor = useHomepageEditor(initial);
+  const site = editor.draft;
   return (
     <DashboardShell
       title="Homepage"
@@ -72,45 +66,39 @@ export default function HomepageEditor({
         }}
         {...stylex.props(styles.form)}
       >
-        {sections.map((section) => {
-          const itemIndex = editor.draft.items.findIndex(
-            (item) => item.type === section.type,
-          );
-          const item = editor.draft.items.at(itemIndex);
-          if (itemIndex < 0 || !item) return null;
-          const prefix = `items.${itemIndex}.`;
-          const errors = Object.fromEntries(
-            Object.entries(editor.errors)
-              .filter(([key]) => key.startsWith(prefix))
-              .map(([key, message]) => [key.slice(prefix.length), message]),
-          );
-          return (
-            <fieldset
-              key={`${item.id}:${editor.revision}`}
-              disabled={editor.pending}
-              {...stylex.props(styles.section)}
-            >
-              <legend {...stylex.props(styles.heading)}>{section.title}</legend>
-              {item.type === "record" ? (
-                <RecordEditor
-                  tracks={item.config.tracks}
-                  change={(tracks) =>
-                    editor.update({ ...item, config: { tracks } })
-                  }
-                  assets={assets}
-                  library={editor.library}
-                  errors={errors}
-                />
-              ) : (
-                <ItemFields
-                  item={item}
-                  change={editor.update}
-                  errors={errors}
-                />
-              )}
-            </fieldset>
-          );
-        })}
+        <fieldset disabled={editor.pending} {...stylex.props(styles.section)}>
+          <legend {...stylex.props(styles.heading)}>Site</legend>
+          {(
+            [
+              ["title", "Site title"],
+              ["description", "Site description"],
+              ["publicDescription", "Public description"],
+            ] as const
+          ).map(([key, label]) => (
+            <PaperField
+              key={key}
+              label={label}
+              value={site[key]}
+              maxLength={4000}
+              error={editor.errors[key]}
+              onValueChange={(value) =>
+                editor.update({ ...site, [key]: value })
+              }
+            />
+          ))}
+        </fieldset>
+        <fieldset disabled={editor.pending} {...stylex.props(styles.section)}>
+          <legend {...stylex.props(styles.heading)}>Profile</legend>
+          <ProfileFields
+            site={site}
+            change={editor.update}
+            errors={editor.errors}
+          />
+        </fieldset>
+        <fieldset disabled={editor.pending} {...stylex.props(styles.section)}>
+          <legend {...stylex.props(styles.heading)}>Music</legend>
+          <RecordEditor assets={assets} library={editor.library} />
+        </fieldset>
       </form>
     </DashboardShell>
   );

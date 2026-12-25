@@ -15,7 +15,10 @@ import { usePublicScroll } from "./public-scroll.hook";
 import { shell } from "./public-shell.style";
 import { ViewportOverlayContext } from "./viewport-overlay.component";
 
-export function PublicShell({ children }: Readonly<{ children: ReactNode }>) {
+export function PublicShell({
+  author,
+  children,
+}: Readonly<{ author: string; children: ReactNode }>) {
   const { pathname, entryDuration, content, active } = usePublicNavigation();
   const home = pathname === "/";
   const menu = usePublicMenu(pathname);
@@ -57,7 +60,7 @@ export function PublicShell({ children }: Readonly<{ children: ReactNode }>) {
                 (menu.open || menu.musicOpen) && shell.headerMenu,
               )}
             >
-              <HomeSignature current={home} />
+              <HomeSignature author={author} current={home} />
               <NavRecord home={home} menu={menu} />
               <PublicNav pathname={pathname} menu={menu} />
               <ThemeToggle xstyle={shell.themeToggle} />

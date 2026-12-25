@@ -7,6 +7,7 @@ import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
+import { CONFIG_KEYS } from "#lib/shared/config";
 import {
   guestbookSubmissionSchema,
   type GuestbookDraft,
@@ -33,7 +34,7 @@ const pageIndex = z.int().min(0).max(100000);
 const submission = z.strictObject(guestbookSubmissionSchema.shape);
 
 export const like = async (amount: number) =>
-  increment("desk.likes", z.int().positive().parse(amount));
+  increment(CONFIG_KEYS.LIKES, z.int().positive().parse(amount));
 
 export const queryTerminalPost = async (key: string) => {
   const { id, content, status } = posts;

@@ -1,10 +1,11 @@
 import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
-import { after } from "next/server";
+import { after, connection } from "next/server";
 import { Suspense } from "react";
 
-import { readPublicPlaylist } from "#lib/server/audio/audio-assets.service";
+import { queryPlaylist } from "#lib/server/audio/audio-assets.service";
 import { increment } from "#lib/server/statistics/statistics.service";
+import { CONFIG_KEYS } from "#lib/shared/config";
 
 import { Playback } from "./playback.component";
 
@@ -13,7 +14,7 @@ const VisitCounter = async () => {
   if (destination === "iframe" || destination === "frame") return null;
 
   after(async () => {
-    await increment("desk.visits").catch((error: unknown) =>
+    await increment(CONFIG_KEYS.VISITS).catch((error: unknown) =>
       console.error("Could not count visit.", error),
     );
   });
@@ -21,8 +22,10 @@ const VisitCounter = async () => {
 };
 
 const PublicPlayback = async () => {
-  const tracks = await readPublicPlaylist().catch((error: unknown) => {
+  const tracks = await queryPlaylist().catch(async (error: unknown) => {
     unstable_rethrow(error);
+    // Keep a temporary storage failure out of the prerendered shell.
+    await connection();
     console.error("Could not load the public playlist.", error);
     return [];
   });

@@ -1,16 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  Link,
-  Plus,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { Link, Plus, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 
-import type { AudioTrack, TrackEntry } from "#lib/shared/audio/audio.schema";
+import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 import { formatPlaybackTime } from "#lib/shared/audio/playback.helper";
 import Button from "#site/components/ui/button.component";
 
@@ -20,162 +12,64 @@ import { PaperField } from "./paper-field.component";
 import { RecordPreview } from "./record-preview.component";
 
 type Props = Readonly<{
-  tracks: readonly TrackEntry[];
-  change: (tracks: TrackEntry[]) => void;
   assets: readonly AudioTrack[];
   library: ReturnType<typeof useAudioLibrary>;
-  errors: Readonly<Record<string, string>>;
 }>;
-
-function RecordingRow({
-  track,
-  index,
-  duration,
-  selected,
-  select,
-}: Readonly<{
-  track: TrackEntry;
-  index: number;
-  duration: number | null;
-  selected: boolean;
-  select: () => void;
-}>) {
-  return (
-    <li
-      {...stylex.props(styles.passageRow, selected && styles.selectedPassage)}
-    >
-      <button
-        type="button"
-        aria-pressed={selected}
-        onClick={select}
-        {...stylex.props(styles.passageButton)}
-      >
-        <span {...stylex.props(styles.passageNumber)}>
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        <span {...stylex.props(styles.recordSummary)}>
-          <span {...stylex.props(styles.passageSummary)}>
-            {track.title || "Untitled recording"}
-          </span>
-          <span {...stylex.props(styles.muted)}>
-            {duration ? formatPlaybackTime(duration) : "Preparing…"}
-          </span>
-        </span>
-      </button>
-    </li>
-  );
-}
-
-export function RecordEditor({
-  tracks,
-  change,
-  assets,
-  library,
-  errors,
-}: Props) {
+export function RecordEditor({ assets, library }: Props) {
   const [url, setUrl] = useState("");
-  const [selected, setSelected] = useState(tracks[0]?.assetId ?? "");
-  const [adding, setAdding] = useState(tracks.length === 0);
+  const [selected, setSelected] = useState("");
+  const current = assets.find((track) => track.id === selected) ?? assets.at(0);
   const upload = useRef<HTMLInputElement>(null);
-  const index = Math.max(
-    0,
-    tracks.findIndex((track) => track.assetId === selected),
-  );
-  const current = tracks.at(index);
-  const asset =
-    current && assets.find((recording) => recording.id === current.assetId);
-  const move = (to: number) => {
-    if (current) change(tracks.toSpliced(index, 1).toSpliced(to, 0, current));
-  };
   return (
     <>
+      <p {...stylex.props(styles.muted)}>
+        Ready recordings appear publicly in ID order as soon as import finishes.
+      </p>
       {current ? (
         <section aria-label="Recordings" {...stylex.props(styles.passages)}>
           <div {...stylex.props(styles.passageDirectory)}>
             <h3 {...stylex.props(styles.sectionTitle)}>
-              Recordings{" "}
-              <span {...stylex.props(styles.muted)}>{tracks.length}</span>
+              Recordings ({assets.length})
             </h3>
             <ul {...stylex.props(styles.passageList)}>
-              {tracks.map((track, i) => (
-                <RecordingRow
-                  key={track.assetId}
-                  track={track}
-                  index={i}
-                  duration={
-                    assets.find((recording) => recording.id === track.assetId)
-                      ?.duration ?? null
-                  }
-                  selected={track.assetId === current.assetId}
-                  select={() => setSelected(track.assetId)}
-                />
+              {assets.map((track, index) => (
+                <li
+                  key={track.id}
+                  {...stylex.props(
+                    styles.passageRow,
+                    current.id === track.id && styles.selectedPassage,
+                  )}
+                >
+                  <button
+                    type="button"
+                    aria-pressed={current.id === track.id}
+                    onClick={() => setSelected(track.id)}
+                    {...stylex.props(styles.passageButton)}
+                  >
+                    <span {...stylex.props(styles.passageNumber)}>
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <span {...stylex.props(styles.recordSummary)}>
+                      <span {...stylex.props(styles.passageSummary)}>
+                        {track.title}
+                      </span>
+                      <span {...stylex.props(styles.muted)}>
+                        {track.artist} · {formatPlaybackTime(track.duration)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
               ))}
             </ul>
           </div>
           <div {...stylex.props(styles.group)}>
-            <PaperField
-              label="Song title"
-              value={current.title}
-              maxLength={200}
-              error={errors[`config.tracks.${index}.title`]}
-              onValueChange={(title) =>
-                change(
-                  tracks.map((track) =>
-                    track.assetId === current.assetId
-                      ? { ...track, title }
-                      : track,
-                  ),
-                )
-              }
-            />
-            {asset && <RecordPreview key={asset.id} asset={asset} />}
-            <div {...stylex.props(styles.row)}>
-              <Button
-                aria-label="Move recording up"
-                disabled={index === 0}
-                onClick={() => move(index - 1)}
-              >
-                <ArrowUp size={16} />
-              </Button>
-              <Button
-                aria-label="Move recording down"
-                disabled={index === tracks.length - 1}
-                onClick={() => move(index + 1)}
-              >
-                <ArrowDown size={16} />
-              </Button>
-              <Button
-                aria-label="Remove recording"
-                onClick={() => {
-                  const next = tracks.filter(
-                    (track) => track.assetId !== current.assetId,
-                  );
-                  change(next);
-                  setSelected(
-                    next[Math.min(index, next.length - 1)]?.assetId ?? "",
-                  );
-                  if (!next.length) setAdding(true);
-                }}
-              >
-                <Trash2 size={16} />
-              </Button>
-            </div>
+            <RecordPreview key={current.id} asset={current} />
           </div>
         </section>
       ) : (
         <p {...stylex.props(styles.empty)}>No recordings yet.</p>
       )}
-      {Object.entries(errors).filter(([key]) => key.startsWith("config.tracks"))
-        .length > 0 && (
-        <p role="alert" {...stylex.props(styles.error)}>
-          Check the song title for each recording.
-        </p>
-      )}
-      <details
-        open={adding}
-        onToggle={(event) => setAdding(event.currentTarget.open)}
-        {...stylex.props(styles.importSection)}
-      >
+      <details {...stylex.props(styles.importSection)}>
         <summary {...stylex.props(styles.importSummary)}>
           <Plus size={16} aria-hidden />
           Add recordings
@@ -223,46 +117,6 @@ export function RecordEditor({
               <Link size={18} />
             </Button>
           </div>
-          <h3 {...stylex.props(styles.sectionTitle)}>Audio library</h3>
-          <ul {...stylex.props(styles.libraryList)}>
-            {assets.map((recording) => {
-              const included = tracks.some(
-                (track) => track.assetId === recording.id,
-              );
-              return (
-                <li key={recording.id} {...stylex.props(styles.libraryRow)}>
-                  <div {...stylex.props(styles.recordSummary)}>
-                    <span {...stylex.props(styles.passageSummary)}>
-                      {recording.title || "Untitled recording"}
-                    </span>
-                    <span {...stylex.props(styles.muted)}>
-                      {recording.artist}
-                      {` · ${formatPlaybackTime(recording.duration)}`}
-                    </span>
-                  </div>
-                  <div {...stylex.props(styles.row)}>
-                    <Button
-                      aria-label={`${included ? "Added" : "Add"} ${recording.title}`}
-                      disabled={included || tracks.length >= 100}
-                      onClick={() => {
-                        change([
-                          ...tracks,
-                          {
-                            assetId: recording.id,
-                            title: recording.title || "Untitled recording",
-                            artist: recording.artist,
-                          },
-                        ]);
-                        setSelected(recording.id);
-                      }}
-                    >
-                      {included ? <Check size={16} /> : <Plus size={16} />}
-                    </Button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </details>
     </>

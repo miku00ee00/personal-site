@@ -1,8 +1,12 @@
 // Only public, virtual values belong here.
-export const publicEnvironment = (author: string, admin: boolean) => {
+export const publicEnvironment = (
+  author: string,
+  admin: boolean,
+  title = "",
+) => {
   const user = admin ? "admin" : "guest";
   return new Map([
-    ["SITE_NAME", "The Little Nest"],
+    ["SITE_NAME", title],
     ["HOSTNAME", "nest"],
     ["AUTHOR", author],
     ["OS", "NestOS"],

@@ -1,77 +1,40 @@
 import "server-only";
-import { and, inArray, like, sql } from "drizzle-orm";
 import { cacheTag } from "next/cache";
 
-import type { AudioTrack } from "#lib/shared/audio/audio.schema";
+import { audioIdSchema, type AudioTrack } from "#lib/shared/audio/audio.schema";
 
 import { requireAdmin } from "../auth/session.service";
 import { CACHE_TAGS } from "../cache/cache-tags.const";
-import { db } from "../db/db.instance";
-import { configs } from "../db/db.table";
-import { readPublicDeskConfiguration } from "../desk/desk-configuration.service";
-import { getPublicUrl } from "../s3/s3.service";
-import {
-  audioAssetKey,
-  audioRecordSchema,
-  parseAudioRecord,
-  type AudioRecord,
-} from "./audio-record.schema";
+import { listObjects } from "../s3/s3.service";
+import { readAsset } from "./manifest.service";
 
-const audioUrl = (path: string) => getPublicUrl(`audio/${path}`);
-
-const readAssets = async (ids?: readonly string[]): Promise<AudioTrack[]> => {
-  if (ids?.length === 0) return [];
-  const rows = await db
-    .select()
-    .from(configs)
-    .where(
-      and(
-        ids
-          ? inArray(configs.key, ids.map(audioAssetKey))
-          : like(configs.key, "audio.asset.%"),
-        sql`${configs.value}->>'status' = 'ready'`,
-      ),
-    )
-    .orderBy(sql`${configs.value}->>'created_at' desc`);
-
-  return rows.map(parseAudioRecord).map((record) => ({
-    id: record.id,
-    title: record.title,
-    artist: record.artist,
-    src: audioUrl(record.playback_path),
-    duration: record.duration,
-    descriptionSrc: record.description_path
-      ? audioUrl(record.description_path)
-      : null,
-    spectrumSrc: record.spectrum_path ? audioUrl(record.spectrum_path) : null,
-  }));
+const readAssets = async (ids: readonly string[]) => {
+  const assets: AudioTrack[] = [];
+  for (let i = 0; i < ids.length; i += 6) {
+    const batch = await Promise.all(ids.slice(i, i + 6).map(readAsset));
+    for (const asset of batch) if (asset) assets.push(asset);
+  }
+  return assets;
 };
-
+const readLibrary = async () => {
+  const ids = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await listObjects("audio/", cursor);
+    for (const { Prefix } of page.CommonPrefixes ?? []) {
+      const id = Prefix?.match(/^audio\/([^/]+)\/$/)?.[1];
+      if (id && audioIdSchema.safeParse(id).success) ids.add(id);
+    }
+    cursor = page.NextContinuationToken;
+  } while (cursor);
+  return readAssets([...ids].sort());
+};
 export const listAudioAssets = async () => {
   await requireAdmin();
-  return readAssets();
+  return readLibrary();
 };
-
-export const readPublicPlaylist = async (): Promise<readonly AudioTrack[]> => {
+export const queryPlaylist = async (): Promise<readonly AudioTrack[]> => {
   "use cache";
-  cacheTag(CACHE_TAGS.desk);
-  const desk = await readPublicDeskConfiguration();
-  const tracks =
-    desk.items.find((item) => item.type === "record")?.config.tracks ?? [];
-  const assets = await readAssets(tracks.map((track) => track.assetId));
-  const byId = new Map(assets.map((asset) => [asset.id, asset]));
-  return tracks.flatMap(({ assetId, title, artist }) => {
-    const media = byId.get(assetId);
-    return media ? [{ ...media, title, artist }] : [];
-  });
-};
-
-export const areAudioReferencesReady = async (ids: readonly string[]) =>
-  (await readAssets(ids)).length === new Set(ids).size;
-
-export const createAudioRecord = async (id: string, record: AudioRecord) => {
-  await db.insert(configs).values({
-    key: audioAssetKey(id),
-    value: audioRecordSchema.parse(record),
-  });
+  cacheTag(CACHE_TAGS.audio);
+  return readLibrary();
 };

@@ -1,6 +1,5 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { DeskItem } from "#lib/shared/desk/desk-configuration.schema";
 import { color } from "#site/design/tokens/color.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
@@ -119,10 +118,7 @@ const styles = stylex.create({
   },
 });
 
-export function BookStack({
-  name,
-  config,
-}: Readonly<Pick<Extract<DeskItem, { type: "books" }>, "name" | "config">>) {
+export function BookStack() {
   return (
     <div {...stylex.props(styles.books, objectMarker)}>
       <PublicLink
@@ -132,13 +128,15 @@ export function BookStack({
       >
         <span {...stylex.props(styles.bookBack)} />
         <span {...stylex.props(styles.book)}>
-          <span {...stylex.props(styles.bookIssue)}>{config.eyebrow}</span>
-          <span {...stylex.props(styles.bookTitle)}>{config.title}</span>
-          <span {...stylex.props(styles.bookAuthor)}>{config.author}</span>
+          <span {...stylex.props(styles.bookIssue)}>NOTES & OBSERVATIONS</span>
+          <span {...stylex.props(styles.bookTitle)}>
+            {"Between\nthe lines."}
+          </span>
+          <span {...stylex.props(styles.bookAuthor)}>WORDS BY MIKU00EE00</span>
           <span {...stylex.props(styles.bookmark)} />
         </span>
       </PublicLink>
-      <ObjectFeedback label={name} xstyle={styles.bookFrame} />
+      <ObjectFeedback label="Posts" xstyle={styles.bookFrame} />
     </div>
   );
 }

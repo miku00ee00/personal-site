@@ -183,23 +183,6 @@ export const editorStyles = stylex.create({
     paddingBottom: space.xs,
   },
   importLink: { display: "flex", alignItems: "flex-end", gap: space.xs },
-  libraryList: {
-    listStyle: "none",
-    margin: 0,
-    padding: 0,
-    maxHeight: "300px",
-    overflowY: "auto",
-    overscrollBehavior: "contain",
-  },
-  libraryRow: {
-    display: "flex",
-    alignItems: "center",
-    gap: space.sm,
-    paddingBlock: space.sm,
-    borderBottomWidth: shape.fine,
-    borderBottomStyle: "solid",
-    borderBottomColor: color.line,
-  },
   previewPlayer: {
     display: "flex",
     alignItems: "center",

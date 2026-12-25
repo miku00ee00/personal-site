@@ -13,16 +13,21 @@ import {
   ANALYSIS_SAMPLE_RATE,
   analyzeAudio,
 } from "#lib/shared/audio/audio-analysis.helper";
-import { MAX_AUDIO_SECONDS } from "#lib/shared/audio/audio.schema";
+import {
+  MAX_AUDIO_SECONDS,
+  type AudioTrack,
+} from "#lib/shared/audio/audio.schema";
 import { displayFileName } from "#lib/shared/files/file.helper";
 
 import { downloadBytes, DownloadError } from "../download/download.service";
-import { deleteObject, putObject } from "../s3/s3.service";
-import { createAudioRecord } from "./audio-assets.service";
+import { ENV } from "../env.schema";
+import { deleteCreatedObject, putObject, headObject } from "../s3/s3.service";
+import { putManifest } from "./manifest.service";
 
 const execute = promisify(execFile);
 
-const titleFromUrl = (url: string) => {
+const titleFromUpload = (url: string) => {
+  if (!url.startsWith(`${ENV.S3_PUBLIC_URL}/uploads/`)) return "";
   const filename = new URL(url).pathname.split("/").at(-1) ?? "";
   try {
     return displayFileName(decodeURIComponent(filename)).replace(
@@ -92,10 +97,49 @@ const transcode = async (directory: string, signal: AbortSignal) => {
   };
 };
 
+export const publishRecording = async (
+  playback: Uint8Array,
+  spectrum: Uint8Array,
+  signal: AbortSignal,
+  details: Pick<AudioTrack, "title" | "artist" | "duration">,
+) => {
+  const id = randomUUID();
+  const uploaded: { key: string; etag: string }[] = [];
+  try {
+    const playbackPath = `${id}/track.mp3`;
+    const spectrumPath = `${id}/spectrum.bin`;
+    const upload = async (
+      path: string,
+      bytes: Uint8Array,
+      contentType: string,
+    ) => {
+      const key = `audio/${path}`;
+      const { ETag } = await putObject(key, bytes, {
+        contentType,
+        signal,
+        createOnly: true,
+      });
+      if (!ETag) throw new Error("Missing upload ETag.");
+      uploaded.push({ key, etag: ETag });
+    };
+
+    // Conditional creation of the playback file claims this ID.
+    if (await headObject(`audio/${id}/metadata.json`))
+      throw new Error("Recording already exists.");
+    await upload(playbackPath, playback, "audio/mpeg");
+    await upload(spectrumPath, spectrum, "application/octet-stream");
+    await putManifest(id, { ...details, file: "track.mp3" });
+    return id;
+  } catch (error) {
+    await Promise.allSettled(
+      uploaded.map(({ key, etag }) => deleteCreatedObject(key, etag)),
+    );
+    throw error;
+  }
+};
 export const importAudioFromUrl = async (url: string) => {
   const signal = AbortSignal.timeout(270_000);
   const directory = await mkdtemp(join(tmpdir(), "desk-audio-"));
-  const uploaded: string[] = [];
   try {
     const source = join(directory, "source");
     await writeFile(source, await downloadBytes(url), { signal });
@@ -106,37 +150,16 @@ export const importAudioFromUrl = async (url: string) => {
       return "Audio must be 15 minutes or shorter.";
 
     const { duration, playback, spectrum } = await transcode(directory, signal);
-    const id = randomUUID();
-    const playbackPath = `${id}/track.mp3`;
-    const spectrumPath = `${id}/spectrum.bin`;
-    const upload = async (
-      path: string,
-      bytes: Uint8Array,
-      contentType: string,
-    ) => {
-      const key = `audio/${path}`;
-      await putObject(key, bytes, { contentType, signal, createOnly: true });
-      uploaded.push(key);
-    };
-
-    await upload(playbackPath, playback, "audio/mpeg");
-    await upload(spectrumPath, spectrum, "application/octet-stream");
-    await createAudioRecord(id, {
+    await publishRecording(playback, spectrum, signal, {
       title: (
         common.title?.trim() ||
-        titleFromUrl(url) ||
+        titleFromUpload(url) ||
         "Untitled recording"
       ).slice(0, 200),
       artist: (common.artist ?? "").slice(0, 200),
-      source_url: url,
-      playback_path: playbackPath,
-      spectrum_path: spectrumPath,
       duration,
-      status: "ready",
-      created_at: new Date().toISOString(),
     });
   } catch (error) {
-    await Promise.allSettled(uploaded.map(deleteObject));
     if (error instanceof DownloadError) return error.message;
     if (
       signal.aborted ||

@@ -93,3 +93,6 @@ export const getSignedUploadUrl = (key: string, size: number, type: string) =>
       signableHeaders: new Set(["content-type", "if-none-match"]),
     },
   );
+
+export const deleteCreatedObject = (key: string, etag: string) =>
+  s3.send(new DeleteObjectCommand({ ...objectParams(key), IfMatch: etag }));

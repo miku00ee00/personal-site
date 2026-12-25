@@ -26,6 +26,7 @@ const animationTimeoutMs = 1500;
 
 export const usePageTransition = (
   content: RefObject<HTMLDivElement | null>,
+  title: string,
 ) => {
   const router = useRouter();
   const url = usePathname();
@@ -34,13 +35,13 @@ export const usePageTransition = (
   const previousPath = useRef(pathname);
   const pending = useRef<Transition | null>(null);
   const [transition, setTransition] = useState<Transition | null>(() =>
-    createTransition(pathname, "initial"),
+    createTransition(pathname, "initial", title),
   );
 
   const navigate = (href: string) => {
     if (transition || pathname === href) return;
     router.prefetch(href);
-    setTransition(createTransition(href, "link"));
+    setTransition(createTransition(href, "link", title));
   };
 
   const complete = useCallback(() => {

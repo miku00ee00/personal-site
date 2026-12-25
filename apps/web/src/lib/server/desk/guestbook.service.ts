@@ -1,98 +1,65 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
-import { z } from "zod";
+import { eq, sql } from "drizzle-orm";
+import { updateTag } from "next/cache";
 
-import {
-  guestbookPageSchema,
-  guestbookEntrySchema,
-  type GuestbookDraft,
-} from "#lib/shared/desk/desk.schema";
+import { GUESTBOOK, guestbookSchema } from "#lib/shared/config";
+import type { GuestbookDraft } from "#lib/shared/desk/desk.schema";
 
 import { requireAdmin } from "../auth/session.service";
+import { CACHE_TAGS } from "../cache/cache-tags.const";
+import { queryConfig } from "../config/config.service";
 import { db } from "../db/db.instance";
 import { configs } from "../db/db.table";
-import { readConfig } from "./config.service";
 
-const key = "desk.guestbook";
-const bookSchema = z.object({
-  // Keep previously hidden notes private across subsequent writes.
-  entries: z.array(
-    guestbookEntrySchema.extend({
-      status: z.enum(["show", "hide"]).optional(),
-    }),
-  ),
-  recent: z.array(z.string()),
-});
-type Book = z.infer<typeof bookSchema>;
-
-const updateBook = async (change: (book: Book) => Book | null) =>
-  db.transaction(async (tx) => {
-    const row = (
-      await tx.select().from(configs).where(eq(configs.key, key)).for("update")
-    ).at(0);
-    const value = change(bookSchema.parse(row?.value));
-    if (!value) return false;
-    await tx.update(configs).set({ value }).where(eq(configs.key, key));
-    return true;
-  });
-const readBook = async () => bookSchema.parse(await readConfig(key));
-const pageOf = (entries: Book["entries"], page: number) => ({
-  entries: entries.slice(page * 50, (page + 1) * 50),
-  total: entries.length,
-});
+export const readPublicGuestbook = async (page: number) => {
+  const entries = await queryConfig(GUESTBOOK);
+  entries.sort(
+    (a, b) =>
+      Date.parse(b.date) - Date.parse(a.date) || b.id.localeCompare(a.id),
+  );
+  return {
+    entries: entries.slice(page * 50, (page + 1) * 50),
+    total: entries.length,
+  };
+};
 
 export const listManagedGuestbook = async (page: number) => {
   await requireAdmin();
-  return pageOf((await readBook()).entries, page);
-};
-export const removeGuestbookEntry = async (id: string) =>
-  updateBook((book) => ({
-    ...book,
-    entries: book.entries.filter((entry) => entry.id !== id),
-  }));
-
-export const readPublicNote = async (id: string) => {
-  const entry = (await readBook()).entries.find(
-    (item) => item.id === id && item.status !== "hide",
-  );
-  return entry ? guestbookEntrySchema.parse(entry) : null;
+  return readPublicGuestbook(page);
 };
 
-export const readPublicGuestbook = async (page: number) => {
-  const book = await readBook();
-  const entries = book.entries
-    .filter((item) => item.status !== "hide")
-    .sort(
-      (a, b) =>
-        Date.parse(b.date) - Date.parse(a.date) || b.id.localeCompare(a.id),
-    );
-  return guestbookPageSchema.parse(pageOf(entries, page));
-};
-export const addGuestbookEntry = async (entry: GuestbookDraft) => {
-  const note = {
-    ...entry,
-    githubUsername: entry.githubUsername ?? "",
+export const readPublicNote = async (id: string) =>
+  (await queryConfig(GUESTBOOK)).find((entry) => entry.id === id) ?? null;
+
+export const addGuestbookEntry = async (draft: GuestbookDraft) => {
+  const entry = guestbookSchema.parse({
+    ...draft,
     id: randomUUID(),
     date: new Date().toISOString(),
-  };
-  const saved = await updateBook((book) => {
-    const now = new Date();
-    const recent = book.recent.filter(
-      (time) => Date.parse(time) > now.getTime() - 60000,
-    );
-    if (recent.length >= 10) return null;
-    const date = now.toISOString();
-    return {
-      entries: [note, ...book.entries],
-      recent: [...recent, date],
-    };
   });
-  return saved
-    ? { ok: true as const, entry: note }
-    : {
-        ok: false as const,
-        error: "Too many notes. Please try again shortly.",
-      };
+  const { count } = await db
+    .insert(configs)
+    .values({ key: GUESTBOOK, value: [entry] })
+    .onConflictDoUpdate({
+      target: configs.key,
+      set: { value: sql`excluded.value || ${configs.value}` },
+      setWhere: sql`jsonb_typeof(${configs.value}) = 'array'`,
+    });
+  if (!count) throw new Error("Migrate the guestbook before publishing.");
+  updateTag(CACHE_TAGS.config(GUESTBOOK));
+  return entry;
+};
+
+export const removeGuestbookEntry = async (id: string) => {
+  const { count } = await db
+    .update(configs)
+    .set({
+      value: sql`jsonb_path_query_array(${configs.value}, '$[*] ? (@.id != $id)', jsonb_build_object('id', ${id}::text))`,
+    })
+    .where(
+      sql`${eq(configs.key, GUESTBOOK)} and jsonb_typeof(${configs.value}) = 'array'`,
+    );
+  if (count) updateTag(CACHE_TAGS.config(GUESTBOOK));
 };
