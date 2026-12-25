@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
   turbopack: { root: workspace },
   allowedDevOrigins: ["127.0.0.1", "[::1]"],
   cacheComponents: true,
+  cacheLife: {
+    default: { revalidate: Infinity, expire: Infinity },
+  },
   partialPrefetching: false,
   serverExternalPackages: ["ffmpeg-static", "@blocknote/server-util"],
   reactCompiler: true,

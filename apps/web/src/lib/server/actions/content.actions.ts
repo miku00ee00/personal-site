@@ -3,31 +3,31 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 
 import {
-  contentInputSchema,
   contentKindSchema,
+  contentSaveSchema,
   statusSchema,
   type ContentKind,
   type ContentInput,
 } from "#lib/shared/content/content.schema";
+import { postSaveSchema } from "#lib/shared/content/post.schema";
 
 import { withAuth } from "../auth/session.service";
-import { contentListTag, publicPostTag } from "../content/content-cache.helper";
+import { CACHE_TAGS } from "../cache/cache-tags.const";
 import {
   changeContentStatus,
   readContent,
   removeContent,
-  writeContent,
+  writePost,
+  writeThought,
 } from "../content/content.service";
 
 const identity = z.object({ kind: contentKindSchema, id: z.uuid() });
 const statusChange = identity.extend({ status: statusSchema });
 
 const refreshContent = (kind: ContentKind, id: string) => {
-  updateTag(contentListTag(kind));
-  if (kind === "posts") updateTag(publicPostTag(id.toLowerCase()));
+  updateTag(CACHE_TAGS[kind]);
+  if (kind === "posts") updateTag(CACHE_TAGS.post(id));
   revalidatePath(`/dashboard/${kind}`);
-  revalidatePath(`/${kind}`);
-  if (kind === "posts") revalidatePath(`/posts/${id}`);
 };
 
 export const loadContent = withAuth(async (input: z.input<typeof identity>) => {
@@ -35,12 +35,24 @@ export const loadContent = withAuth(async (input: z.input<typeof identity>) => {
   return readContent(kind, id);
 });
 
-export const saveContent = withAuth(async (input: ContentInput) => {
-  const content = contentInputSchema.parse(input);
-  const id = await writeContent(content);
-  if (id) refreshContent(content.kind, id);
-  return id;
-});
+export const saveContent = withAuth(
+  async (input: ContentInput & { kind: ContentKind }) => {
+    const kind = contentKindSchema.parse(input.kind);
+    let id: string | undefined;
+    try {
+      id =
+        kind === "posts"
+          ? await writePost(postSaveSchema.parse(input))
+          : await writeThought(contentSaveSchema.parse(input));
+    } catch (error) {
+      if (error instanceof z.ZodError)
+        return { error: error.issues[0]?.message ?? "Check your content." };
+      throw error;
+    }
+    if (id) refreshContent(kind, id);
+    return { id };
+  },
+);
 
 export const deleteContent = withAuth(
   async (input: z.input<typeof identity>) => {

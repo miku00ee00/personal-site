@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type MouseEvent } from "react";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
-import { paths } from "#lib/shared/terminal/location.helper";
+import { paths, publicFiles } from "#lib/shared/terminal/location.helper";
 import {
   ansi,
   terminalMedia as media,
@@ -101,7 +101,7 @@ const Jump = ({
     "aria-label": `Open ${href}`,
     ...stylex.props(common.control, tree.icon, tree.jump, tree.push),
   };
-  return ROUTES.FILES.some((path) => path === href) ? (
+  return publicFiles.some((path) => path === href) ? (
     <a {...props}>↗</a>
   ) : (
     <Link prefetch={false} {...props}>

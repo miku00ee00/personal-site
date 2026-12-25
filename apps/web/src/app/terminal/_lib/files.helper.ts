@@ -1,7 +1,7 @@
 import type { getTerminalDirectory } from "#lib/server/desk/terminal-directory.service";
 import type { GuestbookEntry } from "#lib/shared/desk/desk.schema";
 import { ROUTES } from "#lib/shared/routes/routes.const";
-import { paths } from "#lib/shared/terminal/location.helper";
+import { paths, publicFiles } from "#lib/shared/terminal/location.helper";
 
 export type Directory = Awaited<ReturnType<typeof getTerminalDirectory>>;
 type BaseNode = Readonly<{
@@ -22,7 +22,7 @@ export type ReadableFile =
   | (BaseNode &
       Readonly<{ kind: "document"; source: "post" | "thought"; id: string }>)
   | (BaseNode &
-      Readonly<{ kind: "public"; href: (typeof ROUTES.FILES)[number] }>);
+      Readonly<{ kind: "public"; href: (typeof publicFiles)[number] }>);
 export type FileNode =
   | ReadableFile
   | (BaseNode & Readonly<{ kind: "directory"; children: readonly FileNode[] }>)
@@ -112,7 +112,7 @@ export const filesFor = (
     name: "dashboard",
     href: ROUTES.DASHBOARD_ROOT,
   },
-  ...ROUTES.FILES.map((href) => ({
+  ...publicFiles.map((href) => ({
     kind: "public" as const,
     key: href.slice(1),
     name: href.slice(1),

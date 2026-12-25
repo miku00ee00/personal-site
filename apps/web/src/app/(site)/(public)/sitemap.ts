@@ -6,9 +6,8 @@ import { ROUTES } from "#lib/shared/routes/routes.const";
 import { siteUrl } from "#lib/shared/routes/site-metadata.helper";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Resolve visibility at request time through the same tagged list as the archive.
   await connection();
-  const posts = await listPublicPosts();
+  const posts = await listPublicPosts("sitemap");
   return [
     ROUTES.HOME,
     ROUTES.POSTS,

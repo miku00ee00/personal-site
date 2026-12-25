@@ -13,7 +13,7 @@ export function GET(): Response {
     "",
     `- [Posts](${siteUrl(ROUTES.POSTS)}): ${meta.postsDescription}`,
     `- [Thoughts](${siteUrl(ROUTES.THOUGHTS)}): ${meta.thoughtsDescription}`,
-    `- [RSS](${siteUrl("/rss.xml")}): The 20 most recent public posts, with excerpts and publication dates.`,
+    `- [RSS](${siteUrl(ROUTES.RSS)}): All public posts with excerpts and publication dates.`,
     "",
   ].join("\n");
   return new Response(index, {

@@ -43,8 +43,15 @@ test("public files are bookmarkable and site links stay out of the reader", () =
     .filter(isReadable)
     .map((file) => file.href)
     .filter(Boolean);
-  expect(readable).toEqual([...ROUTES.FILES]);
-  for (const href of ROUTES.FILES) {
+  const expected = [
+    ROUTES.RSS,
+    ROUTES.SITEMAP,
+    ROUTES.LLMS,
+    ROUTES.ROBOTS,
+    ROUTES.FAVICON,
+  ];
+  expect(readable).toEqual(expected);
+  for (const href of expected) {
     expect(parseTerminalHash(`#${href}`).file).toBe(href.slice(1));
   }
   expect(files.find((file) => file.href === ROUTES.AUTH)?.kind).toBe("auth");

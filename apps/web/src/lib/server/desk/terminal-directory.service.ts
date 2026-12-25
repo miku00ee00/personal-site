@@ -21,7 +21,7 @@ const getStatistics = async () => {
 
 export const getTerminalDirectory = async () => {
   const [posts, thoughts, admin, stats, desk, guestbook] = await Promise.all([
-    listPublicPosts(),
+    listPublicPosts("terminal"),
     listPublicThoughts(),
     hasAdminSession(),
     getStatistics(),
@@ -31,7 +31,7 @@ export const getTerminalDirectory = async () => {
   const intro = desk.items.find((item) => item.type === "intro")?.config;
   return {
     admin,
-    posts: posts.map(({ id, title }) => ({ id, title })),
+    posts,
     stats,
     guestbook,
     thoughts: thoughts.map(({ id, published_at, document }) => ({

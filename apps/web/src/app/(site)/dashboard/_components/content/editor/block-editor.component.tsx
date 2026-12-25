@@ -51,6 +51,7 @@ export default function BlockEditor({
   onUploadChange: (change: number) => void;
 }>) {
   const theme = useResolvedTheme();
+  const blocks = editable ? migrateMediaRows(initialContent) : initialContent;
   const editor = useCreateBlockNote({
     schema: editableCmsSchema,
     extensions: [
@@ -58,11 +59,7 @@ export default function BlockEditor({
     ],
     dropCursor: multiColumnDropCursor,
     dictionary: { ...en, multi_column: columnLocales.en },
-    initialContent: initialContent.length
-      ? editable
-        ? migrateMediaRows(initialContent)
-        : initialContent
-      : undefined,
+    initialContent: blocks.length ? blocks : undefined,
     uploadFile: async (file) => {
       onUploadChange(1);
       try {

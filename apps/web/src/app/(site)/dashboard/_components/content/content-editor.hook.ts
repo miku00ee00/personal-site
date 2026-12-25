@@ -2,10 +2,9 @@ import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { loadContent, saveContent } from "#lib/server/actions/content.actions";
-import {
-  contentInputSchema,
-  type ContentInput,
-  type ContentKind,
+import type {
+  ContentInput,
+  ContentKind,
 } from "#lib/shared/content/content.schema";
 
 type EditorState =
@@ -30,7 +29,6 @@ export function useContentEditor(
         setState({
           type: "ready",
           form: {
-            kind,
             content:
               kind !== "posts"
                 ? []
@@ -80,16 +78,15 @@ export function useContentEditor(
   );
   const save = () => {
     if (state.type !== "ready" || uploads || pending) return;
-    const parsed = contentInputSchema.safeParse(state.form);
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Check your content.");
-      return;
-    }
     setError("");
     startTransition(async () => {
       try {
-        const savedId = await saveContent(parsed.data);
-        if (!savedId) {
+        const result = await saveContent({ kind, ...state.form });
+        if (result.error) {
+          setError(result.error);
+          return;
+        }
+        if (!result.id) {
           toast.error("This content no longer exists.");
           return;
         }

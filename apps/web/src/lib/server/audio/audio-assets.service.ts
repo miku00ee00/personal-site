@@ -1,16 +1,14 @@
 import "server-only";
 import { and, inArray, like, sql } from "drizzle-orm";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
 import type { AudioTrack } from "#lib/shared/audio/audio.schema";
 
 import { requireAdmin } from "../auth/session.service";
+import { CACHE_TAGS } from "../cache/cache-tags.const";
 import { db } from "../db/db.instance";
 import { configs } from "../db/db.table";
-import {
-  readPublicDeskConfiguration,
-  deskConfigurationTag,
-} from "../desk/desk-configuration.service";
+import { readPublicDeskConfiguration } from "../desk/desk-configuration.service";
 import { getPublicUrl } from "../s3/s3.service";
 import {
   audioAssetKey,
@@ -56,8 +54,7 @@ export const listAudioAssets = async () => {
 
 export const readPublicPlaylist = async (): Promise<readonly AudioTrack[]> => {
   "use cache";
-  cacheLife("hours");
-  cacheTag(deskConfigurationTag);
+  cacheTag(CACHE_TAGS.desk);
   const desk = await readPublicDeskConfiguration();
   const tracks =
     desk.items.find((item) => item.type === "record")?.config.tracks ?? [];

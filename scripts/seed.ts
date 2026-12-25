@@ -8,14 +8,18 @@ import {
 import { createDb } from "#lib/server/db/db.factory";
 import { configs, posts, thoughts } from "#lib/server/db/db.table";
 import { playlist } from "#lib/shared/audio/playlist.const";
-import type { ContentKind } from "#lib/shared/content/content.schema";
+import {
+  contentSaveSchema,
+  type ContentKind,
+  type ContentInput,
+} from "#lib/shared/content/content.schema";
+import { postSaveSchema } from "#lib/shared/content/post.schema";
 import { defaultDeskConfiguration } from "#lib/shared/desk/desk-defaults.const";
 import { guestbookEntrySchema } from "#lib/shared/desk/desk.schema";
 
-type ContentRow = typeof posts.$inferInsert;
 type ConfigRow = typeof configs.$inferInsert;
 
-const welcome = (kind: ContentKind): ContentRow => {
+const welcome = (kind: ContentKind): ContentInput => {
   const post = kind === "posts";
   return {
     id: post
@@ -60,7 +64,7 @@ const sampleId = (group: number, n: number) =>
 
 // Each collection spans two dashboard pages and includes hidden entries.
 const testContent = (kind: ContentKind) =>
-  Array.from({ length: 36 }, (_, index): ContentRow => {
+  Array.from({ length: 36 }, (_, index): ContentInput => {
     const n = index + 1;
     const post = kind === "posts";
     return {
@@ -137,8 +141,12 @@ try {
       );
     }
     await tx.insert(configs).values(data.configs);
-    await tx.insert(posts).values(data.posts);
-    await tx.insert(thoughts).values(data.thoughts);
+    await tx
+      .insert(posts)
+      .values(data.posts.map((post) => postSaveSchema.parse(post)));
+    await tx
+      .insert(thoughts)
+      .values(data.thoughts.map((thought) => contentSaveSchema.parse(thought)));
   });
 } finally {
   await db.$client.end();

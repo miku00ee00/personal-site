@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 
 import type { ContentSummary } from "#lib/shared/content/content.schema";
+import type { PostSummary } from "#lib/shared/content/post.schema";
 import Button from "#site/components/ui/button.component";
 import type { ThoughtFeedItem } from "#site/components/ui/content/content-feed.type";
 import { ThoughtsFeed } from "#site/components/ui/content/thoughts-feed.component";
@@ -16,6 +17,8 @@ import { contentLabels } from "./content.const";
 import { PostsList } from "./posts-list.component";
 import { VisibilityControl } from "./visibility-control.component";
 
+type ManagedThought = ContentSummary & ThoughtFeedItem & { heading: string };
+
 export default function ContentList({
   kind,
   items,
@@ -26,16 +29,16 @@ export default function ContentList({
     page: number;
     hasMore: boolean;
   } & (
-    | { kind: "posts"; items: readonly ContentSummary[] }
-    | { kind: "thoughts"; items: readonly (ContentSummary & ThoughtFeedItem)[] }
+    | { kind: "posts"; items: readonly PostSummary[] }
+    | { kind: "thoughts"; items: readonly ManagedThought[] }
   )
 >) {
   const { pending, visible, visibility, edit, remove } = useContentList(kind);
   const subject = contentLabels[kind].singular;
-  const thoughtVisibility = (item: ContentSummary) => (
+  const thoughtVisibility = (item: ManagedThought) => (
     <VisibilityControl
       {...visibility(item)}
-      label={`Visibility of ${item.title || subject.toLowerCase()}`}
+      label={`Visibility of ${item.heading || subject.toLowerCase()}`}
     />
   );
   const actions = (item: ContentSummary) => (
@@ -56,7 +59,7 @@ export default function ContentList({
       }
     >
       <div {...stylex.props(styles.list)}>
-        {visible(items).length === 0 && (
+        {visible<ContentSummary>(items).length === 0 && (
           <p {...stylex.props(styles.meta)}>No content here yet.</p>
         )}
         {kind === "posts" && items.length > 0 && (

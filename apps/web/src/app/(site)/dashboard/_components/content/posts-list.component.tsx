@@ -2,10 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 import { Eye, EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 
-import type {
-  ContentSummary,
-  Status,
-} from "#lib/shared/content/content.schema";
+import type { Status } from "#lib/shared/content/content.schema";
+import type { PostSummary } from "#lib/shared/content/post.schema";
 import { formatTime } from "#site/lib/time/date.helper";
 
 import { listStyles as styles } from "./content-list.style";
@@ -17,14 +15,14 @@ export function PostsList({
   actions,
   onEdit,
 }: Readonly<{
-  items: readonly ContentSummary[];
-  pending: (item: ContentSummary) => boolean;
-  visibility: (item: ContentSummary) => {
+  items: readonly PostSummary[];
+  pending: (item: PostSummary) => boolean;
+  visibility: (item: PostSummary) => {
     value: Status;
     disabled?: boolean;
     onChange: (status: Status) => void;
   };
-  actions: (item: ContentSummary) => ReactNode;
+  actions: (item: PostSummary) => ReactNode;
   onEdit: (id: string) => void;
 }>) {
   return (

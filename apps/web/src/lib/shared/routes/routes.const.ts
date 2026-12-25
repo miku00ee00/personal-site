@@ -1,4 +1,3 @@
-// Centralized management of all route paths
 export const ROUTES = {
   // Public routes
   HOME: "/",
@@ -6,13 +5,11 @@ export const ROUTES = {
   POSTS: "/posts",
   POST: (id: string) => `/posts/${id}`,
   THOUGHTS: "/thoughts",
-  FILES: [
-    "/rss.xml",
-    "/sitemap.xml",
-    "/llms.txt",
-    "/robots.txt",
-    "/favicon.svg",
-  ],
+  RSS: "/rss.xml",
+  SITEMAP: "/sitemap.xml",
+  LLMS: "/llms.txt",
+  ROBOTS: "/robots.txt",
+  FAVICON: "/favicon.svg",
 
   // Auth routes
   AUTH: "/auth",

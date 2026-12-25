@@ -1,54 +1,58 @@
-import { sql } from "drizzle-orm";
 import {
-  check,
+  customType,
   index,
+  integer,
   jsonb,
   pgSchema,
   text,
-  timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { JsonValue } from "type-fest";
 
+import type { Status } from "#lib/shared/content/content.schema";
 import type { BlockDocument } from "#lib/shared/content/document.schema";
 
 export const site = pgSchema("site");
 
-const contentTable = <Name extends "posts" | "thoughts">(name: Name) =>
-  site
-    .table(
-      name,
-      {
-        id: uuid().defaultRandom().primaryKey(),
-        content: jsonb().$type<BlockDocument>().notNull(),
-        status: text({ enum: ["hide", "show"] })
-          .notNull()
-          .default("hide"),
-        published_at: timestamp({
-          withTimezone: true,
-          mode: "string",
-        }).notNull(),
-      },
-      (t) => [
-        check(
-          `${name}_content_array`,
-          sql`jsonb_typeof(${t.content}) = 'array'`,
-        ),
-        check(`${name}_status`, sql`${t.status} in ('hide','show')`),
-        index(`${name}_published`).on(t.published_at.desc(), t.id),
-        index(`${name}_visibility`).on(t.status),
-      ],
-    )
-    .enableRLS();
-export const posts = contentTable("posts");
-export const thoughts = contentTable("thoughts");
-export const configs = site
+// Normalize PostgreSQL timestamps to ISO strings on read.
+const publicationTime = customType<{ data: string; driverData: string }>({
+  dataType: () => "timestamp with time zone",
+  fromDriver: (value) => new Date(value).toISOString(),
+});
+
+const contentColumns = () => ({
+  id: uuid().defaultRandom().primaryKey(),
+  content: jsonb().$type<BlockDocument>().notNull(),
+  status: text().$type<Status>().notNull().default("hide"),
+  published_at: publicationTime().notNull(),
+  character_count: integer().notNull(),
+  excerpt: text().notNull(),
+});
+
+export const posts = site
   .table(
-    "configs",
+    "posts",
     {
-      key: text().primaryKey(),
-      value: jsonb().$type<NonNullable<JsonValue>>().notNull(),
+      ...contentColumns(),
+      title: text().notNull(),
     },
-    (t) => [check("key_not_empty", sql`btrim(${t.key}) <> ''`)],
+    (t) => [
+      index("posts_published").on(t.published_at.desc(), t.id),
+      index("posts_visibility").on(t.status),
+    ],
   )
+  .enableRLS();
+
+export const thoughts = site
+  .table("thoughts", contentColumns(), (t) => [
+    index("thoughts_published").on(t.published_at.desc(), t.id),
+    index("thoughts_visibility").on(t.status),
+  ])
+  .enableRLS();
+
+export const configs = site
+  .table("configs", {
+    key: text().primaryKey(),
+    value: jsonb().$type<NonNullable<JsonValue>>().notNull(),
+  })
   .enableRLS();

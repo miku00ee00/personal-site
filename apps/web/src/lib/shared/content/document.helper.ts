@@ -33,25 +33,14 @@ export const documentText = (blocks: readonly CmsBlock[]): string =>
         .join(" ");
     })
     .join("\n");
-export const hasDocumentContent = (blocks: readonly CmsBlock[]): boolean =>
-  blocks.some((block) => {
-    const media =
-      block.type === "image" ||
-      block.type === "audio" ||
-      block.type === "video" ||
-      block.type === "file" ||
-      block.type === "linkCard";
-    return (
-      Boolean(inlineText(block.content).trim()) ||
-      (media && Boolean(block.props?.url)) ||
-      hasDocumentContent(block.children ?? [])
-    );
-  });
 
 export const documentTitle = (blocks: readonly CmsBlock[]): string => {
   const heading = blocks.find((block) => block.type === "heading");
   return heading ? inlineText(heading.content).trim() : "";
 };
+
+export const countCharacters = (text: string) =>
+  Array.from(text.replace(/\s/gu, "")).length;
 
 // Convert the retired row format to the official column structure on edit.
 export const migrateMediaRows = (blocks: readonly CmsBlock[]): CmsBlock[] =>

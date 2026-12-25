@@ -168,14 +168,15 @@ describe("dashboard authentication", () => {
     const { readAdminDeskConfiguration } =
       await import("../desk/desk-configuration.service");
     const { listManagedGuestbook } = await import("../desk/guestbook.service");
-    const { listContent, readContent } =
+    const { listManagedPosts, listManagedThoughts, readContent } =
       await import("../content/content.service");
     const { listAudioAssets } = await import("../audio/audio-assets.service");
     const { AdminAccessError } = await import("./session.service");
     for (const read of [
       () => readAdminDeskConfiguration(),
       () => listManagedGuestbook(0),
-      () => listContent("posts"),
+      () => listManagedPosts(),
+      () => listManagedThoughts(),
       () => readContent("posts", "a2463c5a-e290-42c0-9856-66eb31b8aafe"),
       () => listAudioAssets(),
     ]) {

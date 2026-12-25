@@ -29,6 +29,26 @@ If uploads or playback fail, check bucket CORS overrides against
 [Compose](../compose.yaml). For LAN access, add the host to
 [`allowedDevOrigins`](../apps/web/next.config.mts).
 
+## Public pages
+
+Each [public page](<../apps/web/src/app/(site)/(public)/>) sets `instant = false`
+to skip instant navigation validation for its segment. Streaming stays enabled.
+On a slow connection, click a post in `/posts`. The
+[curtain](<../apps/web/src/app/(site)/(public)/_components/page-transition/page-transition.hook.ts>)
+should rise immediately and show **Post** until the destination path is active
+and the [shared loading marker](<../apps/web/src/app/(site)/(public)/loading.tsx>) disappears.
+
+Use the same [cache tag](../apps/web/src/lib/server/cache/cache-tags.const.ts)
+on the page query, `generateMetadata` and `Page` so a single edit refreshes all three.
+Build [JSON-LD](../apps/web/src/components/json-ld.component.tsx) from the page data.
+
+| Route                                                               | Cache tag  | Structured data                            |
+| ------------------------------------------------------------------- | ---------- | ------------------------------------------ |
+| [Home](<../apps/web/src/app/(site)/(public)/page.tsx>)              | `desk`     | `WebSite` with an optional `Person` author |
+| [Posts](<../apps/web/src/app/(site)/(public)/posts/page.tsx>)       | `posts`    | `ItemList`                                 |
+| [Post](<../apps/web/src/app/(site)/(public)/posts/[id]/page.tsx>)   | `post(id)` | `BlogPosting`                              |
+| [Thoughts](<../apps/web/src/app/(site)/(public)/thoughts/page.tsx>) | `thoughts` | `ItemList`                                 |
+
 ## Standalone Wasm
 
 With stable Rust managed by rustup, run `just wasm-setup` once and after
@@ -61,8 +81,58 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
 ## Database
 
 Keep `site` private with a dedicated table owner. Review [tables](../apps/web/src/lib/server/db/db.table.ts)
-and [views](../apps/web/src/lib/server/db/db.view.ts), back up data, then run `bun run db:push`
-before building. To add welcome entries locally, run `just storage-audio` and
+and [views](../apps/web/src/lib/server/db/db.view.ts) and back up data before schema changes.
+Pause writes for upgrades. For older databases without post summaries, add
+nullable `title`, `character_count` and `excerpt` columns to `site.posts`.
+Backfill every post, including drafts, using
+[`postSaveSchema`](../apps/web/src/lib/shared/content/post.schema.ts) before enforcing
+`NOT NULL`. Replace the `site.published_posts` view to include those columns.
+
+<details>
+<summary>Upgrade an existing thoughts table without summaries</summary>
+
+Before `db:push` or building, verify `DATABASE_MIGRATION_URL` and run this once
+from the repository root if both columns are absent. The transaction uses the
+[save schema](../apps/web/src/lib/shared/content/content.schema.ts) for every
+thought, including drafts. It rolls back if any document fails validation.
+
+```sh
+bun --env-file=.env.example --env-file=.env.development - <<'TS'
+import postgres from "postgres";
+import { contentSaveSchema } from "./apps/web/src/lib/shared/content/content.schema";
+
+const sql = postgres(process.env.DATABASE_MIGRATION_URL);
+try {
+  await sql.begin(async (tx) => {
+    await tx`alter table site.thoughts add column character_count integer, add column excerpt text`;
+    for (const row of await tx`select id, content, status, published_at from site.thoughts`) {
+      const { character_count, excerpt } = contentSaveSchema.parse({
+        ...row, published_at: row.published_at.toISOString(),
+      });
+      await tx`update site.thoughts set character_count = ${character_count},
+        excerpt = ${excerpt} where id = ${row.id}`;
+    }
+    await tx`alter table site.thoughts alter column character_count set not null,
+      alter column excerpt set not null`;
+    await tx`create or replace view site.published_thoughts as
+      select id, content, status, published_at, character_count, excerpt
+      from site.thoughts where status = 'show'`;
+  });
+} finally {
+  await sql.end();
+}
+TS
+```
+
+Check that the public count and excerpts match visible entries. Deploy the
+updated app before resuming writes.
+
+</details>
+
+Use the [seed script](../scripts/seed.ts) as a reference for imports. Direct SQL
+writes bypass document and visibility validation.
+
+Run `bun run db:push` before building. To add welcome entries locally, run `just storage-audio` and
 `bun --env-file=.env.example --env-file=.env.development run db:reset --if-empty`.
 
 **Both commands below erase all site data in `DATABASE_URL`.** Use a disposable
@@ -74,6 +144,9 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
 
 ## Publishing and privacy
 
+- Server caches have no time-based revalidation or expiry. Writes invalidate
+  [cache tags](../apps/web/src/lib/server/cache/cache-tags.const.ts). Out-of-band
+  database changes need a matching cache purge. Rendered documents use their content as the cache key.
 - **Show** publishes immediately, even with a future date.
 - Visit counts skip requests with `Sec-Fetch-Dest: iframe` or `frame`.
   The homepage mounts the [terminal](../apps/web/src/app/terminal/layout.tsx) on first interaction.

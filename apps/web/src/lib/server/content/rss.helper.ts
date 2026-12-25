@@ -1,6 +1,8 @@
 import { escape } from "es-toolkit";
 
-import type { ContentSummary } from "#lib/shared/content/content.schema";
+import { ROUTES } from "#lib/shared/routes/routes.const";
+
+import type { publishedPosts } from "../db/db.view";
 
 const escapeXml = (value: string): string =>
   escape(
@@ -13,13 +15,14 @@ const escapeXml = (value: string): string =>
   );
 
 export const renderPostFeed = (
-  posts: readonly (Pick<ContentSummary, "id" | "title" | "published_at"> & {
-    readonly excerpt: string;
-  })[],
+  posts: readonly Pick<
+    typeof publishedPosts.$inferSelect,
+    "id" | "title" | "published_at" | "excerpt"
+  >[],
   origin: string,
 ): string => {
-  const items = posts.slice(0, 20).map((post) => {
-    const link = escapeXml(new URL(`/posts/${post.id}`, origin).href);
+  const items = posts.map((post) => {
+    const link = escapeXml(new URL(ROUTES.POST(post.id), origin).href);
     // RSS descriptions contain HTML, escaped again for the outer XML document.
     const description = escapeXml(escapeXml(post.excerpt));
     return `<item>
@@ -34,9 +37,9 @@ export const renderPostFeed = (
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>The Little Nest</title>
-    <link>${escapeXml(origin)}/posts</link>
+    <link>${escapeXml(origin)}${ROUTES.POSTS}</link>
     <description>Writings and articles about tech, life, and everything in between.</description>
-    <atom:link href="${escapeXml(origin)}/rss.xml" rel="self" type="application/rss+xml" />
+    <atom:link href="${escapeXml(origin)}${ROUTES.RSS}" rel="self" type="application/rss+xml" />
     ${items.join("\n")}
   </channel>
 </rss>`;

@@ -1,6 +1,13 @@
 import { ROUTES } from "#lib/shared/routes/routes.const";
 
 const folders = ["posts", "thoughts", "guestbook"];
+export const publicFiles = [
+  ROUTES.RSS,
+  ROUTES.SITEMAP,
+  ROUTES.LLMS,
+  ROUTES.ROBOTS,
+  ROUTES.FAVICON,
+] as const;
 export const paths = {
   readme: "README.md",
   likes: "likes.log",
@@ -13,7 +20,7 @@ export const paths = {
 } as const;
 const files: readonly string[] = [
   ...Object.values(paths).filter((key) => key !== paths.auth),
-  ...ROUTES.FILES.map((href) => href.slice(1)),
+  ...publicFiles.map((href) => href.slice(1)),
 ];
 const isFile = (path: string) =>
   files.includes(path) ||

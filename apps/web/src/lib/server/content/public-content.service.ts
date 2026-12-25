@@ -1,84 +1,55 @@
 import "server-only";
-import { and, desc, eq, gt, lt, or } from "drizzle-orm";
-import { cacheLife, cacheTag } from "next/cache";
+import { desc, eq } from "drizzle-orm";
+import { cacheTag } from "next/cache";
 import { cache } from "react";
 import { z } from "zod";
 
-import { contentRecordSchema } from "#lib/shared/content/content.schema";
-import { documentText } from "#lib/shared/content/document.helper";
-
+import { CACHE_TAGS } from "../cache/cache-tags.const";
 import { db } from "../db/db.instance";
 import { publishedPosts, publishedThoughts } from "../db/db.view";
-import { contentListTag, publicPostTag } from "./content-cache.helper";
 
-const countCharacters = (body: string) =>
-  Array.from(body.replace(/\s/gu, "")).length;
-const summarizePost = (row: typeof publishedPosts.$inferSelect) => {
-  const { id, published_at, title, content } = contentRecordSchema.parse(row);
-  const body = documentText(content);
-  return {
-    id,
-    published_at,
-    title,
-    characterCount: countCharacters(body),
-    excerpt: Array.from(body).slice(0, 200).join(""),
-  };
+const { id, title, published_at, excerpt } = publishedPosts;
+
+const postMetadata = { id, title, published_at, excerpt };
+const postFields = {
+  rss: postMetadata,
+  sitemap: { id },
+  terminal: { id, title },
 };
 
-export const listPublicPosts = async () => {
+/** @deprecated Select the fields needed by the caller from posts with status "show". */
+export const listPublicPosts = async <View extends keyof typeof postFields>(
+  view: View,
+) => {
   "use cache";
-  cacheLife("hours");
-  cacheTag(contentListTag("posts"));
-  const summaries: ReturnType<typeof summarizePost>[] = [];
-  const pageSize = 100;
-  const { published_at, id } = publishedPosts;
-  let cursor: { published_at: string; id: string } | undefined;
-  // Bound memory while deriving summaries from the original documents.
-  for (;;) {
-    const rows = await db
-      .select()
-      .from(publishedPosts)
-      .where(
-        cursor &&
-          or(
-            lt(published_at, cursor.published_at),
-            and(eq(published_at, cursor.published_at), gt(id, cursor.id)),
-          ),
-      )
-      .orderBy(desc(published_at), id)
-      .limit(pageSize);
-    summaries.push(...rows.map(summarizePost));
-    if (rows.length < pageSize) return summaries;
-    cursor = rows.at(-1);
-  }
+  cacheTag(CACHE_TAGS.posts);
+  return db
+    .select(postFields[view])
+    .from(publishedPosts)
+    .orderBy(desc(published_at), id);
 };
+
 export const listPublicThoughts = async () => {
   "use cache";
-  cacheLife("hours");
-  cacheTag(contentListTag("thoughts"));
-  const rows = await db
-    .select()
+  cacheTag(CACHE_TAGS.thoughts);
+  const { id, published_at, content } = publishedThoughts;
+  return db
+    .select({ id, published_at, document: content })
     .from(publishedThoughts)
-    .orderBy(desc(publishedThoughts.published_at), publishedThoughts.id);
-  return rows.map((row) => {
-    const { id, published_at, content } = contentRecordSchema.parse(row);
-    return {
-      id,
-      published_at,
-      document: content,
-      characterCount: countCharacters(documentText(content)),
-    };
-  });
+    .orderBy(desc(published_at), id);
 };
+
 const readCachedPublicPost = async (id: string) => {
   "use cache";
-  cacheLife("hours");
-  cacheTag(publicPostTag(id));
-  const row = (
-    await db.select().from(publishedPosts).where(eq(publishedPosts.id, id))
-  ).at(0);
-  return row ? contentRecordSchema.parse(row) : null;
+  cacheTag(CACHE_TAGS.post(id));
+  const rows = await db
+    .select({ ...postMetadata, content: publishedPosts.content })
+    .from(publishedPosts)
+    .where(eq(publishedPosts.id, id));
+  return rows.at(0) ?? null;
 };
+
+/** @deprecated Query posts by ID and status "show" at the call site. */
 export const readPublicPost = cache(async (id: string) => {
   if (!z.uuid().safeParse(id).success) return null;
   return readCachedPublicPost(id.toLowerCase());

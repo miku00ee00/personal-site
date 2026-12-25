@@ -8,10 +8,8 @@ import {
 
 import { areAudioReferencesReady } from "../audio/audio-assets.service";
 import { withAuth } from "../auth/session.service";
-import {
-  deskConfigurationTag,
-  saveDeskConfiguration,
-} from "../desk/desk-configuration.service";
+import { CACHE_TAGS } from "../cache/cache-tags.const";
+import { saveDeskConfiguration } from "../desk/desk-configuration.service";
 
 export const saveHomepage = withAuth(async (input: DeskConfiguration) => {
   const configuration = deskConfigurationSchema.parse(input);
@@ -25,6 +23,6 @@ export const saveHomepage = withAuth(async (input: DeskConfiguration) => {
   if (!ready)
     return { error: "Wait until every selected recording is ready to play." };
   const saved = await saveDeskConfiguration(configuration);
-  updateTag(deskConfigurationTag);
+  updateTag(CACHE_TAGS.desk);
   return saved;
 });

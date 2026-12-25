@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { ROUTES } from "#lib/shared/routes/routes.const";
 import { siteUrl } from "#lib/shared/routes/site-metadata.helper";
 
 export default function robots(): MetadataRoute.Robots {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: "/dashboard",
     },
-    sitemap: siteUrl("/sitemap.xml"),
+    sitemap: siteUrl(ROUTES.SITEMAP),
   };
 }

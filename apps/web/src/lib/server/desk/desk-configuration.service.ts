@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife, cacheTag } from "next/cache";
+import { cacheTag } from "next/cache";
 
 import {
   deskConfigurationSchema,
@@ -8,12 +8,12 @@ import {
 import { defaultDeskConfiguration } from "#lib/shared/desk/desk-defaults.const";
 
 import { requireAdmin } from "../auth/session.service";
+import { CACHE_TAGS } from "../cache/cache-tags.const";
 import { db } from "../db/db.instance";
 import { configs } from "../db/db.table";
 import { readConfig } from "./config.service";
 
 const key = "desk.configuration";
-export const deskConfigurationTag = "desk:configuration";
 const readConfiguration = async (): Promise<DeskConfiguration> => {
   const value = await readConfig(key);
   return value === undefined
@@ -22,8 +22,7 @@ const readConfiguration = async (): Promise<DeskConfiguration> => {
 };
 export const readPublicDeskConfiguration = async () => {
   "use cache";
-  cacheLife("hours");
-  cacheTag(deskConfigurationTag);
+  cacheTag(CACHE_TAGS.desk);
   return readConfiguration();
 };
 export const readAdminDeskConfiguration = async () => {

@@ -1,12 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
-import { groupBy, sumBy } from "es-toolkit";
+import { desc, eq } from "drizzle-orm";
+import { sumBy } from "es-toolkit";
+import { cacheTag } from "next/cache";
+import type { BlogPosting, ItemList, ListItem, WithContext } from "schema-dts";
 
-import { listPublicPosts } from "#lib/server/content/public-content.service";
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+import { JsonLd } from "#components/json-ld.component";
+import { CACHE_TAGS } from "#lib/server/cache/cache-tags.const";
+import { db } from "#lib/server/db/db.instance";
+import { posts } from "#lib/server/db/db.table";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import {
   birdIcons,
   pageAlternates,
+  siteUrl,
 } from "#lib/shared/routes/site-metadata.helper";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
@@ -19,12 +25,8 @@ import { contentStyles } from "../_components/layout/public-content.style";
 import { PublicLink } from "../_components/layout/public-link.component";
 import { foundation } from "../_design/foundation.style";
 
-export const metadata = {
-  title: "Posts",
-  icons: birdIcons("reading"),
-  description: defaultDictionary.meta.postsDescription,
-  alternates: pageAlternates(ROUTES.POSTS),
-};
+// PageTransition keeps the curtain up while the route resolves.
+export const instant = false;
 
 const styles = stylex.create({
   title: {
@@ -104,27 +106,85 @@ const styles = stylex.create({
   },
 });
 
+const queryPosts = async () => {
+  "use cache";
+  cacheTag(CACHE_TAGS.posts);
+
+  const { id, title, published_at, character_count, status } = posts;
+  const items = await db
+    .select({ id, title, published_at, character_count })
+    .from(posts)
+    .where(eq(status, "show"))
+    .orderBy(desc(published_at), id);
+
+  return {
+    items,
+    characters: sumBy(items, (post) => post.character_count),
+  };
+};
+
+export const generateMetadata = async () => {
+  "use cache";
+  cacheTag(CACHE_TAGS.posts);
+  const { characters, items } = await queryPosts();
+
+  return {
+    title: "Posts",
+    icons: birdIcons("reading"),
+    description: `Explore ${items.length} posts and ${characters.toLocaleString("en-US")} characters about technology, life, and everything in between.`,
+    alternates: pageAlternates(ROUTES.POSTS),
+  };
+};
+
 export default async function Page() {
-  const items = await listPublicPosts();
-  const characters = sumBy(items, (item) => item.characterCount);
-  const years = Object.entries(
-    groupBy(items, (item) => formatTime(item.published_at, "YYYY")),
-  ).sort(([first], [second]) => Number(second) - Number(first));
+  "use cache";
+  cacheTag(CACHE_TAGS.posts);
+  const { items, characters: characterCount } = await queryPosts();
+
+  const list = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    numberOfItems: items.length,
+    itemListElement: items.map(
+      ({ id, title, published_at }, index): ListItem => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "BlogPosting",
+          headline: title,
+          url: siteUrl(ROUTES.POST(id)),
+          datePublished: published_at,
+        } satisfies BlogPosting,
+      }),
+    ),
+  } satisfies WithContext<ItemList>;
+  const years = Map.groupBy(items, (post) =>
+    formatTime(post.published_at, "YYYY"),
+  );
+
+  const total = <strong {...stylex.props(styles.total)}>{items.length}</strong>;
+  const characters = (
+    <strong {...stylex.props(styles.total)}>
+      {characterCount.toLocaleString("en-US")}
+    </strong>
+  );
+  const rss = (
+    <a href={ROUTES.RSS} {...stylex.props(styles.total, foundation.focus)}>
+      Subscribe via RSS
+    </a>
+  );
+
+  const description =
+    "Writings and articles about tech, life, and everything in between.";
+
   return (
     <ContentShell>
+      <JsonLd data={list} />
       <h1 tabIndex={-1} {...stylex.props(contentStyles.title, styles.title)}>
         Posts
       </h1>
       <p {...stylex.props(styles.summary)}>
-        Writings and articles about tech, life, and everything in between. Total{" "}
-        <strong {...stylex.props(styles.total)}>{items.length}</strong> posts,
-        approx <strong {...stylex.props(styles.total)}>{characters}</strong>{" "}
-        characters.{" "}
-        {/* RSS is an XML document, so use a full document navigation. */}
-        {/* oxlint-disable-next-line next/no-html-link-for-pages */}
-        <a href="/rss.xml" {...stylex.props(styles.total, foundation.focus)}>
-          Subscribe via RSS
-        </a>
+        {description} Total {total} posts, approx {characters} characters. {rss}
       </p>
       {items.length === 0 && (
         <p {...stylex.props(styles.summary)}>
@@ -132,7 +192,7 @@ export default async function Page() {
         </p>
       )}
       <div {...stylex.props(styles.years)}>
-        {years.map(([year, posts]) => (
+        {Array.from(years, ([year, posts]) => (
           <section key={year} aria-labelledby={`year-${year}`}>
             <h2 id={`year-${year}`} {...stylex.props(styles.heading)}>
               {year}

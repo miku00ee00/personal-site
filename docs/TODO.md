@@ -2,7 +2,10 @@
 
 - [ ] Document and apply conventions for variable naming and where variables
       are declared, including shared constants and state.
+- [ ] Refactor the configuration system.
 - [ ] Optimize data flow and caching.
+- [ ] Verify [public page metadata and JSON-LD](./operations.md#public-pages),
+      the sitemap and RSS feed stay consistent after publishing changes.
 - [ ] Prototype an AI-native site with built-in model tool calling. Have the
       tools and UI call the same application functions with the same permissions.
       Start with finding and opening published articles in a chat panel that
