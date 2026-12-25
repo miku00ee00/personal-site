@@ -10,10 +10,10 @@ test("only canonical program URLs cross the frame boundary", () => {
     }).success;
   for (const hash of [
     "",
-    "#/vim?file=guestbook/new.md&zoom=1",
-    "#/less?file=README.md",
+    "#/vim/guestbook/new.md?zoom=1",
+    "#/less/README.md",
     "#/tree?open=posts",
-    "#/shell?cwd=posts",
+    "#/bash?cwd=posts",
     "#/auth",
   ]) {
     expect(navigate(hash)).toBe(true);
@@ -24,7 +24,7 @@ test("only canonical program URLs cross the frame boundary", () => {
     "#/posts/../secret",
     "#/terminal/",
     "#/README.md",
-    "#/less?file=README.md&draft=private",
+    "#/less/README.md?draft=private",
   ]) {
     expect(navigate(hash)).toBe(false);
   }
@@ -33,7 +33,7 @@ test("only canonical program URLs cross the frame boundary", () => {
 test("frame messages validate direction and command arguments", () => {
   const state = {
     type: "desk:state",
-    hash: "#/less?file=likes.log",
+    hash: "#/less/likes.log",
     enlarged: false,
     player: { title: "Song", active: true, error: false },
   };

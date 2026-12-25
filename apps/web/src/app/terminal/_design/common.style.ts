@@ -76,3 +76,24 @@ export const common = stylex.create({
     "::placeholder": { color: ansi.dim, opacity: 0.86 },
   },
 });
+
+const spin = stylex.keyframes({ to: { transform: "translateX(-4ch)" } });
+
+export const spinner = stylex.create({
+  cell: {
+    width: "1ch",
+    overflow: "hidden",
+    whiteSpace: "pre",
+    color: ansi.green,
+  },
+  frames: {
+    display: "block",
+    animationName: {
+      default: spin,
+      "@media (prefers-reduced-motion: reduce)": "none",
+    },
+    animationTimingFunction: "steps(4, end)",
+    animationDuration: "480ms",
+    animationIterationCount: "infinite",
+  },
+});

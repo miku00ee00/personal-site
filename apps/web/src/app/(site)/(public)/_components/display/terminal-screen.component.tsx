@@ -142,9 +142,8 @@ const Session = ({ frame, hash, enlarged, toggle }: SessionProps) => {
   }, [attempt]);
   const entering = awake && status === "entering";
   const ready = entering || status === "ready";
-  useTerminalFrame(frame, hash, enlarged, toggle, ready, (success) => {
-    if (!success) setStatus("failed");
-    else if (!ready) setStatus("entering");
+  useTerminalFrame(frame, hash, enlarged, toggle, ready, () => {
+    if (!ready) setStatus("entering");
   });
 
   useEffect(() => {

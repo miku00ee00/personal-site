@@ -10,7 +10,6 @@ const hash = z
 
 export const terminalMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("terminal:ready") }),
-  z.object({ type: z.literal("terminal:failed") }),
   z.object({ type: z.literal("terminal:toggle") }),
   z.object({
     type: z.literal("terminal:navigate"),

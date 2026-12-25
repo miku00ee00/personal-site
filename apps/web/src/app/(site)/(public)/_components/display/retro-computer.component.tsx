@@ -3,9 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { SquareTerminal } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { useTerminalLocation } from "#hooks/terminal/location.hook";
 import { lockScrolling } from "#lib/client/scroll/scroll-lock.browser";
-import { navigateTerminal } from "#lib/client/terminal/navigation.browser";
 import {
   rootLocation,
   terminalHash,
@@ -15,6 +13,8 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import { displayMaterial, objectShadow } from "../../_design/materials.stylex";
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
+import { navigateTerminal } from "./terminal-location.browser";
+import { useTerminalLocation } from "./terminal-location.hook";
 import { TerminalScreen } from "./terminal-screen.component";
 
 const inset = 13;
@@ -124,7 +124,7 @@ const geometry = (shell: HTMLElement) => {
 
 export const RetroComputer = ({ powered, powerOn }: ComputerProps) => {
   const wide = useWideDesk();
-  const current = useTerminalLocation() ?? rootLocation;
+  const current = useTerminalLocation();
   const { zoom, program } = current;
   const enlarged = zoom || (wide === false && Boolean(program));
   const running = enlarged || Boolean(program) || (wide !== false && powered);

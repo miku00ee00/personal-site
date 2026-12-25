@@ -22,12 +22,12 @@ const files: readonly string[] = [
   ...Object.values(paths).filter((key) => key !== paths.auth),
   ...publicFiles.map((href) => href.slice(1)),
 ];
-const isFile = (path: string) =>
+export const isTerminalFile = (path: string) =>
   files.includes(path) ||
   /^(posts|thoughts|guestbook)\/[\w-]{1,128}$/u.test(path);
 
 export type TerminalLocation = Readonly<{
-  program: "" | "tree" | "shell" | "less" | "vim" | "auth";
+  program: "" | "tree" | "bash" | "less" | "vim" | "auth";
   file: string;
   cwd: string;
   expanded: readonly string[];
@@ -43,7 +43,10 @@ export const rootLocation: TerminalLocation = {
 };
 
 type Query = Pick<URLSearchParams, "get">;
-const parse = (path: string, params: Query): TerminalLocation => {
+export const parseTerminalPath = (
+  path: string,
+  params: Query,
+): TerminalLocation => {
   const base = { ...rootLocation, zoom: params.get("zoom") === "1" };
   const folder = path.replace(/\/$/u, "");
   if (path === "tree" || folders.includes(folder) || !path) {
@@ -58,17 +61,20 @@ const parse = (path: string, params: Query): TerminalLocation => {
     };
   }
   if (path === "auth") return { ...base, program: path };
-  if (path === "shell") {
+  if (path === "bash" || path === "shell") {
     const cwd = params.get("cwd") ?? "";
-    return { ...base, program: path, cwd: folders.includes(cwd) ? cwd : "" };
+    return { ...base, program: "bash", cwd: folders.includes(cwd) ? cwd : "" };
   }
-  if (path === "less" || path === "vim") {
-    const file = params.get("file") ?? "";
-    if (isFile(file) || (!file && path === "vim"))
-      return { ...base, program: path, file };
+  const [program, ...segments] = path.split("/");
+  if (program === "less" || program === "vim") {
+    const file = segments.length
+      ? segments.join("/")
+      : (params.get("file") ?? "");
+    if (isTerminalFile(file) || (!file && program === "vim"))
+      return { ...base, program, file };
   }
   // Older bookmarks addressed the file or folder directly.
-  if (isFile(path))
+  if (isTerminalFile(path))
     return {
       ...base,
       program: path === paths.newNote ? "vim" : "less",
@@ -80,31 +86,31 @@ const parse = (path: string, params: Query): TerminalLocation => {
 export const parseTerminalHash = (hash: string): TerminalLocation => {
   if (!hash.startsWith("#/")) return rootLocation;
   const [path, query] = hash.slice(2).split("?");
-  return parse(path, new URLSearchParams(query));
+  return parseTerminalPath(path, new URLSearchParams(query));
 };
 
-export const terminalHash = ({
-  program,
-  file,
-  cwd,
-  expanded,
-  zoom,
-}: TerminalLocation) => {
-  const hasFile = (program === "less" || program === "vim") && isFile(file);
+const programPath = (
+  { program, file, cwd, expanded, zoom }: TerminalLocation,
+  embedded = false,
+) => {
+  const hasFile =
+    (program === "less" || program === "vim") && isTerminalFile(file);
   if (program === "less" && !hasFile) return "";
   const open = folders.filter((key) => expanded.includes(key));
   const flags = [
     program === "tree" && open.length && `open=${open.join(",")}`,
-    hasFile && `file=${file}`,
-    program === "shell" && folders.includes(cwd) && `cwd=${cwd}`,
+    program === "bash" && folders.includes(cwd) && `cwd=${cwd}`,
     zoom && "zoom=1",
+    embedded && "embed=1",
   ].filter(Boolean);
-  if (!program && !flags.length) return "";
-  return `#/${program}${flags.length ? `?${flags.join("&")}` : ""}`;
+  const path = program ? `/${program}${hasFile ? `/${file}` : ""}` : "";
+  return path + (flags.length ? `?${flags.join("&")}` : "");
 };
 
-export const terminalPath = (location: TerminalLocation) =>
-  ROUTES.TERMINAL + terminalHash({ ...location, zoom: false }).slice(1);
+export const terminalHash = (location: TerminalLocation) => {
+  const path = programPath(location);
+  return path ? `#${path.startsWith("/") ? "" : "/"}${path}` : "";
+};
 
-export const pathHash = (path: string, params: Query) =>
-  terminalHash({ ...parse(path, params), zoom: false });
+export const terminalPath = (location: TerminalLocation, embedded = false) =>
+  ROUTES.TERMINAL + programPath({ ...location, zoom: false }, embedded);

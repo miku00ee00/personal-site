@@ -1,0 +1,84 @@
+import * as stylex from "@stylexjs/stylex";
+import { useAtomValue } from "jotai";
+import { Maximize2, Minimize2 } from "lucide-react";
+
+import { sendToDesk } from "#terminal/browser/desk.browser";
+import { deskAtom } from "#terminal/components/navigation/navigation.atom";
+import { common } from "#terminal/design/common.style";
+import {
+  ansi,
+  terminalMedia as media,
+} from "#terminal/design/tokens/terminal.stylex";
+import { useMusic } from "#terminal/hooks/music.hook";
+
+import { Clock } from "./clock.component";
+import { Prompt } from "./prompt.component";
+
+const styles = stylex.create({
+  header: { gap: { default: "1ch", [media.narrow]: "0.5ch" } },
+  title: { flexGrow: "1", flexShrink: "1", flexBasis: "0%", whiteSpace: "pre" },
+  shortTitle: {
+    "::before": {
+      content: { default: "none", [media.tiny]: '"$ "' },
+      color: ansi.green,
+    },
+  },
+  track: { maxWidth: "26%" },
+});
+
+export const Header = ({
+  title,
+  admin,
+  home = false,
+}: Readonly<{ title: string; admin: boolean; home?: boolean }>) => {
+  const desk = useAtomValue(deskAtom);
+  const enlarged = desk?.enlarged;
+  const { playback, music } = useMusic();
+  return (
+    <header {...stylex.props(common.row, styles.header)}>
+      <h1
+        {...stylex.props(
+          common.ellipsis,
+          styles.title,
+          !home && styles.shortTitle,
+        )}
+      >
+        <Prompt admin={admin} reading={!home} />
+        {title}
+      </h1>
+      {home && playback?.error && (
+        <span {...stylex.props(common.dim, common.optional)}>
+          Audio unavailable
+        </span>
+      )}
+      {home && playback?.active && (
+        <button
+          type="button"
+          onClick={() => music(false)}
+          {...stylex.props(
+            common.control,
+            common.dim,
+            common.ellipsis,
+            styles.track,
+            common.optional,
+          )}
+        >
+          Ⅱ {playback.title}
+        </button>
+      )}
+      <Clock reading={!home} />
+      {desk && (
+        <button
+          type="button"
+          aria-label={enlarged ? "Restore terminal" : "Enlarge terminal"}
+          title={enlarged ? "Restore terminal" : "Enlarge terminal"}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => sendToDesk({ type: "terminal:toggle" })}
+          {...stylex.props(common.control, common.headerAction)}
+        >
+          {enlarged ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+        </button>
+      )}
+    </header>
+  );
+};

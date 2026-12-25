@@ -30,8 +30,18 @@ export const listManagedGuestbook = async (page: number) => {
   return readPublicGuestbook(page);
 };
 
-export const readPublicNote = async (id: string) =>
-  (await queryConfig(GUESTBOOK)).find((entry) => entry.id === id) ?? null;
+export const readPublicNote = async (id: string) => {
+  const rows = await db
+    .select({
+      note: sql`jsonb_path_query_first(
+        ${configs.value}, '$[*] ? (@.id == $id)', jsonb_build_object('id', ${id}::text)
+      )`,
+    })
+    .from(configs)
+    .where(eq(configs.key, GUESTBOOK));
+  const note = rows.at(0)?.note;
+  return note ? guestbookSchema.parse(note) : null;
+};
 
 export const addGuestbookEntry = async (draft: GuestbookDraft) => {
   const entry = guestbookSchema.parse({

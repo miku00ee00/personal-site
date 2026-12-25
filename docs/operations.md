@@ -159,12 +159,17 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
   In desk mode (`?embed=1`), the parent handles visits, playback and
   [URL fragments](../apps/web/src/lib/shared/terminal/location.helper.ts).
   Standalone links use program paths such as `/terminal/tree?open=posts,thoughts`
-  and `/terminal/less?file=README.md`. Older file and folder bookmarks still open.
+  and `/terminal/less/README.md`. Older file, folder and shell bookmarks still open.
 - Press `:` for the shell and Tab to complete names. Run `login` (user `admin`) or
   `login --passkey` to use the same session as the dashboard. Enter the token
-  only at the hidden prompt. `logout` signs out of the site.
-- `ls -a` reveals the read-only virtual `.env` and local preferences in `.nestrc`.
+  only at the hidden prompt. `logout` signs out of the site. Signing in or out
+  reloads the terminal, keeping the current directory but clearing shell history.
+- Tree and `ls` always list the virtual `.env` and local `.nestrc` files.
   The virtual environment contains only public site data.
+- `cat`, `less` and `vim` share a [document cache](../apps/web/src/app/terminal/_services/document.service.ts).
+  Invalidate `post(id)`, `thoughts` or `config(GUESTBOOK)` after out-of-band edits.
+- The [directory](../apps/web/src/app/terminal/_services/directory.service.ts) revalidates after 10 minutes.
+  Tree and Bash refresh both counters on the client. Catch-up hearts never write likes.
 - `vim guestbook/new.md` edits a local draft. `:wq` saves and closes it.
   Confirming `guestbook publish` makes the [entry](../apps/web/src/lib/server/desk/guestbook.service.ts)
   public immediately, including the email address.

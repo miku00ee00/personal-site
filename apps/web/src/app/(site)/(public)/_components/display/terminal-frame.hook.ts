@@ -3,12 +3,13 @@ import { useEffectEvent, useLayoutEffect, type RefObject } from "react";
 
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
 import { usePlayback } from "#hooks/audio/playback.hook";
-import { navigateTerminal } from "#lib/client/terminal/navigation.browser";
 import {
   terminalMessage,
   type DeskState,
 } from "#lib/shared/terminal/frame-messages.schema";
 import { parseTerminalHash } from "#lib/shared/terminal/location.helper";
+
+import { navigateTerminal } from "./terminal-location.browser";
 
 export const useTerminalFrame = (
   frame: RefObject<HTMLIFrameElement | null>,
@@ -16,7 +17,7 @@ export const useTerminalFrame = (
   enlarged: boolean,
   toggle: () => void,
   ready: boolean,
-  onLoad: (success: boolean) => void,
+  onReady: () => void,
 ) => {
   const setLamp = useSetAtom(lampOnAtom);
   const player = usePlayback();
@@ -48,10 +49,7 @@ export const useTerminalFrame = (
     switch (action.type) {
       case "terminal:ready":
         sync();
-        onLoad(true);
-        break;
-      case "terminal:failed":
-        onLoad(false);
+        onReady();
         break;
       case "terminal:toggle":
         toggle();

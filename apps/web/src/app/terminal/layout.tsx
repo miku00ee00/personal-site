@@ -1,12 +1,19 @@
 import * as stylex from "@stylexjs/stylex";
 import { Provider } from "jotai/react";
+import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { unstable_rethrow } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 
-import { getTerminalDirectory } from "#lib/server/desk/terminal-directory.service";
-import { TerminalScreen } from "#terminal/components/workspace/workspace.component";
+import { PublicServices } from "#components/public-services.component";
+import { ROUTES } from "#lib/shared/routes/routes.const";
+import {
+  birdIcons,
+  pageAlternates,
+  siteOrigin,
+} from "#lib/shared/routes/site-metadata.helper";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
+
+import { LayoutServices, LayoutViewport } from "./layout.client";
 
 import "./_design/stylex.css";
 
@@ -32,37 +39,45 @@ const styles = stylex.create({
   },
 });
 
-// A passkey challenge sets a cookie between prompts. Keep the workspace
-// mounted when Next refreshes a different page segment in response.
-const Screen = async () => {
-  const documentRequest =
-    (await headers()).get("sec-fetch-dest") === "document";
-  const data = await getTerminalDirectory().catch((error: unknown) => {
-    unstable_rethrow(error);
-    console.error("Could not read terminal directory.", error);
-    return null;
-  });
+export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin),
+  title: "NestOS",
+  description:
+    "NestOS is a terminal-based operating system that runs in your browser. Explore the terminal, run commands, and discover the features of this unique web-based OS.",
+  alternates: pageAlternates(ROUTES.TERMINAL),
+  icons: birdIcons("headphones"),
+};
 
+const Screen = async ({ children }: Readonly<{ children: ReactNode }>) => {
+  const destination = (await headers()).get("sec-fetch-dest");
   return (
     <main {...stylex.props(styles.terminal)} aria-label="Nest terminal">
-      <TerminalScreen data={data} documentRequest={documentRequest} />
+      <LayoutServices>
+        {destination === "document" && <PublicServices />}
+      </LayoutServices>
+      <LayoutViewport framed={destination === "iframe"}>
+        {children}
+      </LayoutViewport>
     </main>
   );
 };
 
-const TerminalLayout = ({ children }: Readonly<{ children: ReactNode }>) => (
-  <html lang="en">
-    <body>
-      <Provider>
-        {children}
-        <Suspense
-          fallback={<div {...stylex.props(styles.terminal)} aria-busy="true" />}
-        >
-          <Screen />
-        </Suspense>
-      </Provider>
-    </body>
-  </html>
-);
-
-export default TerminalLayout;
+export default function Layout({
+  children,
+}: Readonly<{ children: ReactNode }>) {
+  return (
+    <html lang="en">
+      <body>
+        <Provider>
+          <Suspense
+            fallback={
+              <div {...stylex.props(styles.terminal)} aria-busy="true" />
+            }
+          >
+            <Screen>{children}</Screen>
+          </Suspense>
+        </Provider>
+      </body>
+    </html>
+  );
+}

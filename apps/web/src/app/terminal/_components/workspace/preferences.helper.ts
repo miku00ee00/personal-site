@@ -3,7 +3,6 @@ import { z } from "zod";
 const preferences = z.object({
   CLOCK_FORMAT: z.enum(["12h", "24h"]),
   LAMP: z.enum(["on", "off"]),
-  SHOW_HIDDEN: z.enum(["true", "false"]),
 });
 
 const keys = preferences.keyof();

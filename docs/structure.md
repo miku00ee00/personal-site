@@ -31,7 +31,7 @@ within a feature.
 | Several features       | The nearest common route's `_components/`, `_hooks/` or `_atoms/`, according to role.                      |
 | Both site and terminal | `src/components/`, `src/hooks/` or `src/atoms/`, grouped by domain and independent of both design systems. |
 
-For example, keep the clock hook and atom beside the [terminal clock](../apps/web/src/app/terminal/_components/shell/clock.component.tsx).
+For example, keep the clock hook and atom beside the [terminal clock](../apps/web/src/app/terminal/_components/header/clock.component.tsx).
 Desk, display and player share `useWideDesk`, so it belongs in `(public)/_hooks/`.
 Keep site-wide controls in `(site)/_components/ui/` and theme state in
 `(site)/_design/theme/`.
@@ -55,7 +55,18 @@ For code independent of a route, choose a runtime, then a domain such as
 Use `"use client"` at React client entry points and `import "server-only"` for
 private server modules. Client code can call permitted `"use server"` actions.
 Enforce admin checks on the server. Public pages may import visitor and
-authentication actions. The terminal may only import visitor actions.
+authentication actions. The terminal may only import visitor actions from
+`src/lib/server/actions/`. Keep terminal-specific public actions such as
+[`cat`](../apps/web/src/app/terminal/_actions/file.actions.ts) in `terminal/_actions/`.
+
+For interactive terminal routes, keep server reads and rendering in `page.tsx`
+and page interactions in the adjacent [page.client.tsx](../apps/web/src/app/terminal/auth/page.client.tsx).
+Keep client behavior shared across terminal pages in [layout.client.tsx](../apps/web/src/app/terminal/layout.client.tsx).
+Extract independent components such as the reader and editor into `_components/`.
+
+Terminal programs share server reads in [`_services/`](../apps/web/src/app/terminal/_services/),
+file and routing utilities in [`_helpers/`](../apps/web/src/app/terminal/_helpers/)
+and browser operations in [`_browser/`](../apps/web/src/app/terminal/_browser/).
 
 ## Rust commands
 
@@ -96,9 +107,10 @@ Reserve `src/types/` for ambient declarations.
 - The [playback hook](../apps/web/src/hooks/audio/playback.hook.ts) subscribes to a
   [shared atom](../apps/web/src/atoms/audio/playback.atom.ts). Both roots use the
   player. Only the site can [pin its controls](<../apps/web/src/app/(site)/(public)/_components/record-player/record-controls.atom.ts>).
-- Terminal navigation separates [path and hash parsing](../apps/web/src/lib/shared/terminal/location.helper.ts),
-  [browser history](../apps/web/src/lib/client/terminal/navigation.browser.ts) and
-  [React subscriptions](../apps/web/src/hooks/terminal/location.hook.ts).
+- [Terminal programs](../apps/web/src/app/terminal/) use App Router pages and
+  [shared navigation](../apps/web/src/app/terminal/_components/navigation/navigation.hook.ts).
+  Only the [desk display](<../apps/web/src/app/(site)/(public)/_components/display/>) owns
+  homepage fragments. Both roots share [URL parsing](../apps/web/src/lib/shared/terminal/location.helper.ts).
 - The [file browser](<../apps/web/src/app/(site)/dashboard/files/_components/>) owns
   its controls. The editor and file browser share [file transfers](../apps/web/src/lib/client/files/file-transfer.browser.ts).
   Signing stays behind [S3 actions](../apps/web/src/lib/server/actions/s3.actions.ts).
