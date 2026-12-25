@@ -1,15 +1,14 @@
 import "server-only";
+import { desc, eq } from "drizzle-orm";
+
 import {
   documentText,
   documentTitle,
 } from "#lib/shared/content/document.helper";
 
 import { hasAdminSession } from "../auth/session.service";
-import {
-  listPublicPosts,
-  listPublicThoughts,
-} from "../content/public-content.service";
 import { db } from "../db/db.instance";
+import { posts, thoughts } from "../db/db.table";
 import { statistics } from "../db/db.view";
 import { readPublicDeskConfiguration } from "./desk-configuration.service";
 import { readPublicGuestbook } from "./guestbook.service";
@@ -20,9 +19,21 @@ const getStatistics = async () => {
 };
 
 export const getTerminalDirectory = async () => {
-  const [posts, thoughts, admin, stats, desk, guestbook] = await Promise.all([
-    listPublicPosts("terminal"),
-    listPublicThoughts(),
+  const [articles, notes, admin, stats, desk, guestbook] = await Promise.all([
+    db
+      .select({ id: posts.id, title: posts.title })
+      .from(posts)
+      .where(eq(posts.status, "show"))
+      .orderBy(desc(posts.published_at), posts.id),
+    db
+      .select({
+        id: thoughts.id,
+        published_at: thoughts.published_at,
+        document: thoughts.content,
+      })
+      .from(thoughts)
+      .where(eq(thoughts.status, "show"))
+      .orderBy(desc(thoughts.published_at), thoughts.id),
     hasAdminSession(),
     getStatistics(),
     readPublicDeskConfiguration(),
@@ -31,10 +42,10 @@ export const getTerminalDirectory = async () => {
   const intro = desk.items.find((item) => item.type === "intro")?.config;
   return {
     admin,
-    posts,
+    posts: articles,
     stats,
     guestbook,
-    thoughts: thoughts.map(({ id, published_at, document }) => ({
+    thoughts: notes.map(({ id, published_at, document }) => ({
       id,
       title:
         documentTitle(document) ||

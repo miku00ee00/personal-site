@@ -9,38 +9,47 @@ import { createDb } from "#lib/server/db/db.factory";
 import { configs, posts, thoughts } from "#lib/server/db/db.table";
 import { playlist } from "#lib/shared/audio/playlist.const";
 import {
-  contentSaveSchema,
-  type ContentKind,
-  type ContentInput,
-} from "#lib/shared/content/content.schema";
-import { postSaveSchema } from "#lib/shared/content/post.schema";
+  postSaveSchema,
+  type PostInput,
+} from "#lib/shared/content/post.schema";
+import {
+  thoughtSaveSchema,
+  type ThoughtInput,
+} from "#lib/shared/content/thought.schema";
 import { defaultDeskConfiguration } from "#lib/shared/desk/desk-defaults.const";
 import { guestbookEntrySchema } from "#lib/shared/desk/desk.schema";
 
 type ConfigRow = typeof configs.$inferInsert;
 
-const welcome = (kind: ContentKind): ContentInput => {
-  const post = kind === "posts";
-  return {
-    id: post
-      ? "81b3c675-2b76-4a94-b83a-7b768997e046"
-      : "9e31da1e-723a-4e08-9801-7abd5eea8055",
-    published_at: "2026-09-13T09:00:00Z",
-    status: "show",
-    content: [
-      {
-        type: "heading",
-        props: { level: post ? 1 : 2 },
-        content: post ? "Welcome to the new editor" : "A new space to write",
-      },
-      {
-        type: "paragraph",
-        content:
-          "Write in blocks, keep the original language, and share when ready.",
-      },
-      { type: "bulletListItem", content: "Keep things simple." },
-    ],
-  };
+const welcomeBody: PostInput["content"] = [
+  {
+    type: "paragraph",
+    content:
+      "Write in blocks, keep the original language, and share when ready.",
+  },
+  { type: "bulletListItem", content: "Keep things simple." },
+];
+const welcomePost: PostInput = {
+  published_at: "2026-09-13T09:00:00Z",
+  status: "show",
+  id: "81b3c675-2b76-4a94-b83a-7b768997e046",
+  content: [
+    {
+      type: "heading",
+      props: { level: 1 },
+      content: "Welcome to the new editor",
+    },
+    ...welcomeBody,
+  ],
+};
+const welcomeThought: ThoughtInput = {
+  published_at: "2026-09-13T09:00:00Z",
+  status: "show",
+  id: "9e31da1e-723a-4e08-9801-7abd5eea8055",
+  content: [
+    { type: "heading", props: { level: 2 }, content: "A new space to write" },
+    ...welcomeBody,
+  ],
 };
 
 const recordings = playlist.map((track): ConfigRow => ({
@@ -62,29 +71,38 @@ const sampleDate = (n: number) =>
 const sampleId = (group: number, n: number) =>
   `f${group}000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-// Each collection spans two dashboard pages and includes hidden entries.
-const testContent = (kind: ContentKind) =>
-  Array.from({ length: 36 }, (_, index): ContentInput => {
+const sample = (n: number) =>
+  ({
+    published_at: sampleDate(n),
+    status: n % 6 === 0 ? "hide" : "show",
+  }) as const;
+const testPosts = () =>
+  Array.from({ length: 36 }, (_, index): PostInput => {
     const n = index + 1;
-    const post = kind === "posts";
     return {
-      id: sampleId(post ? 1 : 2, n),
-      published_at: sampleDate(n),
-      status: n % 6 === 0 ? "hide" : "show",
-      content: post
-        ? [
-            { type: "heading", props: { level: 1 }, content: `Test post ${n}` },
-            {
-              type: "paragraph",
-              content: `Notebook entry ${n} for the archive.`,
-            },
-          ]
-        : [
-            {
-              type: "paragraph",
-              content: `Test thought ${n} without a heading.`,
-            },
-          ],
+      ...sample(n),
+      id: sampleId(1, n),
+      content: [
+        { type: "heading", props: { level: 1 }, content: `Test post ${n}` },
+        {
+          type: "paragraph",
+          content: `Notebook entry ${n} for the archive.`,
+        },
+      ],
+    };
+  });
+const testThoughts = () =>
+  Array.from({ length: 36 }, (_, index): ThoughtInput => {
+    const n = index + 1;
+    return {
+      ...sample(n),
+      id: sampleId(2, n),
+      content: [
+        {
+          type: "paragraph",
+          content: `Test thought ${n} without a heading.`,
+        },
+      ],
     };
   });
 
@@ -101,8 +119,8 @@ const testGuestbook = () =>
   });
 
 const dataset = (testing: boolean) => ({
-  posts: [welcome("posts"), ...(testing ? testContent("posts") : [])],
-  thoughts: [welcome("thoughts"), ...(testing ? testContent("thoughts") : [])],
+  posts: [welcomePost, ...(testing ? testPosts() : [])],
+  thoughts: [welcomeThought, ...(testing ? testThoughts() : [])],
   configs: [
     { key: "desk.likes", value: testing ? 42 : 0 },
     { key: "desk.visits", value: testing ? 1250 : 0 },
@@ -146,7 +164,7 @@ try {
       .values(data.posts.map((post) => postSaveSchema.parse(post)));
     await tx
       .insert(thoughts)
-      .values(data.thoughts.map((thought) => contentSaveSchema.parse(thought)));
+      .values(data.thoughts.map((thought) => thoughtSaveSchema.parse(thought)));
   });
 } finally {
   await db.$client.end();

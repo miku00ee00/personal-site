@@ -1,18 +1,28 @@
+import { desc, eq } from "drizzle-orm";
 import type { MetadataRoute } from "next";
-import { connection } from "next/server";
+import { cacheTag } from "next/cache";
 
-import { listPublicPosts } from "#lib/server/content/public-content.service";
+import { CACHE_TAGS } from "#lib/server/cache/cache-tags.const";
+import { db } from "#lib/server/db/db.instance";
+import { posts } from "#lib/server/db/db.table";
 import { ROUTES } from "#lib/shared/routes/routes.const";
 import { siteUrl } from "#lib/shared/routes/site-metadata.helper";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  await connection();
-  const posts = await listPublicPosts("sitemap");
+  "use cache";
+  cacheTag(CACHE_TAGS.posts);
+
+  const { id, published_at, status } = posts;
+  const items = await db
+    .select({ id })
+    .from(posts)
+    .where(eq(status, "show"))
+    .orderBy(desc(published_at), id);
   return [
     ROUTES.HOME,
     ROUTES.POSTS,
     ROUTES.THOUGHTS,
     ROUTES.TERMINAL,
-    ...posts.map(({ id }) => ROUTES.POST(id)),
+    ...items.map(({ id }) => ROUTES.POST(id)),
   ].map((path) => ({ url: siteUrl(path) }));
 }

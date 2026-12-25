@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { loadContent, saveContent } from "#lib/server/actions/content.actions";
-import type {
-  ContentInput,
-  ContentKind,
-} from "#lib/shared/content/content.schema";
+import type { ContentInput } from "#lib/shared/content/content.schema";
 
 type EditorState =
   | { type: "loading" }
   | { type: "error"; message: string }
   | { type: "ready"; form: ContentInput };
-export function useContentEditor(
-  kind: ContentKind,
-  id: string | undefined,
-  onSaved: () => void,
-) {
+export type EditorProps = { id?: string; onClose: () => void };
+export function useContentEditor({
+  id,
+  create,
+  query,
+  save: saveForm,
+  onSaved,
+}: {
+  id?: string;
+  create: () => ContentInput;
+  query: (id: string) => Promise<ContentInput | undefined>;
+  save: (input: ContentInput) => Promise<{ error?: string; id?: string }>;
+  onSaved: () => void;
+}) {
   const [state, setState] = useState<EditorState>({ type: "loading" });
   const [error, setError] = useState("");
   const [uploads, setUploads] = useState(0);
@@ -28,22 +33,12 @@ export function useContentEditor(
       if (!id) {
         setState({
           type: "ready",
-          form: {
-            content:
-              kind !== "posts"
-                ? []
-                : [
-                    { type: "heading", props: { level: 1 }, content: "" },
-                    { type: "paragraph", content: "" },
-                  ],
-            status: "hide",
-            published_at: new Date().toISOString(),
-          },
+          form: create(),
         });
         return;
       }
       try {
-        const form = await loadContent({ kind, id });
+        const form = await query(id);
         if (!active) return;
         setState(
           form
@@ -62,7 +57,7 @@ export function useContentEditor(
     return () => {
       active = false;
     };
-  }, [kind, id, retry]);
+  }, [create, query, id, retry]);
   const update = useCallback(
     (patch: Partial<ContentInput>) =>
       setState((previous) =>
@@ -81,7 +76,7 @@ export function useContentEditor(
     setError("");
     startTransition(async () => {
       try {
-        const result = await saveContent({ kind, ...state.form });
+        const result = await saveForm(state.form);
         if (result.error) {
           setError(result.error);
           return;

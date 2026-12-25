@@ -6,7 +6,6 @@ import { feedStyles as styles } from "./content-feed.style";
 import type { ContentFeedProps, ThoughtFeedItem } from "./content-feed.type";
 export function ThoughtsFeed<Item extends ThoughtFeedItem>({
   items,
-  page = 0,
   visibility,
   actions,
 }: ContentFeedProps<Item>) {
@@ -19,7 +18,7 @@ export function ThoughtsFeed<Item extends ThoughtFeedItem>({
               dateTime={item.published_at}
               {...stylex.props(styles.timestamp)}
             >
-              #{page * 30 + index + 1}　•　
+              #{index + 1}　•　
               {formatTime(item.published_at, "MM/DD, HH:mm")}
             </time>
             {(visibility || actions) && (

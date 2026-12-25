@@ -3,6 +3,7 @@ import {
   generateAuthenticationOptions,
   type AuthenticationResponseJSON,
 } from "@simplewebauthn/server";
+import { and, eq } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { z } from "zod";
 
@@ -17,11 +18,9 @@ import {
 } from "../auth/passkey-challenge.service";
 import { readPasskey, verifyPasskey } from "../auth/passkey.service";
 import { SESSION_COOKIE, startAdminSession } from "../auth/session.service";
-import {
-  listPublicThoughts,
-  readPublicPost,
-} from "../content/public-content.service";
 import { terminalMarkdown } from "../content/terminal-markdown.helper";
+import { db } from "../db/db.instance";
+import { posts, thoughts } from "../db/db.table";
 import {
   addGuestbookEntry,
   readPublicGuestbook,
@@ -36,18 +35,24 @@ const submission = z.strictObject(guestbookSubmissionSchema.shape);
 export const like = async (amount: number) =>
   increment("desk.likes", z.int().positive().parse(amount));
 
-export const readTerminalDocument = async (
-  kind: "post" | "thought",
-  id: string,
-) => {
-  const key = z.uuid().parse(id);
-  z.enum(["post", "thought"]).parse(kind);
-  if (kind === "post") {
-    const post = await readPublicPost(key);
-    return post ? terminalMarkdown(post.content) : null;
-  }
-  const thought = (await listPublicThoughts()).find((item) => item.id === key);
-  return thought ? terminalMarkdown(thought.document) : null;
+export const queryTerminalPost = async (key: string) => {
+  const { id, content, status } = posts;
+  const rows = await db
+    .select({ content })
+    .from(posts)
+    .where(and(eq(id, z.uuid().parse(key)), eq(status, "show")));
+  const row = rows.at(0);
+  return row ? terminalMarkdown(row.content) : null;
+};
+
+export const queryTerminalThought = async (key: string) => {
+  const { id, content, status } = thoughts;
+  const rows = await db
+    .select({ content })
+    .from(thoughts)
+    .where(and(eq(id, z.uuid().parse(key)), eq(status, "show")));
+  const row = rows.at(0);
+  return row ? terminalMarkdown(row.content) : null;
 };
 
 export const readGuestbook = async (page: number) =>

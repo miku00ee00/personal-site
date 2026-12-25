@@ -111,13 +111,4 @@ export const listStyles = stylex.create({
     opacity: { default: 1, ":disabled": 0.5 },
   },
   deleteButton: { color: { default: color.muted, ":hover": color.dangerText } },
-  pagination: {
-    display: "flex",
-    gap: space.md,
-    alignItems: "center",
-    justifyContent: "center",
-    color: color.muted,
-    fontSize: "13px",
-    paddingBlock: space.md,
-  },
 });

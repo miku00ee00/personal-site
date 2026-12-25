@@ -49,6 +49,9 @@ Build [JSON-LD](../apps/web/src/components/json-ld.component.tsx) from the page 
 | [Post](<../apps/web/src/app/(site)/(public)/posts/[id]/page.tsx>)   | `post(id)` | `BlogPosting`                              |
 | [Thoughts](<../apps/web/src/app/(site)/(public)/thoughts/page.tsx>) | `thoughts` | `ItemList`                                 |
 
+The [RSS feed](<../apps/web/src/app/(site)/(public)/rss.xml/route.ts>) and
+[sitemap](<../apps/web/src/app/(site)/(public)/sitemap.ts>) share the `posts` tag.
+
 ## Standalone Wasm
 
 With stable Rust managed by rustup, run `just wasm-setup` once and after
@@ -86,27 +89,30 @@ Pause writes for upgrades. For older databases without post summaries, add
 nullable `title`, `character_count` and `excerpt` columns to `site.posts`.
 Backfill every post, including drafts, using
 [`postSaveSchema`](../apps/web/src/lib/shared/content/post.schema.ts) before enforcing
-`NOT NULL`. Replace the `site.published_posts` view to include those columns.
+`NOT NULL`.
+Public queries filter by `status = 'show'`. When upgrading, update
+`site.statistics` before removing the old `site.published_posts` and
+`site.published_thoughts` views. Check external grants and dependencies first.
 
 <details>
 <summary>Upgrade an existing thoughts table without summaries</summary>
 
 Before `db:push` or building, verify `DATABASE_MIGRATION_URL` and run this once
 from the repository root if both columns are absent. The transaction uses the
-[save schema](../apps/web/src/lib/shared/content/content.schema.ts) for every
+[save schema](../apps/web/src/lib/shared/content/thought.schema.ts) for every
 thought, including drafts. It rolls back if any document fails validation.
 
 ```sh
 bun --env-file=.env.example --env-file=.env.development - <<'TS'
 import postgres from "postgres";
-import { contentSaveSchema } from "./apps/web/src/lib/shared/content/content.schema";
+import { thoughtSaveSchema } from "./apps/web/src/lib/shared/content/thought.schema";
 
 const sql = postgres(process.env.DATABASE_MIGRATION_URL);
 try {
   await sql.begin(async (tx) => {
     await tx`alter table site.thoughts add column character_count integer, add column excerpt text`;
     for (const row of await tx`select id, content, status, published_at from site.thoughts`) {
-      const { character_count, excerpt } = contentSaveSchema.parse({
+      const { character_count, excerpt } = thoughtSaveSchema.parse({
         ...row, published_at: row.published_at.toISOString(),
       });
       await tx`update site.thoughts set character_count = ${character_count},
@@ -114,9 +120,6 @@ try {
     }
     await tx`alter table site.thoughts alter column character_count set not null,
       alter column excerpt set not null`;
-    await tx`create or replace view site.published_thoughts as
-      select id, content, status, published_at, character_count, excerpt
-      from site.thoughts where status = 'show'`;
   });
 } finally {
   await sql.end();

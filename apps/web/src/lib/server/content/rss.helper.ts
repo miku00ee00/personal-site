@@ -2,7 +2,7 @@ import { escape } from "es-toolkit";
 
 import { ROUTES } from "#lib/shared/routes/routes.const";
 
-import type { publishedPosts } from "../db/db.view";
+import type { posts as postTable } from "../db/db.table";
 
 const escapeXml = (value: string): string =>
   escape(
@@ -16,7 +16,7 @@ const escapeXml = (value: string): string =>
 
 export const renderPostFeed = (
   posts: readonly Pick<
-    typeof publishedPosts.$inferSelect,
+    typeof postTable.$inferSelect,
     "id" | "title" | "published_at" | "excerpt"
   >[],
   origin: string,

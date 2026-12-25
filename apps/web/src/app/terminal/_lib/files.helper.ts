@@ -1,3 +1,4 @@
+import type { MarkdownBlock } from "#lib/server/content/terminal-markdown.helper";
 import type { getTerminalDirectory } from "#lib/server/desk/terminal-directory.service";
 import type { GuestbookEntry } from "#lib/shared/desk/desk.schema";
 import { ROUTES } from "#lib/shared/routes/routes.const";
@@ -20,7 +21,11 @@ export type TextFile = BaseNode &
 export type ReadableFile =
   | TextFile
   | (BaseNode &
-      Readonly<{ kind: "document"; source: "post" | "thought"; id: string }>)
+      Readonly<{
+        kind: "document";
+        read: () => Promise<MarkdownBlock[] | null>;
+        id: string;
+      }>)
   | (BaseNode &
       Readonly<{ kind: "public"; href: (typeof publicFiles)[number] }>);
 export type FileNode =
@@ -66,7 +71,10 @@ export const filesFor = (
       key: `posts/${id}`,
       name: title || "Untitled",
       href: ROUTES.POST(id),
-      source: "post",
+      read: async () =>
+        (await import("#lib/server/actions/visitor.actions")).queryTerminalPost(
+          id,
+        ),
       id,
     })),
   },
@@ -79,7 +87,10 @@ export const filesFor = (
       kind: "document",
       key: `thoughts/${id}`,
       name: title,
-      source: "thought",
+      read: async () =>
+        (
+          await import("#lib/server/actions/visitor.actions")
+        ).queryTerminalThought(id),
       id,
     })),
   },

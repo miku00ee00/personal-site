@@ -125,12 +125,12 @@ describe("dashboard authentication", () => {
     const { importAudio } = await import("../actions/audio.actions");
     const { loadLinkMetadata } =
       await import("../actions/link-metadata.actions");
-    const { loadContent, saveContent, deleteContent, setContentStatus } =
-      await import("../actions/content.actions");
+    const post = await import("../actions/post.actions");
+    const thought = await import("../actions/thought.actions");
     const { createFolder, deleteObject, signObjectUpload } =
       await import("../actions/s3.actions");
     const { AdminAccessError } = await import("./session.service");
-    const target = { kind: "posts", id: "invalid" } as const;
+    const target = { id: "invalid", status: "hide", published_at: "" } as const;
     for (const action of [
       () => managePasskey(),
       () =>
@@ -146,16 +146,14 @@ describe("dashboard authentication", () => {
       () => saveHomepage({ items: [] }),
       () => deleteGuestbookEntry(""),
       () => loadLinkMetadata(""),
-      () => loadContent(target),
-      () =>
-        saveContent({
-          ...target,
-          content: [],
-          status: "hide",
-          published_at: "",
-        }),
-      () => deleteContent(target),
-      () => setContentStatus({ ...target, status: "show" }),
+      () => post.queryPost(target.id),
+      () => post.savePost({ ...target, content: [] }),
+      () => post.deletePost(target.id),
+      () => post.setPostStatus(target),
+      () => thought.queryThought(target.id),
+      () => thought.saveThought({ ...target, content: [] }),
+      () => thought.deleteThought(target.id),
+      () => thought.setThoughtStatus(target),
       () => signObjectUpload({ name: "", size: 0, type: "" }),
       () => createFolder("photos/"),
       () => deleteObject("../private"),
@@ -168,16 +166,11 @@ describe("dashboard authentication", () => {
     const { readAdminDeskConfiguration } =
       await import("../desk/desk-configuration.service");
     const { listManagedGuestbook } = await import("../desk/guestbook.service");
-    const { listManagedPosts, listManagedThoughts, readContent } =
-      await import("../content/content.service");
     const { listAudioAssets } = await import("../audio/audio-assets.service");
     const { AdminAccessError } = await import("./session.service");
     for (const read of [
       () => readAdminDeskConfiguration(),
       () => listManagedGuestbook(0),
-      () => listManagedPosts(),
-      () => listManagedThoughts(),
-      () => readContent("posts", "a2463c5a-e290-42c0-9856-66eb31b8aafe"),
       () => listAudioAssets(),
     ]) {
       await rejects(read, AdminAccessError);

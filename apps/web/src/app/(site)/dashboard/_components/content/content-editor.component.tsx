@@ -2,7 +2,6 @@
 import * as stylex from "@stylexjs/stylex";
 import { Save } from "lucide-react";
 
-import type { ContentKind } from "#lib/shared/content/content.schema";
 import Button from "#site/components/ui/button.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, space } from "#site/design/tokens/layout.stylex";
@@ -10,8 +9,7 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import Loading from "../loading.component";
 import CloseButton from "./close-button.component";
-import { useContentEditor } from "./content-editor.hook";
-import { contentLabels } from "./content.const";
+import type { useContentEditor } from "./content-editor.hook";
 import BlockEditor from "./editor/block-editor.component";
 import PublishTime from "./publish-time.component";
 import { VisibilityControl } from "./visibility-control.component";
@@ -49,14 +47,6 @@ const styles = stylex.create({
     flexGrow: 1,
     padding: "4px",
   },
-  postScroll: {
-    display: "flex",
-    flexDirection: "column",
-    minHeight: 0,
-    flexBasis: "0%",
-  },
-  fixed: { flexShrink: 0 },
-  loading: { minHeight: 0 },
   fields: {
     display: "flex",
     flexDirection: "column",
@@ -89,25 +79,24 @@ const styles = stylex.create({
 });
 
 export default function ContentEditor({
-  kind,
-  id,
+  title,
+  editor,
   onClose,
-  onSaved,
+  scrollStyle,
+  fixedStyle,
+  loadingStyle,
 }: Readonly<{
-  kind: ContentKind;
-  id?: string;
+  title: string;
+  editor: ReturnType<typeof useContentEditor>;
   onClose: () => void;
-  onSaved: () => void;
+  scrollStyle?: stylex.StyleXStyles;
+  fixedStyle?: stylex.StyleXStyles;
+  loadingStyle?: stylex.StyleXStyles;
 }>) {
-  const editor = useContentEditor(kind, id, onSaved);
   return (
     <section {...stylex.props(styles.editor)} aria-label="Content editor">
-      <header
-        {...stylex.props(styles.header, kind === "posts" && styles.fixed)}
-      >
-        <h2 {...stylex.props(styles.title)}>
-          {id ? "Edit" : "New"} {contentLabels[kind].singular}
-        </h2>
+      <header {...stylex.props(styles.header, fixedStyle)}>
+        <h2 {...stylex.props(styles.title)}>{title}</h2>
         <div {...stylex.props(styles.toolbar)}>
           {editor.state.type === "ready" && (
             <div {...stylex.props(styles.metadata)}>
@@ -139,12 +128,8 @@ export default function ContentEditor({
           />
         </div>
       </header>
-      <div
-        {...stylex.props(styles.scroll, kind === "posts" && styles.postScroll)}
-      >
-        {editor.state.type === "loading" && (
-          <Loading xstyle={kind === "posts" && styles.loading} />
-        )}
+      <div {...stylex.props(styles.scroll, scrollStyle)}>
+        {editor.state.type === "loading" && <Loading xstyle={loadingStyle} />}
         {editor.state.type === "error" && (
           <div role="alert">
             <p>{editor.state.message}</p>
@@ -152,9 +137,7 @@ export default function ContentEditor({
           </div>
         )}
         {editor.state.type === "ready" && (
-          <div
-            {...stylex.props(styles.fields, kind === "posts" && styles.fixed)}
-          >
+          <div {...stylex.props(styles.fields, fixedStyle)}>
             {editor.error && (
               <p role="alert" {...stylex.props(styles.error)}>
                 {editor.error}

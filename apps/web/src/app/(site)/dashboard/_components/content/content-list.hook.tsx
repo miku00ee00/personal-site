@@ -1,28 +1,30 @@
-import dynamic from "next/dynamic";
+import type { ComponentType } from "react";
 import { startTransition, useEffect, useOptimistic, useRef } from "react";
 import { toast } from "sonner";
 
-import {
-  deleteContent,
-  setContentStatus,
-} from "#lib/server/actions/content.actions";
 import type {
-  ContentKind,
+  StatusChange,
   ContentSummary,
   Status,
 } from "#lib/shared/content/content.schema";
 import { useModal } from "#site/components/ui/modal/modal.hook";
 
-import Loading from "../loading.component";
-import { contentLabels } from "./content.const";
-const ContentEditor = dynamic(() => import("./content-editor.component"), {
-  ssr: false,
-  loading: () => <Loading />,
-});
+import { ContentActions } from "./content-actions.component";
+import type { EditorProps } from "./content-editor.hook";
 type Change = { id: string; status: Status | "deleted"; saving: boolean };
 const unchanged = new Map<string, Change>();
 
-export function useContentList(kind: ContentKind) {
+export function useContentList({
+  Editor,
+  subject,
+  remove: deleteItem,
+  setStatus,
+}: {
+  Editor: ComponentType<EditorProps>;
+  subject: string;
+  remove: (id: string) => Promise<void>;
+  setStatus: (input: StatusChange) => Promise<boolean>;
+}) {
   const { open, close } = useModal();
   const [changes, apply] = useOptimistic(unchanged, (current, change: Change) =>
     new Map(current).set(change.id, change),
@@ -37,28 +39,18 @@ export function useContentList(kind: ContentKind) {
       flush();
     };
   }, []);
-  const subject = contentLabels[kind].singular;
   const edit = (id?: string) => {
-    open(
-      <ContentEditor
-        kind={kind}
-        id={id}
-        onClose={() => close()}
-        onSaved={() => close()}
-      />,
-    );
+    open(<Editor id={id} onClose={() => close()} />);
   };
   const remove = ({ id }: ContentSummary) => {
     if (
-      !confirm(
-        `Delete this ${subject.toLowerCase()}? Uploaded files will remain in Files.`,
-      )
+      !confirm(`Delete this ${subject}? Uploaded files will remain in Files.`)
     )
       return;
     startTransition(async () => {
       apply({ id, status: "deleted", saving: true });
       try {
-        await deleteContent({ kind, id });
+        await deleteItem(id);
         toast.success("Content deleted.");
       } catch {
         toast.error("Could not delete content. Please try again.");
@@ -85,7 +77,7 @@ export function useContentList(kind: ContentKind) {
       if (!send) return;
       startTransition(() => apply({ id, status, saving: true }));
       try {
-        if (!(await setContentStatus({ kind, id, status }))) {
+        if (!(await setStatus({ id, status }))) {
           toast.error("This content no longer exists.");
           return;
         }
@@ -107,5 +99,12 @@ export function useContentList(kind: ContentKind) {
     };
   };
   const pending = (item: ContentSummary) => changes.has(item.id);
-  return { pending, visible, visibility, edit, remove };
+  const actions = (item: ContentSummary) => (
+    <ContentActions
+      pending={pending(item)}
+      onEdit={() => edit(item.id)}
+      onDelete={() => remove(item)}
+    />
+  );
+  return { pending, visible, visibility, edit, actions };
 }

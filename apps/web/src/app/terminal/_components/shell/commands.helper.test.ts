@@ -13,7 +13,7 @@ const article = (id: string, name: string): ReadableFile => ({
   key: `posts/${id}`,
   name,
   kind: "document",
-  source: "post",
+  read: async () => null,
   id,
 });
 const posts = [

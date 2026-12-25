@@ -5,7 +5,6 @@ import {
   resizeColumnCount,
   setColumnPercentage,
 } from "./column-layout.helper";
-import { contentSaveSchema, contentKindSchema } from "./content.schema";
 import {
   documentText,
   documentTitle,
@@ -14,6 +13,7 @@ import {
 import { documentSchema, type BlockDocument } from "./document.schema";
 import { webUrlSchema } from "./link-metadata.schema";
 import { postSaveSchema } from "./post.schema";
+import { thoughtSaveSchema } from "./thought.schema";
 const sample: BlockDocument = [
   {
     id: "heading",
@@ -172,7 +172,7 @@ describe("BlockNote content boundaries", () => {
       [{ type: "paragraph", content: "A small moment" }],
       [{ type: "image", props: { url: "https://example.com/photo.webp" } }],
     ]) {
-      expect(contentSaveSchema.parse({ ...base, content })).not.toHaveProperty(
+      expect(thoughtSaveSchema.parse({ ...base, content })).not.toHaveProperty(
         "title",
       );
       expect(documentTitle(documentSchema.parse(content))).toBe("");
@@ -182,7 +182,7 @@ describe("BlockNote content boundaries", () => {
     }
     expect(
       documentTitle(
-        contentSaveSchema.parse({
+        thoughtSaveSchema.parse({
           ...base,
           content: [{ type: "heading", content: "Optional thought title" }],
         }).content,
@@ -196,15 +196,14 @@ describe("BlockNote content boundaries", () => {
       status: "hide",
       published_at: "2026-09-13T00:00:00Z",
     };
-    expect(contentKindSchema.safeParse("events").success).toBe(false);
     expect(
-      contentSaveSchema.safeParse({ ...input, status: "draft" }).success,
+      thoughtSaveSchema.safeParse({ ...input, status: "draft" }).success,
     ).toBe(false);
-    expect(contentSaveSchema.safeParse({ ...input, content: {} }).success).toBe(
+    expect(thoughtSaveSchema.safeParse({ ...input, content: {} }).success).toBe(
       false,
     );
-    expect(contentSaveSchema.parse(input)).not.toHaveProperty("title");
-    expect(documentTitle(contentSaveSchema.parse(input).content)).toBe(
+    expect(thoughtSaveSchema.parse(input)).not.toHaveProperty("title");
+    expect(documentTitle(thoughtSaveSchema.parse(input).content)).toBe(
       "Hello 世界",
     );
     const longTitle = "x".repeat(501);
@@ -215,7 +214,7 @@ describe("BlockNote content boundaries", () => {
       }).title,
     ).toBe(longTitle);
     expect(
-      contentSaveSchema.safeParse({ ...input, published_at: "invalid" })
+      thoughtSaveSchema.safeParse({ ...input, published_at: "invalid" })
         .success,
     ).toBe(false);
   });
@@ -477,19 +476,19 @@ test("posts and thoughts derive the same Unicode summaries from the document", (
   const result = postSaveSchema.parse(input);
   expect(result).toMatchObject({ ...summary, title: "Title" });
   expect(result).not.toHaveProperty("kind");
-  const thought = contentSaveSchema.parse(input);
+  const thought = thoughtSaveSchema.parse(input);
   expect(thought).toMatchObject(summary);
   expect(thought).not.toHaveProperty("title");
 });
 
 test("editing or clearing a hidden thought replaces its previous summary", () => {
-  const thought = contentSaveSchema.parse({
+  const thought = thoughtSaveSchema.parse({
     status: "hide",
     published_at: "2026-09-16T00:00:00Z",
     content: [{ type: "paragraph", content: "茶 🐦" }],
   });
   expect(thought).toMatchObject({ character_count: 2, excerpt: "茶 🐦" });
-  expect(contentSaveSchema.parse({ ...thought, content: [] })).toMatchObject({
+  expect(thoughtSaveSchema.parse({ ...thought, content: [] })).toMatchObject({
     character_count: 0,
     excerpt: "",
   });

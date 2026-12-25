@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import { contentSaveSchema, type ContentSummary } from "./content.schema";
+import {
+  contentSaveSchema,
+  type ContentInput,
+  type ContentSummary,
+} from "./content.schema";
 import { documentTitle } from "./document.helper";
 
 export const postSaveSchema = contentSaveSchema.transform((post, context) => {
@@ -16,5 +20,6 @@ export const postSaveSchema = contentSaveSchema.transform((post, context) => {
   return { ...post, title };
 });
 
+export type PostInput = ContentInput;
 export type PostSave = z.output<typeof postSaveSchema>;
 export type PostSummary = ContentSummary & Pick<PostSave, "title">;
