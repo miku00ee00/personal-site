@@ -13,7 +13,11 @@ const nextConfig: NextConfig = {
     default: { revalidate: Infinity, expire: Infinity },
   },
   partialPrefetching: false,
-  serverExternalPackages: ["ffmpeg-static", "@blocknote/server-util"],
+  serverExternalPackages: [
+    "ffmpeg-static",
+    "@blocknote/server-util",
+    "drizzle-orm",
+  ],
   reactCompiler: true,
   // An idle DevTools badge inside the desk iframe covers the editor controls.
   devIndicators: false,

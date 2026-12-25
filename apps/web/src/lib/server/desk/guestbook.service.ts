@@ -39,7 +39,7 @@ export const addGuestbookEntry = async (draft: GuestbookDraft) => {
     id: randomUUID(),
     date: new Date().toISOString(),
   });
-  const { count } = await db
+  const { rowCount } = await db
     .insert(configs)
     .values({ key: GUESTBOOK, value: [entry] })
     .onConflictDoUpdate({
@@ -47,13 +47,13 @@ export const addGuestbookEntry = async (draft: GuestbookDraft) => {
       set: { value: sql`excluded.value || ${configs.value}` },
       setWhere: sql`jsonb_typeof(${configs.value}) = 'array'`,
     });
-  if (!count) throw new Error("Migrate the guestbook before publishing.");
+  if (!rowCount) throw new Error("Migrate the guestbook before publishing.");
   updateTag(CACHE_TAGS.config(GUESTBOOK));
   return entry;
 };
 
 export const removeGuestbookEntry = async (id: string) => {
-  const { count } = await db
+  const { rowCount } = await db
     .update(configs)
     .set({
       value: sql`jsonb_path_query_array(${configs.value}, '$[*] ? (@.id != $id)', jsonb_build_object('id', ${id}::text))`,
@@ -61,5 +61,5 @@ export const removeGuestbookEntry = async (id: string) => {
     .where(
       sql`${eq(configs.key, GUESTBOOK)} and jsonb_typeof(${configs.value}) = 'array'`,
     );
-  if (count) updateTag(CACHE_TAGS.config(GUESTBOOK));
+  if (rowCount) updateTag(CACHE_TAGS.config(GUESTBOOK));
 };

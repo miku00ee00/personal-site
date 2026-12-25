@@ -77,6 +77,8 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
 - Keep `ffmpeg-static` external for binary lookup. After upgrades, verify
   `node_modules/ffmpeg-static/ffmpeg` in `apps/web/.next/server/app/(site)/dashboard/home/page.js.nft.json`
   and test an audio import.
+- Keep `drizzle-orm` external so Turbopack preserves the Postgres driver's
+  Node.js transport registration during production builds.
 - Upgrade BlockNote packages together and run the [rendering tests](<../apps/web/src/app/(site)/_lib/server/content/document-render.service.test.ts>).
   Keep `@blocknote/server-util` external for React context. The `jsdom` override
   supports hosts without `require(esm)`. The [Bun patch](../patches) enables DOM storage.
@@ -104,25 +106,26 @@ thought, including drafts. It rolls back if any document fails validation.
 
 ```sh
 bun --env-file=.env.example --env-file=.env.development - <<'TS'
-import postgres from "postgres";
+import { eq, sql } from "drizzle-orm";
+import { createDb } from "./apps/web/src/lib/server/db/db.factory";
+import { thoughts } from "./apps/web/src/lib/server/db/db.table";
 import { thoughtSaveSchema } from "./apps/web/src/lib/shared/content/thought.schema";
 
-const sql = postgres(process.env.DATABASE_MIGRATION_URL);
+const db = createDb(process.env.DATABASE_MIGRATION_URL, 1);
 try {
-  await sql.begin(async (tx) => {
-    await tx`alter table site.thoughts add column character_count integer, add column excerpt text`;
-    for (const row of await tx`select id, content, status, published_at from site.thoughts`) {
-      const { character_count, excerpt } = thoughtSaveSchema.parse({
-        ...row, published_at: row.published_at.toISOString(),
-      });
-      await tx`update site.thoughts set character_count = ${character_count},
-        excerpt = ${excerpt} where id = ${row.id}`;
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`alter table ${thoughts} add column character_count integer, add column excerpt text`);
+    const { id, content, status, published_at } = thoughts;
+    const rows = await tx.select({ id, content, status, published_at }).from(thoughts);
+    for (const row of rows) {
+      const { character_count, excerpt } = thoughtSaveSchema.parse(row);
+      await tx.update(thoughts).set({ character_count, excerpt }).where(eq(id, row.id));
     }
-    await tx`alter table site.thoughts alter column character_count set not null,
-      alter column excerpt set not null`;
+    await tx.execute(sql`alter table ${thoughts} alter column character_count set not null,
+      alter column excerpt set not null`);
   });
 } finally {
-  await sql.end();
+  await db.$client.end();
 }
 TS
 ```

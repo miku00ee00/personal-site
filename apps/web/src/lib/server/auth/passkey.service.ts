@@ -38,17 +38,17 @@ export const registerPasskey = async (
     public_key: Buffer.from(credential.publicKey).toString("base64url"),
     counter: credential.counter,
   });
-  const { count } = await db
+  const { rowCount } = await db
     .insert(configs)
     .values({ key: PASSKEY, value })
     .onConflictDoNothing();
-  if (count) updateTag(CACHE_TAGS.config(PASSKEY));
-  return count === 1;
+  if (rowCount) updateTag(CACHE_TAGS.config(PASSKEY));
+  return rowCount === 1;
 };
 
 export const removePasskey = async (id: string) => {
   await passkeyOrigin();
-  const { count } = await db
+  const { rowCount } = await db
     .delete(configs)
     .where(
       and(
@@ -56,8 +56,8 @@ export const removePasskey = async (id: string) => {
         sql`${configs.value}->>'id' = ${z.base64url().parse(id)}`,
       ),
     );
-  if (count) updateTag(CACHE_TAGS.config(PASSKEY));
-  return count === 1;
+  if (rowCount) updateTag(CACHE_TAGS.config(PASSKEY));
+  return rowCount === 1;
 };
 
 export const verifyPasskey = async (
@@ -84,12 +84,12 @@ export const verifyPasskey = async (
   )
     return false;
   // A concurrent revocation, replacement or counter change wins.
-  const { count } = await db
+  const { rowCount } = await db
     .update(configs)
     .set({
       value: { ...key, counter: result.authenticationInfo.newCounter },
     })
     .where(and(eq(configs.key, PASSKEY), eq(configs.value, key)));
-  if (count) updateTag(CACHE_TAGS.config(PASSKEY));
-  return count === 1;
+  if (rowCount) updateTag(CACHE_TAGS.config(PASSKEY));
+  return rowCount === 1;
 };
