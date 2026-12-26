@@ -34,9 +34,9 @@ If uploads or playback fail, check bucket CORS overrides against
 Each [public page](<../apps/web/src/app/(site)/(public)/>) sets `instant = false`
 to skip instant navigation validation for its segment. Streaming stays enabled.
 In production, [PublicLink](<../apps/web/src/app/(site)/(public)/_components/layout/public-link.component.tsx>)
-prefetches the full route on hover, focus or navigation. Hover over a post in
-`/posts` until its body loads, then click. Check that the browser reuses the
-response without another article request.
+uses automatic prefetching. In `/posts`, hover or focus a link to an uncached
+post. Check that only the shell loads and the article request starts on
+activation as the curtain rises.
 On a slow connection, click a post in `/posts`. The
 [curtain](<../apps/web/src/app/(site)/(public)/_components/page-transition/page-transition.hook.ts>)
 should rise immediately and show **Post** until the destination path is active

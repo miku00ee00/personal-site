@@ -10,20 +10,12 @@ export function PublicLink({
   ...props
 }: Omit<ComponentProps<typeof Link>, "href" | "onNavigate" | "prefetch"> &
   Readonly<{ href: string }>) {
-  const { navigate, prefetch } = usePublicNavigation();
+  const { navigate } = usePublicNavigation();
   return (
     <Link
       {...props}
       href={href}
-      prefetch={false}
-      onMouseEnter={(event) => {
-        props.onMouseEnter?.(event);
-        prefetch(href);
-      }}
-      onFocus={(event) => {
-        props.onFocus?.(event);
-        prefetch(href);
-      }}
+      prefetch="auto"
       onNavigate={(event) => {
         event.preventDefault();
         navigate(href);
