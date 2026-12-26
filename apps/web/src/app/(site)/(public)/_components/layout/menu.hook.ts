@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from "react";
 
-import { phoneQuery } from "#site/design/index";
+import { tabletQuery } from "#site/design/index";
 
 import { deskWideQuery } from "../../_design/layout.stylex";
 
@@ -19,7 +19,7 @@ export function useMenu(pathname: string) {
   const open = panel === "navigation";
   const musicTrigger = useRef<HTMLButtonElement>(null);
   const appearanceTrigger = useRef<HTMLButtonElement>(null);
-  const [phone, setPhone] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const focusFirst = useRef<Panel | null>(null);
   const openedByHover = useRef<Panel | null>(null);
   const root = useRef<HTMLElement>(null);
@@ -38,9 +38,9 @@ export function useMenu(pathname: string) {
   }, [pathname]);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    const query = matchMedia(phoneQuery);
+    const query = matchMedia(tabletQuery);
     const update = () => {
-      setPhone(query.matches);
+      setCollapsed(query.matches);
       setPanel(null);
     };
     update();
@@ -105,7 +105,7 @@ export function useMenu(pathname: string) {
     if (event.pointerType !== "mouse" || !matchMedia("(hover: hover)").matches)
       return;
     if (target === panel) return;
-    const next = target === "navigation" && !phone ? null : target;
+    const next = target === "navigation" && !collapsed ? null : target;
     const reveal = () => {
       openedByHover.current = next;
       setPanel(next);
@@ -167,7 +167,7 @@ export function useMenu(pathname: string) {
     musicOpen: panel === "music",
     musicTrigger,
     toggle,
-    hidden: phone && !open,
+    hidden: collapsed && !open,
     root,
     trigger,
     enter,

@@ -29,10 +29,11 @@ export const layer = defineVars({
 });
 
 export const phoneQuery = "(max-width: 600px)";
+export const tabletQuery = "(max-width: 767px)";
 
 export const media = defineConsts({
   touch: "@media (hover: none)",
   hover: "@media (hover: hover) and (pointer: fine)",
   phone: `@media ${phoneQuery}`,
-  tablet: "@media (max-width: 767px)",
+  tablet: `@media ${tabletQuery}`,
 });

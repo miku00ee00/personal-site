@@ -1,5 +1,8 @@
+import { ROUTES } from "#modules/routes/routes.const";
+
 export const navigation = [
-  { href: "/", label: "Home" },
-  { href: "/posts", label: "Posts" },
-  { href: "/thoughts", label: "Thoughts" },
+  { href: ROUTES.HOME, label: "Home" },
+  { href: ROUTES.POSTS, label: "Posts" },
+  { href: ROUTES.THOUGHTS, label: "Thoughts" },
+  { href: ROUTES.TERMINAL, label: "Terminal" },
 ] as const;

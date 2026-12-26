@@ -13,7 +13,7 @@
       Start with finding and opening published articles in a chat panel that
       stays open across navigation.
 - [ ] Refactor terminal keyboard handling and fix cases where keypresses are ignored.
-- [ ] Add a link to the terminal in the site navigation.
+- [x] Add a link to the terminal in the site navigation.
 - [x] Link to the [GitHub repository](https://github.com/miku00ee00/personal-site) from the site.
 - [ ] Expand the site's theme system.
 - [ ] Make the desk lamp available to toggle on every site page.
