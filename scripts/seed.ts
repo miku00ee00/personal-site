@@ -115,7 +115,7 @@ const [mode, guard] = z
   ])
   .parse(process.argv.slice(2));
 
-const db = createDb(z.url().parse(process.env.DATABASE_URL), 1);
+const db = createDb(z.url().parse(process.env.DATABASE_URL), { max: 1 });
 try {
   const data = dataset(mode === "test");
   await db.transaction(async (tx) => {

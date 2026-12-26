@@ -1,12 +1,15 @@
 import { z } from "zod";
 
 const required = z.string().min(1);
+const delayMs = z.coerce.number().int().min(0).max(60_000).default(0);
 
 const httpUrl = z
   .url({ protocol: /^https?$/ })
   .transform((value) => value.replace(/\/+$/, ""));
 
 export const envSchema = z.object({
+  NEXT_DELAY_MS: delayMs,
+  DB_DELAY_MS: delayMs,
   DATABASE_URL: z.url(),
   S3_ENDPOINT: httpUrl,
   S3_REGION: required,

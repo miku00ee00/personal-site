@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 
 import { PublicServices } from "#components/public-services.component";
+import { VercelAnalytics } from "#components/vercel-analytics.component";
 import { ROUTES } from "#modules/routes/routes.const";
 import {
   birdIcons,
@@ -53,7 +54,12 @@ const Screen = async ({ children }: Readonly<{ children: ReactNode }>) => {
   return (
     <main {...stylex.props(styles.terminal)} aria-label="Nest terminal">
       <LayoutServices>
-        {destination === "document" && <PublicServices />}
+        {destination === "document" && (
+          <>
+            <VercelAnalytics />
+            <PublicServices />
+          </>
+        )}
       </LayoutServices>
       <LayoutViewport framed={destination === "iframe"}>
         {children}

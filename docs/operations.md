@@ -29,6 +29,29 @@ If uploads or playback fail, check bucket CORS overrides against
 [Compose](../compose.yaml). For LAN access, add the host to
 [`allowedDevOrigins`](../apps/web/next.config.mts).
 
+### Local latency
+
+Set either delay in `.env.development` and restart. Both default to zero and
+are ignored during builds and on Vercel. Use a production build to test
+automatic prefetching, which is disabled in `just dev`.
+
+```sh
+just build
+NEXT_DELAY_MS=150 DB_DELAY_MS=500 just start --port 3100
+```
+
+- [`NEXT_DELAY_MS`](../apps/web/src/proxy.ts) delays page and RSC requests on
+  `localhost` and `127.0.0.1`. Look for `next-delay` in Network → Timing.
+- [`DB_DELAY_MS`](../apps/web/src/modules/db/db.factory.ts) adds one wait per
+  query or batch and logs it as `[db]`. Cached reads skip the wait.
+
+## Vercel metrics
+
+Enable Web Analytics and Speed Insights in the Vercel project. Both
+[integrations](../apps/web/src/components/vercel-analytics.component.tsx)
+exclude `/dashboard` and its descendants. The embedded terminal uses the
+parent page's metrics.
+
 ## Public pages
 
 Each [public page](<../apps/web/src/app/(site)/(public)/>) sets `instant = false`
