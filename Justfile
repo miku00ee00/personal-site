@@ -1,117 +1,33 @@
 set positional-arguments
 
-local := "bun --env-file=.env.example --env-file=.env.development run"
+bun := "bun --env-file=" + quote(justfile_directory() / ".env.development")
+scopes := "all|web|rust"
 
-[private]
-default:
-    @just --list --unsorted
-
-[group('web')]
-install:
-    bun install --frozen-lockfile
-
-# Start Next.js on the host
-[group('web')]
-dev *args:
-    @{{ local }} dev "$@"
-
-# Build with local settings for a production preview
-[group('web')]
-build *args:
-    @{{ local }} build "$@"
-
-# Serve the local build
-[group('web')]
-start *args:
-    @{{ local }} start "$@"
-
-# Check the Rust and Bun workspaces
-[group('checks')]
-check: rust-check
-    just --fmt --check
-    bun run check
-
-# Run the Rust and Bun tests
-[group('checks')]
-test: rust-test
-    bun run test
-
-[group('checks')]
-fmt *paths:
-    bun run fmt -- "$@"
-
-[group('checks')]
-fmt-fix +paths:
-    bun run fmt:fix -- "$@"
-
-[group('checks')]
-lint:
-    bun run lint
-
-[group('checks')]
-lint-fix +paths:
-    bun run lint:fix -- "$@"
-
-[group('checks')]
-typecheck:
-    bun run typecheck
-
-[group('checks')]
-check-doc:
-    bun run check-doc
-
-# Start PostgreSQL and S3
-[group('data')]
-services:
-    docker compose up --wait postgres storage
-
-# Apply the schema to the configured database
-[group('data')]
-db-push:
-    {{ local }} db:push
-
-# Replace existing data with the welcome entries
-[confirm('Erase site data in DATABASE_URL and restore welcome entries?')]
-[group('data')]
-db-reset:
-    {{ local }} db:reset
-
-# Replace existing data with sample content
-[confirm('Erase site data in DATABASE_URL and load sample content?')]
-[group('data')]
-db-seed:
-    {{ local }} db:seed
-
-# Upload missing built-in tracks to the configured bucket
-[group('data')]
-storage-audio:
-    {{ local }} storage:audio
-
-# Run a Rust command locally, e.g. just run wc -l < README.md
-[group('rust')]
+# List tasks or try 'just help dev'
+[arg('command', help='Task name, e.g. just help test')]
+[default]
+[group('development')]
 [no-exit-message]
-run command *args:
-    @cargo run --quiet --locked -p repo-commands -- "$@"
+help command="":
+    @just {{ if command == "" { "--list --unsorted" } else { "--usage=" + quote(command) } }}
 
-[group('rust')]
-rust-check:
-    cargo fmt --all --check
-    cargo clippy --locked --workspace --all-targets -- -D warnings
+# Check the repository or one workspace
+[arg('scope', pattern=scopes, help='Omit for all checks, including docs. Try just check web or just check rust.')]
+[group('verification')]
+check scope="all":
+    @just _check-{{ scope }}
 
-[group('rust')]
-rust-test:
-    cargo test --locked --workspace
+# Run all tests or select web or rust
+[arg('args', help='Pass filters to the selected runner, e.g. just test web counters.atom or just test rust wc.')]
+[arg('scope', pattern=scopes, help='Omit to run both workspaces.')]
+[group('verification')]
+test scope="all" *args:
+    @shift && just --one _test-{{ scope }} "$@"
 
-# Install the Wasm target and the CLI version from Cargo.lock
-[group('rust')]
-wasm-setup:
-    rustup target add wasm32-unknown-unknown
-    id=$(cargo pkgid --locked wasm-bindgen) && \
-        cargo install --locked --root target/tools --bin wasm-bindgen --version "${id##*@}" wasm-bindgen-cli
+_check-all: _check-repo _check-web _check-rust
 
-# Build standalone bindings outside the web app
-[group('rust')]
-wasm:
-    cargo build --locked --release --target wasm32-unknown-unknown -p repo-commands-wasm
-    target/tools/bin/wasm-bindgen --target web --out-dir target/wasm --out-name commands \
-        target/wasm32-unknown-unknown/release/repo_commands_wasm.wasm
+_test-all: _test-web _test-rust
+
+import 'just/repo.just'
+import 'just/web.just'
+import 'just/rust.just'

@@ -1,15 +1,16 @@
 import { debounce } from "es-toolkit";
-import { useAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
 import { defaultDictionary } from "#modules/dictionary";
 import { syncCounters } from "#terminal/actions/counters.actions";
-import { countersAtom } from "#terminal/atoms/counters.atom";
+import { countersAtom, counterStateAtom } from "#terminal/atoms/counters.atom";
 import type { Statistics } from "#terminal/helpers/filesystem.type";
 
 export const useCounters = (snapshot: Statistics) => {
-  const [state, update] = useAtom(countersAtom);
+  const state = useAtomValue(countersAtom);
+  const update = useSetAtom(counterStateAtom);
   const addLike = useMemo(() => {
     let queued = 0;
     const save = debounce(async () => {

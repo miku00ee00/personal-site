@@ -35,13 +35,19 @@ export const useProgramLocation = (program: "tree" | "bash") => {
 
 export const useReplaceLocation = () => {
   const router = useRouter();
+  const store = useStore();
   return (target: TerminalLocation, embedded = false) => {
     const url = terminalPath(target, embedded);
     if (url === location.pathname + location.search + location.hash) return;
     // Expanding a folder or changing cwd only changes client-side state.
     if (url.split("?")[0] === location.pathname)
-      history.replaceState(null, "", url);
-    else router.replace(url, { scroll: false });
+      return history.replaceState(null, "", url);
+
+    // Prefetch the reader or its launcher, skipping the initial boot.
+    const { program } = target;
+    if (program === "less" || program === store.get(originAtom).program)
+      router.prefetch(url, { kind: "full" });
+    router.replace(url, { scroll: false });
   };
 };
 

@@ -3,6 +3,7 @@
 | Location                  | Contents                                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | Repository root           | Workspace manifests and lockfiles, [local tasks](../Justfile), Compose and repository-wide checks            |
+| [just/](../just/)         | Task definitions for the repository, Web, Rust and data services                                             |
 | [apps/web/](../apps/web/) | Next.js routes, public assets, built-in audio, app dependencies and Next.js, Babel and Drizzle configuration |
 | [packages/](../packages/) | Internal libraries, command implementations and tools, each with its own manifest and tests                  |
 | [scripts/](../scripts/)   | Repository tasks such as code generation, seeding and audio sync                                             |

@@ -1,4 +1,8 @@
 {
+  "files.associations": {
+    "Justfile": "just",
+    "*.just": "just"
+  },
   "editor.formatOnSave": true,
   "[javascript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode"

@@ -1,6 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useStore } from "jotai";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ReactNode, RefCallback } from "react";
 
 import { ROUTES } from "#modules/routes/routes.const";
@@ -81,6 +82,7 @@ export const File = ({
     busy?: boolean;
   }>) => {
   const store = useStore();
+  const router = useRouter();
   return (
     <>
       <Link
@@ -88,9 +90,10 @@ export const File = ({
         href={node.href}
         replace
         scroll={false}
-        prefetch={false}
+        prefetch="auto"
         onNavigate={(event) => {
-          if (store.get(deskAtom) === undefined) return;
+          if (store.get(deskAtom) === undefined)
+            return router.prefetch(node.href, { kind: "full" });
           event.preventDefault();
           sendToDesk({
             type: "terminal:navigate",

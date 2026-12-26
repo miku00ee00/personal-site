@@ -1,0 +1,87 @@
+# Install dependencies and generate editor languages
+[group('development')]
+install:
+    bun install --frozen-lockfile
+    bun scripts/generate-code-languages.mts
+
+# Remove build outputs, caches and reports
+[arg('all', long, value='--interactive', help="""
+    Review all untracked files in Git, including new code and dependencies.
+    Preview with just clean --all --dry-run. Choose quit to cancel.
+    Local .env files and PEM keys are excluded. Run just install afterwards.
+    """)]
+[arg('preview', long='dry-run', short='n', value='--dry-run', help="""
+    List files without deleting them. Try just clean --dry-run first.
+    Stop running servers before cleaning. By default, just clean removes
+    Next.js and Rust builds, TypeScript caches, coverage and lighthouse.html.
+    It keeps dependencies, installed Wasm tools and new source files.
+    """)]
+[group('development')]
+clean preview="" all="":
+    @if [ -n "{{ all }}" ]; then \
+        git clean -dx {{ if preview == "" { all } else { preview } }} \
+            -e '.env*' -e '*.pem' -e .vercel/ -e .worktrees/ \
+            -e /.mcp.json -e /.claude/ -e /.playwright-mcp/; \
+    else \
+        git clean -dx {{ if preview == "" { "--force" } else { preview } }} \
+            -e '.env*' -e '*.pem' -e /target/tools/ -- \
+            .next apps/web/.next apps/web/out apps/web/lighthouse.html \
+            apps/web/next-env.d.ts apps/web/tsconfig.tsbuildinfo tsconfig.tsbuildinfo \
+            coverage build target; \
+    fi
+
+_check-repo: (fmt "." ("!" + web_files)) (lint ("--ignore-pattern=" + web_files))
+    bun run tsc --noEmit
+    for file in Justfile just/*.just; do just --justfile "$file" --fmt --check; done
+
+# Check formatting
+[arg('paths', help='Files or directories. Omit to check the whole repository.')]
+[group('verification')]
+fmt *paths:
+    bun run oxfmt --check "$@"
+
+# Format selected files
+[arg('paths', help='One or more files or directories, e.g. just fmt-fix README.md.')]
+[group('verification')]
+fmt-fix +paths:
+    bun run oxfmt "$@"
+
+# Lint code and check docs on full runs
+[arg('paths', help='Paths or Oxlint flags. Try just lint apps/web or just lint oxlint.config.mts for docs.')]
+[group('verification')]
+lint *paths:
+    bun run oxlint "$@"
+
+# Apply lint fixes to selected files
+[arg('paths', help='One or more files or directories, e.g. just lint-fix scripts.')]
+[group('verification')]
+lint-fix +paths:
+    bun run oxlint --fix "$@"
+
+# Start PostgreSQL and S3
+[group('data')]
+services:
+    docker compose up --wait postgres storage
+
+# Apply the database schema
+[group('data')]
+db-push:
+    {{ web }} db:push
+
+# Erase site data and restore welcome entries
+[arg('args', help='Use --if-empty to skip a populated database. Without it, this erases site data.')]
+[confirm('Erase site data in DATABASE_URL and restore welcome entries?')]
+[group('data')]
+db-reset *args:
+    {{ bun }} scripts/seed.ts resetdb "$@"
+
+# Erase site data and load sample content
+[confirm('Erase site data in DATABASE_URL and load sample content?')]
+[group('data')]
+db-seed:
+    {{ bun }} scripts/seed.ts test
+
+# Upload missing built-in tracks
+[group('data')]
+storage-audio:
+    {{ bun }} --conditions=react-server scripts/sync-audio.ts

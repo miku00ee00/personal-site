@@ -7,24 +7,6 @@
     "apps/*",
     "packages/*"
   ],
-  "scripts": {
-    "postinstall": "bun scripts/generate-code-languages.mts",
-    "build": "bun run --cwd apps/web build",
-    "check": "bun run fmt && bun run lint && bun run typecheck",
-    "check-doc": "oxlint oxlint.config.mts",
-    "dev": "bun run --cwd apps/web --env-file=../../.env.development dev",
-    "fmt": "oxfmt --check",
-    "fmt:fix": "oxfmt",
-    "lint": "oxlint .",
-    "lint:fix": "oxlint --fix",
-    "start": "bun run --cwd apps/web start",
-    "test": "bun test",
-    "typecheck": "tsc --noEmit && bun run --cwd apps/web typecheck",
-    "storage:audio": "bun --conditions=react-server scripts/sync-audio.ts",
-    "db:push": "bun run --cwd apps/web db:push",
-    "db:reset": "bun scripts/seed.ts resetdb",
-    "db:seed": "bun scripts/seed.ts test"
-  },
   "dependencies": {
     "drizzle-orm": "1.0.0-rc.6",
     "shiki": "^4.8.2",

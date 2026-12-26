@@ -2,7 +2,7 @@
 
 ## Configuration
 
-Fail fast on missing [settings](../.env.example) used by each command.
+Fail fast on missing [settings](../apps/web/src/modules/env/env.schema.ts) used by each command.
 Keep secrets out of Git and replace local credentials in production.
 
 - Rotating `AUTH_TOKEN` invalidates [seven-day sessions](../apps/web/src/services/auth/session.service.ts) but leaves the passkey active.
@@ -15,16 +15,32 @@ Keep secrets out of Git and replace local credentials in production.
 ## Host development
 
 Use [Bun](../package.json) and Node.js 22.18+ (24 in CI).
-Keep `.env.development` at the repository root and run commands there.
-[`just services`](../Justfile) starts PostgreSQL and S3 with [Compose](../compose.yaml).
+Run `just services` to start PostgreSQL and S3 with [Compose](../compose.yaml).
+Create `.env.development` at the repository root with these local settings.
+Fill in a private `AUTH_TOKEN` before starting the site.
 
-The [Justfile](../Justfile) loads `.env.example` and then `.env.development`
-for local web and data tasks. `just dev` and `just start` default to port 3000.
-Override it with `PORT` or `--port`. Preview a production build locally with
-`just build && just start`. Use the Bun commands below for deployment.
+```dotenv
+DATABASE_URL=postgresql://site:site-local@127.0.0.1:5432/personal_site
+DATABASE_MIGRATION_URL=$DATABASE_URL
+S3_ENDPOINT=http://127.0.0.1:8333
+S3_REGION=us-east-1
+S3_ACCESS_KEY_ID=site-local
+S3_SECRET_ACCESS_KEY=site-local-storage
+S3_FORCE_PATH_STYLE=true
+S3_BUCKET=personal-site
+S3_PUBLIC_URL=$S3_ENDPOINT/$S3_BUCKET
+NEXT_PUBLIC_APP_TIMEZONE=America/New_York
+AUTH_TOKEN=
+```
 
-Without just, run `bun --env-file=.env.example --env-file=.env.development run dev`.
-Reuse both flags for database, storage, build and start commands.
+The [Justfile](../Justfile) passes this file to local web and data tasks.
+With services running, use `just dev` for hot reload at [localhost:3000](http://localhost:3000).
+To preview a production build on the same port, stop `just dev` with Ctrl+C
+and run `just build && just start`.
+Use the Bun commands below for deployment.
+
+Use `just install` to install locked dependencies and generate the editor's
+language list. Web scripts live in [apps/web](../apps/web/package.json).
 If uploads or playback fail, check bucket CORS overrides against
 [Compose](../compose.yaml). For LAN access, add the host to
 [`allowedDevOrigins`](../apps/web/next.config.mts).
@@ -37,13 +53,27 @@ automatic prefetching, which is disabled in `just dev`.
 
 ```sh
 just build
-NEXT_DELAY_MS=150 DB_DELAY_MS=500 just start --port 3100
+NEXT_DELAY_MS=150 DB_DELAY_MS=500 just start
 ```
 
 - [`NEXT_DELAY_MS`](../apps/web/src/proxy.ts) delays page and RSC requests on
   `localhost` and `127.0.0.1`. Look for `next-delay` in Network → Timing.
 - [`DB_DELAY_MS`](../apps/web/src/modules/db/db.factory.ts) adds one wait per
   query or batch and logs it as `[db]`. Cached reads skip the wait.
+
+### Performance analysis
+
+Run `just analyze` to inspect production bundles at [localhost:4000](http://localhost:4000).
+Filter by route and switch between client and server to trace large imports.
+Use `just analyze --output` to save the analysis under `apps/web/.next/diagnostics/analyze/`
+without starting the viewer. Neither command requires a running site.
+
+Lighthouse audits a running page in headless Chrome and needs Node.js 22.19+.
+Stop `just dev` and run `just build && just start` with simulated delays off.
+In another shell, run `just lighthouse` for a mobile audit of
+[the homepage](http://localhost:3000). Put flags after the URL,
+e.g. `just lighthouse http://localhost:3000/posts --preset=desktop`.
+Each run replaces `apps/web/lighthouse.html`. Add `--view` to open the report.
 
 ## Vercel metrics
 
@@ -95,8 +125,8 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
   `#dashboard/*` and `#terminal/*` for private folders. Keep UI out of `#modules/*`.
   The shared [public services](../apps/web/src/components/public-services.component.tsx)
   handle visit counting and audio playback without rendering controls.
-- If install scripts were skipped, run `bun run postinstall` to generate the
-  [Shiki language list](../scripts/generate-code-languages.mts).
+- The Web build generates the [Shiki language list](../scripts/generate-code-languages.mts)
+  so deployments can use a plain Bun install without just.
 - Keep [Babel](../apps/web/babel.config.js) in CommonJS `.js` for Next.js.
   Keep the [site](<../apps/web/src/app/(site)/postcss.config.mts>) and
   [terminal](../apps/web/src/app/terminal/postcss.config.mts) PostCSS configs in their
@@ -119,15 +149,15 @@ Pause writes during schema changes. Public queries filter by `status = 'show'`.
 Use the [seed script](../scripts/seed.ts) as a reference for imports. Direct SQL
 writes bypass document and visibility validation.
 
-Run `bun run db:push` before building. To add welcome entries locally, run `just storage-audio` and
-`bun --env-file=.env.example --env-file=.env.development run db:reset --if-empty`.
+Run `just db-push` before building locally. To add welcome entries to an empty
+database, run `just storage-audio` and `just db-reset --if-empty`.
 
 **Both commands below erase all site data in `DATABASE_URL`.** Use a disposable
-database. The host shortcuts `just db-reset` and `just db-seed` ask for confirmation.
+database. Both ask for confirmation.
 [Seeding](../scripts/seed.ts) leaves S3 untouched. Restart the server to clear cached pages.
 
-- `bun run db:reset` restores welcome entries and site defaults.
-- `bun run db:seed` also adds sample data.
+- `just db-reset` restores welcome entries and site defaults.
+- `just db-seed` also adds sample data.
 
 ## Publishing and privacy
 
@@ -142,6 +172,13 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
   Standalone links use program paths such as `/terminal/tree?open=posts,thoughts`
   and `/terminal/less/README.md`. Desk links use the same program paths
   after the hash, such as `/#/less/README.md`.
+  [File links](../apps/web/src/app/terminal/tree/_components/renders/row.component.tsx)
+  prefetch shells automatically. Opening a file or returning to its launcher
+  starts a full prefetch of the destination alongside navigation.
+  In production, open a post from `/terminal`, close it and repeat.
+  The first return can fetch `tree?open=posts`. Subsequent visits should reuse
+  the route data. Clicking before the shell loads can cause duplicate requests.
+  Expect new requests in `just dev`, which skips prefetching.
 - Press `:` for the shell and Tab to complete names. Run `login` (user `admin`) or
   `login --passkey` to use the same session as the dashboard. Enter the token
   only at the hidden prompt. `logout` signs out of the site. Signing in or out
@@ -160,7 +197,8 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
   After upgrading Next.js, compare both files with their public responses.
 - The [directory](../apps/web/src/app/terminal/_services/directory.service.ts) and
   [Bash index](../apps/web/src/app/terminal/bash/page.tsx) revalidate after 10 minutes.
-  Tree and Bash refresh both counters on the client. Only Tree delays the animation.
+  Tree and Bash share one [counter refresh](../apps/web/src/app/terminal/_atoms/counters.atom.ts)
+  per minute while mounted. Tree animates changes. Likes save independently.
   Catch-up hearts never write likes.
 - `vim guestbook/new.md` edits a local draft. `:wq` saves and closes it.
   Confirming `guestbook publish` makes the [entry](../apps/web/src/app/terminal/_actions/guestbook.actions.ts)
@@ -179,8 +217,10 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
 1. Allow public S3 reads. Restrict listing and writes. Allow the site origin,
    PUT, GET, HEAD, `Content-Type` and `If-None-Match` in CORS.
 2. Install dependencies on the target OS, [apply the schema](#database) and
-   run `bun run storage:audio` to sync [built-in tracks](../apps/web/storage/audio).
-3. Supply settings for both `bun run build` and `bun run start`.
+   sync [built-in tracks](../apps/web/storage/audio) using the commands below.
+3. Supply settings at build time and runtime. From the repository root, use
+   `bun run --cwd apps/web build`. With `apps/web` as the working directory,
+   use `bun run build`.
    Serve over HTTPS and preserve the public host and protocol.
 4. Check article rendering, sign-in, uploads, playback and FFmpeg imports.
    Allow up to 300 seconds per import.
@@ -201,16 +241,18 @@ The public player uses `audio:library`. The admin library reads S3 directly.
 
 ### New installation
 
-Export the [settings](../.env.example) in a private shell. Check the database
+Export the [settings](#host-development) with production values in a private shell.
+Use a direct connection for `DATABASE_MIGRATION_URL`. Check the database
 host, database name, S3 endpoint and bucket before writing. Use an empty
 database and a dedicated bucket with conditional PUT and DELETE support.
 
 ```sh
-bun run db:push
-bun run storage:audio
-bun run db:reset --if-empty
-bun run build
-bun run start
+bun install --frozen-lockfile
+bun run --cwd apps/web db:push
+bun --conditions=react-server scripts/sync-audio.ts
+bun scripts/seed.ts resetdb --if-empty
+bun run --cwd apps/web build
+bun run --cwd apps/web start
 ```
 
 Check both tracks in Dashboard → Homepage and test playback. The guarded seed
