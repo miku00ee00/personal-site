@@ -111,12 +111,40 @@ Build [JSON-LD](<../apps/web/src/app/(site)/(public)/_components/json-ld.compone
 The [RSS feed](<../apps/web/src/app/(site)/(public)/rss.xml/route.ts>) and
 [sitemap](<../apps/web/src/app/(site)/(public)/sitemap.ts>) share the `posts` tag. RSS and llms.txt also depend on `config:site`.
 
-## Standalone Wasm
+## Wasm builds
 
-With stable Rust managed by rustup, run `just wasm-setup` once and after
-changing `wasm-bindgen`. It adds the Wasm target and installs the matching CLI
-in `target/tools/`. Run `just wasm` to generate the module, JavaScript bindings
-and TypeScript declarations in `target/wasm/`. The site builds independently.
+Web development and deployment use the prebuilt [wc](../packages/wc-wasm/pkg/)
+and [snake](../packages/snake-wasm/pkg/) packages.
+Turbopack emits the binary as a hashed asset with a one-year production cache.
+In a fresh terminal, `wc`, `wc --help` and `man wc` show the same manual without
+loading Wasm. Run `wc -l help.txt` twice and check for a single successful
+`.wasm` request. Running `snake` should load a separate binary.
+
+The default board is 16×12. Use `snake 24x16` or `snake 24 16` to set the
+width (8–32) and height (6–20). Edges wrap. Press M to toggle autoplay.
+Arrow keys or WASD take over. Space pauses, R restarts and Ctrl+C exits.
+In Tree, select `snake` to play and press Esc to return.
+
+Both modes start at 1×. Set the starting mode's speed with `--speed N`, e.g.
+`snake --auto --speed 16 24x16`. Use `+` or `-` to adjust speed. Manual
+(0.5–4×) and auto (0.5–128×) remember their speeds separately within a session.
+
+To embed the game, render [`<Snake auto controls={false} />`](../apps/web/src/components/snake/snake.component.tsx).
+For a plain canvas, call [`await createSnake(canvas, { auto: true })`](../apps/web/src/components/snake/snake.browser.ts)
+and call `game.destroy()` on removal. Each board suspends while hidden or offscreen.
+Both accept a partial [palette](../apps/web/src/components/snake/palette.ts),
+e.g. `palette: { background: "#141414", body: "#8ae234" }`. Change the prop
+or call `game.setPalette(palette)` to recolor a running game.
+
+Run `just wasm-setup` once to add the Rust target. The [Cargo alias](../.cargo/config.toml)
+runs the [xtask](../packages/xtask/src/main.rs) with the bindings library in
+`Cargo.lock`. No separate CLI is needed.
+
+- `cargo wasm snake` or `just wasm wc` rebuilds one module. Run `cargo wasm` to
+  refresh all packages after workspace manifest, lockfile or xtask changes.
+- Commit each updated `pkg/` with its sources. `cargo wasm --check` compares the
+  recorded checksum with the sources, manifests, xtask and generated files.
+  It runs in `just check rust` without rebuilding Wasm.
 
 ## Build configuration
 
@@ -181,7 +209,14 @@ database. Both ask for confirmation.
   The first return can fetch `tree?open=posts`. Subsequent visits should reuse
   the route data. Clicking before the shell loads can cause duplicate requests.
   Expect new requests in `just dev`, which skips prefetching.
-- Press `:` for the shell and Tab to complete names. Run `login` (user `admin`) or
+- After 60 idle seconds in Tree or at a Bash prompt, the small desk terminal
+  shows Snake. The first interaction wakes it without changing the session.
+  The desk power button closes the terminal and clears its URL fragment.
+  Start it again to open a fresh Tree.
+- Press `:` for the shell and Tab to complete names. Use `help` or `?` to list
+  commands. `man <command>` and `<command> --help` show the same manual.
+  The shell reserves `--help` only as the sole argument.
+- Run `login` (user `admin`) or
   `login --passkey` to use the same session as the dashboard. Enter the token
   only at the hidden prompt. `logout` signs out of the site. Signing in or out
   reloads the terminal, keeping the current directory but clearing shell history.
@@ -191,7 +226,10 @@ database. Both ask for confirmation.
   The [directory](../apps/web/src/app/terminal/_helpers/filesystem.helper.ts) links files to
   Less or Vim. The first matching [renderer](../apps/web/src/app/terminal/tree/_components/renders/index.tsx)
   controls the row. The `->` link opens the site URL, including from the desk.
-- `cat`, `less` and `vim` share a [document cache](../apps/web/src/app/terminal/_services/document.service.ts).
+- `wc [-lwmc] <file>` passes the same text as `cat` to Rust in the browser.
+  The default counts newlines, whitespace-separated words and UTF-8 bytes.
+  Use `-m` for Unicode scalar values.
+- `cat`, `wc`, `less` and `vim` share a [document cache](../apps/web/src/app/terminal/_services/document.service.ts).
   Invalidate `post(id)`, `thoughts` or `config(GUESTBOOK)` after out-of-band edits.
   [Public files](../apps/web/src/app/terminal/_services/file.service.ts) load on the server.
   Only local drafts and preferences need browser storage.
@@ -203,7 +241,8 @@ database. Both ask for confirmation.
   per minute while mounted. Tree animates changes. Likes save independently.
   Catch-up hearts never write likes.
 - `vim guestbook/new.md` edits a local draft. `:wq` saves and closes it.
-  Confirming `guestbook publish` makes the [entry](../apps/web/src/app/terminal/_actions/guestbook.actions.ts)
+  Select **Publish** in Vim to review the draft. Confirming makes the
+  [entry](../apps/web/src/app/terminal/_actions/guestbook.actions.ts)
   public immediately, including the email address.
 - [Upload signatures](../apps/web/src/modules/s3/s3.service.ts) expire after 15 minutes.
   Files remain public by URL even after discarding a draft.

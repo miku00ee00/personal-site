@@ -1,0 +1,2 @@
+[alias]
+wasm = "run --quiet --locked -p repo-xtask --"

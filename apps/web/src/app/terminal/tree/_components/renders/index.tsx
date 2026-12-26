@@ -14,6 +14,7 @@ import {
   Guestbook,
   Home,
   NewNote,
+  Program,
   Shell,
   Shortcut,
 } from "./shortcuts.component";
@@ -46,6 +47,7 @@ export const renders = [
   render(and(isDirectory, hasKey("guestbook")), Guestbook),
   render(linksTo(ROUTES.HOME), Home),
   render(linksTo(ROUTES.TERMINAL), Shell),
+  render((node) => node.kind === "program", Program),
   render(linksTo(ROUTES.AUTH), Auth),
   render(linksTo(ROUTES.DASHBOARD_ROOT), Dashboard),
   render(isDirectory, Directory),

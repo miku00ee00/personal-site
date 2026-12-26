@@ -19,6 +19,7 @@ export type TreeControls = Readonly<{
   initialKey: string;
   toggle: (key: string) => void;
   shell: () => void;
+  play: () => void;
   help: () => void;
   back?: () => void;
 }>;
@@ -35,6 +36,7 @@ export type NodeProps<T extends Entry = Entry> = TreeContext &
     ref: RefCallback<HTMLElement>;
     expanded: boolean;
     toggle: TreeControls["toggle"];
+    play: TreeControls["play"];
   }>;
 
 export type FileProps = NodeProps<FileEntry>;

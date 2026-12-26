@@ -101,6 +101,7 @@ type SessionProps = Readonly<{
   hash: string;
   enlarged: boolean;
   toggle: () => void;
+  powerOff: () => void;
 }>;
 
 const Standby = ({
@@ -130,10 +131,10 @@ const Standby = ({
   );
 };
 
-const Session = ({ frame, hash, enlarged, toggle }: SessionProps) => {
+const Session = ({ frame, hash, enlarged, toggle, powerOff }: SessionProps) => {
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<
-    "starting" | "entering" | "ready" | "failed"
+    "starting" | "entering" | "ready" | "stopping" | "failed"
   >("starting");
   const [awake, setAwake] = useState(false);
   useLayoutEffect(() => {
@@ -141,9 +142,32 @@ const Session = ({ frame, hash, enlarged, toggle }: SessionProps) => {
     return () => clearTimeout(timer);
   }, [attempt]);
   const entering = awake && status === "entering";
-  const ready = entering || status === "ready";
-  useTerminalFrame(frame, hash, enlarged, toggle, ready, () => {
-    if (!ready) setStatus("entering");
+  const ready = entering || status === "ready" || status === "stopping";
+  useTerminalFrame(frame, hash, enlarged, ready, {
+    toggle,
+    onReady: () => {
+      if (!ready) setStatus("entering");
+    },
+    shutdown: () => {
+      const screen = frame.current;
+      if (!screen || status === "stopping") return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+        return powerOff();
+      setStatus("stopping");
+      const collapse = screen.animate(
+        [
+          { clipPath: "inset(0)", filter: "brightness(1)" },
+          {
+            clipPath: "inset(49.5% 2%)",
+            filter: "brightness(3)",
+            offset: 0.65,
+          },
+          { clipPath: "inset(50% 50%)", filter: "brightness(0)" },
+        ],
+        { duration: 260, easing: "ease-in", fill: "forwards" },
+      );
+      collapse.onfinish = powerOff;
+    },
   });
 
   useEffect(() => {
@@ -171,6 +195,7 @@ const Session = ({ frame, hash, enlarged, toggle }: SessionProps) => {
         title="Nest terminal"
         src={`${ROUTES.TERMINAL}?embed=1`}
         aria-hidden={!ready}
+        inert={status === "stopping"}
         onAnimationEnd={() => {
           if (entering) setStatus("ready");
         }}

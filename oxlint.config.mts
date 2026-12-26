@@ -5,6 +5,7 @@ import { defineConfig } from "oxlint";
 const web = join(import.meta.dirname, "apps/web");
 
 export default defineConfig({
+  ignorePatterns: ["packages/*-wasm/pkg/**"],
   plugins: ["typescript", "react", "jsx-a11y", "nextjs", "import"],
   jsPlugins: [
     "eslint-plugin-boundaries",

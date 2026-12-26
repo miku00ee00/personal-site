@@ -9,20 +9,17 @@ run command *args:
 _check-rust:
     cargo fmt --all --check
     cargo clippy --locked --workspace --all-targets -- -D warnings
+    cargo wasm --check
 
 _test-rust *args:
     cargo test --locked --workspace "$@"
 
-# Install the Wasm target and CLI
+# Install the Wasm target
 [group('rust')]
 wasm-setup:
     rustup target add wasm32-unknown-unknown
-    id=$(cargo pkgid --locked wasm-bindgen) && \
-        cargo install --locked --root target/tools --bin wasm-bindgen --version "${id##*@}" wasm-bindgen-cli
 
-# Build standalone Wasm bindings
+# Build all browser modules or select one, e.g. just wasm wc
 [group('rust')]
-wasm:
-    cargo build --locked --release --target wasm32-unknown-unknown -p repo-commands-wasm
-    target/tools/bin/wasm-bindgen --target web --out-dir target/wasm --out-name commands \
-        target/wasm32-unknown-unknown/release/repo_commands_wasm.wasm
+wasm module="all":
+    cargo wasm "$1"

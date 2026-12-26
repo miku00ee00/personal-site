@@ -53,7 +53,11 @@ export function ReadingDesk({ site }: Readonly<{ site: SiteConfig }>) {
           </>
         )}
         <DeskItemFrame type="display">
-          <RetroComputer powered={powered} powerOn={powerOn} />
+          <RetroComputer
+            powered={powered}
+            powerOn={powerOn}
+            powerOff={() => setPowered(false)}
+          />
         </DeskItemFrame>
         {wide !== false && (
           <DeskItemFrame type="record">

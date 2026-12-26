@@ -1,277 +1,98 @@
-import { resolveFile } from "#modules/routes/terminal/location.helper";
-import { publicEnvironment } from "#terminal/helpers/environment.helper";
-import type { Entry, FileEntry } from "#terminal/helpers/filesystem.type";
+import {
+  defineCommand,
+  failure,
+  success,
+  type Command,
+  type CommandContext,
+  type ShellContext,
+} from "./commands/command.helper";
+import { noInput } from "./commands/input.helper";
 
-const manual = new Map([
-  ["ls", "ls [-a] [path]       List files"],
-  ["tree", "tree [-aF] [/]       Return to the directory tree"],
-  ["cd", "cd [directory]       Change directory (.. goes up, ~ goes home)"],
-  ["pwd", "pwd                  Print working directory"],
-  ["cat", "cat <file>           Print the contents of a file"],
-  ["less", "less <file>          Read a file, q to return"],
-  ["vim", "vim [file]           Open an editor, :w saves locally"],
-  ["guestbook", "guestbook publish    Review and publish guestbook/new.md"],
-  ["env", "env                  List public NestOS variables"],
-  ["printenv", "printenv [name]      Print a public variable"],
-  ["echo", "echo [text]          Print text and $VARIABLE values"],
-  ["clear", "clear                Clear the screen"],
-  ["help", "help                 List commands and shortcuts"],
-  ["man", "man <command>        Show usage"],
-  ["whoami", "whoami               Print current user"],
-  ["date", "date                 Print local date and time"],
-  ["login", "login [--passkey]    Sign in with an access token or passkey"],
-  ["logout", "logout               End the admin session"],
-  ["history", "history              Show recent commands"],
-  ["reboot", "reboot               Restart NestOS"],
-  ["like", "like                 Like this site"],
-  ["lamp", "lamp on|off          Switch the desk lamp"],
-  ["music", "music play|pause     Control playback"],
-]);
-const commands = [...manual.keys()];
-const help = [...manual.values()].join("\n");
-const options = new Map([
-  ["login", ["--passkey"]],
-  ["lamp", ["on", "off"]],
-  ["music", ["play", "pause"]],
-  ["man", commands],
-  ["tree", ["-F", "-a", "-aF", "/"]],
-  ["guestbook", ["publish"]],
-]);
+export const createRegistry = (definitions: readonly Command[]) => {
+  const commands = new Map<string, Command>();
+  const lookup = (name: string) => commands.get(name === "?" ? "help" : name);
 
-// Keep accidental login arguments out of both completion output and history.
-export const safeCommand = (line: string) =>
-  /^login\s/u.test(line.trim()) && line.trim() !== "login --passkey"
-    ? "login"
-    : line;
+  const help = defineCommand({
+    name: "help",
+    description: "List commands and shortcuts",
+    input: noInput(),
+    run: () =>
+      `${listing}\n\nTab completes · ↑↓ history · Esc returns to tree\nman <command> or <command> --help for usage`,
+  });
+  const man = defineCommand({
+    name: "man",
+    description: "Show usage",
+    input: {
+      usage: "<command>",
+      complete: ({ args }) => (args.length ? [] : names),
+      resolve: ({ args, usage }) =>
+        args.length ? success(args.join(" ")) : failure(usage),
+    },
+    run: (name) => lookup(name)?.manual ?? `No manual entry for ${name}`,
+  });
 
-type ShellFile = Pick<FileEntry, "key" | "name">;
-type ShellEntry = { name: string; directory?: true; file?: ShellFile };
-export type FileSystem = Map<string, ShellEntry[]>;
+  for (const command of [...definitions, help, man]) {
+    if (command.name === "?" || commands.has(command.name))
+      throw new Error(`Duplicate command or alias: ${command.name}`);
+    commands.set(command.name, command);
+  }
+  const names = [...commands.keys()];
+  const listing = Array.from(
+    commands.values(),
+    (command) => command.summary,
+  ).join("\n");
 
-// URLs keep stable IDs. The shell also accepts readable, unambiguous names.
-export const fileSystem = (files: readonly Entry[]): FileSystem => {
-  const directories: FileSystem = new Map();
-  const visit = (key: string, children: readonly Entry[]) => {
-    const used = new Set<string>();
-    const entries = children.map((file): ShellEntry => {
-      const base = file.key.split("/").at(-1) ?? "";
-      let name = base;
-      const resource = file.kind === "file" ? resolveFile(file.key) : undefined;
-      if (resource && "id" in resource) {
-        const stem = file.name
-          .replace(/\.md$/iu, "")
-          .replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, "-")
-          .replace(/^-+|-+$/gu, "")
-          .slice(0, 100);
-        name = `${stem || base}.md`;
-        let n = 2;
-        while (used.has(name)) name = `${stem || base}-${n++}.md`;
-      }
-      used.add(name);
-      if (file.kind === "directory") {
-        visit(file.key, file.children);
-        return { name, directory: true };
-      }
-      return file.kind === "file"
-        ? { name, file: { key: file.key, name: file.name } }
-        : { name };
-    });
-    directories.set(key, entries);
+  const parse = (line: string) => {
+    const [name, ...args] = line.trim().split(/\s+/u);
+    const wantsHelp = args.length === 1 && args[0] === "--help";
+    return { name, args, command: lookup(name), wantsHelp };
   };
-  visit("", files);
-  return directories;
-};
 
-const absolute = (cwd: string, path: string) => {
-  const parts =
-    path.startsWith("/") || path.startsWith("~/") || path === "~"
-      ? []
-      : cwd.split("/").filter(Boolean);
-  for (const part of path.split("/")) {
-    if (part === "..") parts.pop();
-    else if (part && part !== "." && part !== "~") parts.push(part);
-  }
-  return parts.join("/");
-};
-
-const lookup = (fs: FileSystem, key: string) => {
-  const slash = key.lastIndexOf("/");
-  const name = key.slice(slash + 1);
-  const entries = fs.get(slash < 0 ? "" : key.slice(0, slash));
-  return (
-    entries?.find((entry) => entry.name === name || entry.file?.key === key) ??
-    entries?.find((entry) => entry.file?.name === name)
-  );
-};
-
-const restricted = (key: string, authenticated: boolean) =>
-  !authenticated && (key === "dashboard" || key.startsWith("dashboard/"));
-
-export const complete = (
-  fs: FileSystem,
-  cwd: string,
-  line: string,
-  cursor: number,
-  env = publicEnvironment("", false),
-) => {
-  const left = line.slice(0, cursor);
-  const start = left.search(/\S*$/u);
-  const before = left.slice(0, start).trim();
-  const typed = left.slice(start);
-  const end = cursor + (line.slice(cursor).match(/^\S*/u)?.[0].length ?? 0);
-  const [command, flag] = before.split(/\s+/u);
-  let choices: string[] = [];
-  if (!command) choices = commands;
-  else if (!flag && options.has(command)) choices = options.get(command) ?? [];
-  else if (command === "printenv") choices = [...env.keys()];
-  else if (command === "echo" && typed.startsWith("$"))
-    choices = Array.from(env.keys(), (key) => `$${key}`);
-  else if (command === "ls" && typed.startsWith("-")) choices = ["-a"];
-  else if (["cd", "cat", "less", "ls", "vim"].includes(command)) {
-    const prefix = typed.slice(0, typed.lastIndexOf("/") + 1);
-    const key = absolute(cwd, prefix);
-    for (const { file, name, directory } of fs.get(key) ?? []) {
-      if (command === "cd" && !directory) continue;
-      if (command !== "ls" && !directory && !file) continue;
-      choices.push(prefix + name + (directory ? "/" : ""));
-    }
-    if (typed === "~") choices.push("~/");
-    if (typed === "." || typed === "..") choices.push(`${typed}/`);
-  }
-  const matches = choices.filter((choice) => choice.startsWith(typed));
-  let prefix = matches[0] ?? typed;
-  for (const match of matches) {
-    while (!match.startsWith(prefix)) prefix = prefix.slice(0, -1);
-  }
-  const suffix = line.slice(end);
-  const space =
-    matches.length === 1 && !prefix.endsWith("/") && !suffix ? " " : "";
-  const replacement = left.slice(0, start) + prefix + space;
-  return {
-    matches,
-    value: matches.length ? replacement + suffix : line,
-    cursor: matches.length ? replacement.length : cursor,
+  const safeCommand = (line: string) => {
+    const { command, wantsHelp } = parse(line);
+    return wantsHelp ? line : (command?.redact?.(line) ?? line);
   };
-};
 
-type Result =
-  | { type: "print"; text: string }
-  | { type: "cd"; cwd: string }
-  | { type: "cat" | "less"; file: ShellFile }
-  | { type: "login"; passkey: boolean }
-  | { type: "music" | "lamp"; on: boolean }
-  | { type: "vim"; file?: ShellFile }
-  | { type: "tree" | "clear" | "publish" | "like" | "logout" | "reboot" };
+  const execute = (context: Omit<CommandContext, "line">, line: string) => {
+    const { name, args, command, wantsHelp } = parse(line);
+    if (!command) return `bash: ${name}: command not found`;
+    if (wantsHelp) return command.manual;
+    return command.run({ ...context, line }, args);
+  };
 
-export const interpret = (
-  fs: FileSystem,
-  cwd: string,
-  line: string,
-  authenticated: boolean,
-  history: readonly string[],
-  env = publicEnvironment("", authenticated),
-): Result => {
-  const [cmd, ...args] = line.trim().split(/\s+/u);
-  const print = (text: string): Result => ({ type: "print", text });
-  if (cmd === "?") return print(help);
-  if (cmd === "miku" && !args.length)
-    return print("39!  ( •̀ᴗ•́ )و  Thanks for visiting the nest.");
-  const hint = manual.get(cmd);
-  if (!hint) return print(`bash: ${cmd}: command not found`);
-  const invalid = () => print(`Usage: ${hint}`);
-  const flag = args.at(0) ?? "";
-  if (
-    (cmd === "ls" && flag === "-a") ||
-    (cmd === "tree" && /^-(?:a[Ff]?|[Ff]a?)$/u.test(flag))
-  )
-    args.shift();
-  const arg = args.join(" ");
-  switch (cmd) {
-    case "echo":
-      return print(
-        arg.replace(
-          /\$([A-Za-z_][A-Za-z0-9_]*)/gu,
-          (_, key: string) => env.get(key) ?? "",
-        ),
-      );
-    case "env":
-    case "printenv":
-      if (arg) return cmd === "env" ? invalid() : print(env.get(arg) ?? "");
-      return print(
-        Array.from(env, ([key, value]) => `${key}=${value}`).join("\n"),
-      );
-    case "guestbook":
-      return arg === "publish" ? { type: "publish" } : invalid();
-    case "vim":
-    case "cat":
-    case "less":
-    case "ls":
-    case "cd": {
-      if (!arg && cmd === "vim") return { type: "vim" };
-      if (!arg && (cmd === "cat" || cmd === "less")) return invalid();
-      const key = absolute(cwd, arg || (cmd === "cd" ? "~" : "."));
-      if (restricted(key, authenticated))
-        return print(
-          `${cmd}: ${arg}: Permission denied\nRun 'login' to authenticate.`,
-        );
-      const dir = fs.get(key);
-      const entry = lookup(fs, key);
-      if (!dir && !entry)
-        return print(`${cmd}: ${arg}: No such file or directory`);
-      if (!dir && (cmd === "cd" || arg.endsWith("/")))
-        return print(`${cmd}: ${arg}: Not a directory`);
-      if (cmd === "cd") return { type: "cd", cwd: key };
-      if (cmd === "ls")
-        return print(
-          dir
-            ? dir
-                .map(({ name, directory }) => name + (directory ? "/" : ""))
-                .join("  ")
-            : arg,
-        );
-      if (!entry || dir) return print(`${cmd}: ${arg}: Is a directory`);
-      if (!entry.file) return print(`${cmd}: ${arg}: Not a regular file`);
-      return { type: cmd, file: entry.file };
+  const complete = (context: ShellContext, line: string, cursor: number) => {
+    const left = line.slice(0, cursor);
+    const start = left.search(/\S*$/u);
+    const before = left.slice(0, start).trim();
+    const typed = left.slice(start);
+    const end = cursor + (line.slice(cursor).match(/^\S*/u)?.[0].length ?? 0);
+    const { name, args, command } = parse(before);
+    const choices = name
+      ? (command?.complete?.({ ...context, typed, args }) ?? [])
+      : names;
+    const matches = choices.filter((choice) => choice.startsWith(typed));
+    if (
+      command &&
+      !args.length &&
+      !line.slice(end).trim() &&
+      typed.startsWith("-") &&
+      "--help".startsWith(typed)
+    )
+      matches.push("--help");
+    let prefix = matches[0] ?? typed;
+    for (const match of matches) {
+      while (!match.startsWith(prefix)) prefix = prefix.slice(0, -1);
     }
-    case "tree":
-      return !arg || arg === "/" ? { type: "tree" } : invalid();
-    case "login":
-      return !arg || arg === "--passkey"
-        ? { type: "login", passkey: Boolean(arg) }
-        : invalid();
-    case "music":
-    case "lamp":
-      return options.get(cmd)?.includes(arg)
-        ? { type: cmd, on: arg === "play" || arg === "on" }
-        : invalid();
-    case "man":
-      return arg
-        ? print(manual.get(arg) ?? `No manual entry for ${arg}`)
-        : invalid();
-  }
-  if (arg) return invalid();
-  switch (cmd) {
-    case "whoami":
-      return print(authenticated ? "admin" : "guest");
-    case "pwd":
-      return print(`/${cwd}`);
-    case "help":
-      return print(
-        `${help}\n\nTab completes · ↑↓ history · Esc returns to tree`,
-      );
-    case "date":
-      return print(new Date().toLocaleString("en-US"));
-    case "history":
-      return print(history.map((value, i) => `${i + 1}  ${value}`).join("\n"));
-    case "logout":
-      return authenticated
-        ? { type: "logout" }
-        : print("Already signed in as guest.");
-    case "clear":
-    case "like":
-    case "reboot":
-      return { type: cmd };
-    default:
-      return invalid();
-  }
+    const suffix = line.slice(end);
+    const space =
+      matches.length === 1 && !prefix.endsWith("/") && !suffix ? " " : "";
+    const replacement = left.slice(0, start) + prefix + space;
+    return {
+      matches,
+      value: matches.length ? replacement + suffix : line,
+      cursor: matches.length ? replacement.length : cursor,
+    };
+  };
+
+  return { execute, complete, safeCommand };
 };

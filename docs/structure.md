@@ -12,8 +12,9 @@
 Declare dependencies in the package that uses them. [Bun](../package.json)
 discovers JavaScript workspaces by their `package.json`. List Rust packages in
 [Cargo.toml](../Cargo.toml) so Cargo skips JavaScript-only directories.
-Keep generated files in the owning build directory, such as `apps/web/.next/`
-or Cargo's shared `target/`.
+Keep intermediate files in the owning build directory, such as `apps/web/.next/`
+or Cargo's shared `target/`. Track the [browser bindings](./operations.md#wasm-builds)
+in each Wasm crate's `pkg/` directory.
 
 Web paths below are relative to [apps/web/](../apps/web/). Keep Next.js entry
 points such as `page.tsx`, `layout.tsx` and `route.ts` in their route segments.
@@ -83,8 +84,33 @@ Terminal clients can only call these and
 The [Cargo workspace](../Cargo.toml) uses `repo-` for internal crates.
 Keep [input and output](../packages/command-core/src/lib.rs) independent of the host.
 Put each command and its tests in one module, such as [wc](../packages/commands/src/wc.rs).
-Register it in the [dispatcher](../packages/commands/src/lib.rs) shared by the
-[native runner](../packages/commands/src/main.rs) and [Wasm bindings](../packages/commands-wasm/src/lib.rs).
+Expose the command in [repo-commands](../packages/commands/src/lib.rs) for both
+the [native runner](../packages/commands/src/main.rs) and [Wasm bindings](../packages/wc-wasm/src/lib.rs).
+Only the native runner dispatches Rust commands by name.
+
+Define `name`, `description`, `input` and `run` with
+[defineCommand](../apps/web/src/app/terminal/bash/_components/commands/command.helper.ts).
+Register commands in [useCommands](../apps/web/src/app/terminal/bash/_components/commands/commands.hook.ts).
+The [registry](../apps/web/src/app/terminal/bash/_components/commands.helper.ts) lists every command
+in help and completion. Bind UI state in hooks. [Inputs](../apps/web/src/app/terminal/bash/_components/commands/input.helper.ts)
+parse arguments before `run`. For example, [cat and wc](../apps/web/src/app/terminal/bash/_components/commands/files.command.ts)
+share `textFile()`. The latter adds `withFlags()` and uses
+[readOutput](../apps/web/src/app/terminal/bash/_components/wasm.browser.ts) to read and free the result.
+
+[withWasm](../apps/web/src/modules/wasm/loader.browser.ts) passes typed exports and
+memory to a handler. For interactive commands, `display({ content, controls })`
+mounts a React node until the command finishes or is cancelled. The
+[Snake command](../apps/web/src/app/terminal/bash/_components/commands/snake.command.tsx)
+forwards controls to the shell. The [shared component](../apps/web/src/components/snake/snake.component.tsx)
+owns the [Canvas game](../apps/web/src/components/snake/snake.browser.ts) and frees
+its Wasm instance on unmount. Keep frame updates out of the command registry.
+
+Default to one Wasm package per Rust-backed command. Related commands can
+share a package by importing the same `#wasm/<name>` and calling its exports.
+Register each `packages/<name>-wasm/` cdylib (`repo-<name>-wasm`) in the workspace
+and list it and its local dependencies in the [xtask](../packages/xtask/src/main.rs).
+For custom APIs, use [`loadWasm(import("#wasm/<name>"))`](../apps/web/src/modules/wasm/loader.browser.ts)
+in the owning feature. Keep import paths literal.
 
 ## Name the file
 

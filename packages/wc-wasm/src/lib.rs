@@ -11,8 +11,8 @@ pub struct Output {
 }
 
 #[wasm_bindgen]
-pub fn run(name: &str, args: Vec<String>, stdin: &str) -> Output {
-    let output = repo_commands::run(name, &args, stdin.as_bytes());
+pub fn wc(flags: Vec<String>, stdin: &str) -> Output {
+    let output = repo_commands::wc(&flags, stdin.as_bytes());
     Output {
         stdout: output.stdout,
         stderr: output.stderr,

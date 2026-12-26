@@ -15,9 +15,16 @@ export const useTerminalFrame = (
   frame: RefObject<HTMLIFrameElement | null>,
   hash: string,
   enlarged: boolean,
-  toggle: () => void,
   ready: boolean,
-  onReady: () => void,
+  {
+    toggle,
+    onReady,
+    shutdown,
+  }: {
+    toggle: () => void;
+    onReady: () => void;
+    shutdown: () => void;
+  },
 ) => {
   const setLamp = useSetAtom(lampOnAtom);
   const player = usePlayback();
@@ -53,6 +60,9 @@ export const useTerminalFrame = (
         break;
       case "terminal:toggle":
         toggle();
+        break;
+      case "terminal:shutdown":
+        shutdown();
         break;
       case "terminal:navigate": {
         const { program, file, expanded, cwd } = parseTerminalHash(action.hash);

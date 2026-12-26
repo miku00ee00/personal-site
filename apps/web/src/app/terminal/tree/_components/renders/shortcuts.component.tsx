@@ -6,7 +6,12 @@ import { common } from "#terminal/design/common.style";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
 
 import { isDraft } from "../rows.helper";
-import type { DirectoryProps, FileProps, ShortcutProps } from "../tree.type";
+import type {
+  DirectoryProps,
+  FileProps,
+  NodeProps,
+  ShortcutProps,
+} from "../tree.type";
 import { Directory, File, SiteLink } from "./row.component";
 import { row } from "./row.style";
 
@@ -47,6 +52,17 @@ export const Shell = (props: ShortcutProps) => {
   const terminal = useTerminalNavigation();
   return <Shortcut {...props} run={() => terminal.bash()} />;
 };
+
+export const Program = ({ node, ref, play }: NodeProps) => (
+  <button
+    type="button"
+    ref={ref}
+    onClick={play}
+    {...stylex.props(common.control, row.trigger, common.green)}
+  >
+    {node.name}
+  </button>
+);
 
 export const Auth = (props: ShortcutProps) => {
   const terminal = useTerminalNavigation();

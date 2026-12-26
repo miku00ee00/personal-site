@@ -25,6 +25,7 @@
       "#components/*": ["./src/components/*"],
       "#hooks/*": ["./src/hooks/*"],
       "#modules/*": ["./src/modules/*"],
+      "#wasm/*": ["../../packages/*-wasm/pkg/index"],
       "#db/*": ["./src/modules/db/*"],
       "#s3/*": ["./src/modules/s3/*"],
       "#env/*": ["./src/modules/env/*"],

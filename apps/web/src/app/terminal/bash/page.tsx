@@ -2,7 +2,7 @@ import { isValidSession } from "#/services/auth/session.service";
 import { queryDirectory } from "#terminal/services/directory.service";
 import { queryShellSettings } from "#terminal/services/file.service";
 
-import { fileSystem } from "./_components/commands.helper";
+import { fileSystem } from "./_components/filesystem.helper";
 import Bash from "./page.client";
 
 const queryShellDirectory = async () => {

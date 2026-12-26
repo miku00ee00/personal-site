@@ -3,12 +3,16 @@ use std::io::BufRead;
 
 mod wc;
 
-pub fn run(name: &str, args: &[String], mut stdin: impl BufRead) -> Output {
+pub fn wc(args: &[String], mut stdin: impl BufRead) -> Output {
+    wc::run(Input {
+        args,
+        stdin: &mut stdin,
+    })
+}
+
+pub fn run(name: &str, args: &[String], stdin: impl BufRead) -> Output {
     match name {
-        "wc" => wc::run(Input {
-            args,
-            stdin: &mut stdin,
-        }),
+        "wc" => wc(args, stdin),
         _ => Output::error(127, format!("{name}: command not found\n")),
     }
 }

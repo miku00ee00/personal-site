@@ -1,0 +1,2 @@
+packages/*-wasm/pkg/** linguist-generated=true
+packages/*-wasm/pkg/*.wasm binary

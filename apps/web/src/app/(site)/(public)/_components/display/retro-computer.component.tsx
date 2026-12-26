@@ -87,7 +87,11 @@ const styles = stylex.create({
   },
 });
 
-export type ComputerProps = Readonly<{ powered: boolean; powerOn: () => void }>;
+export type ComputerProps = Readonly<{
+  powered: boolean;
+  powerOn: () => void;
+  powerOff: () => void;
+}>;
 
 export const CompactTerminalButton = ({
   powerOn,
@@ -122,7 +126,11 @@ const geometry = (shell: HTMLElement) => {
   };
 };
 
-export const RetroComputer = ({ powered, powerOn }: ComputerProps) => {
+export const RetroComputer = ({
+  powered,
+  powerOn,
+  powerOff,
+}: ComputerProps) => {
   const wide = useWideDesk();
   const current = useTerminalLocation();
   const { zoom, program } = current;
@@ -249,6 +257,10 @@ export const RetroComputer = ({ powered, powerOn }: ComputerProps) => {
             <TerminalScreen
               powered={running}
               powerOn={powerOn}
+              powerOff={() => {
+                powerOff();
+                navigateTerminal(rootLocation, true);
+              }}
               frame={frame}
               hash={terminalHash(current)}
               enlarged={lifted}

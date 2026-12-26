@@ -1,54 +1,24 @@
 import { clamp } from "es-toolkit";
 import { useAtom, useStore } from "jotai";
-import { useRef, useState } from "react";
-
-import { logout } from "#/actions/auth.actions";
-import {
-  type LocalPath,
-  resolveFile,
-  type VirtualPath,
-} from "#modules/routes/terminal/location.helper";
-import { cat } from "#terminal/actions/file.actions";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { historyAtom, linesAtom, serialAtom } from "./bash.atom";
-import {
-  complete,
-  type FileSystem,
-  interpret,
-  safeCommand,
-} from "./commands.helper";
+import type { LiveOutput, ShellContext } from "./commands/command.helper";
+import { useCommands } from "./commands/commands.hook";
 
-export type ShellContext = Readonly<{
-  fs: FileSystem;
-  text: Record<LocalPath | VirtualPath, string>;
-  authenticated: boolean;
-  cwd: string;
-  env: Map<string, string>;
-}>;
-
-export type ShellActions = Readonly<{
-  cd: (path: string) => void;
-  lamp: (on: boolean) => void;
-  music: (playing: boolean) => string;
-  open: (program: "less" | "vim", file: string) => void;
-  login: (passkey: boolean) => void;
-  publish: () => void;
-  back: () => void;
-  reboot: () => void;
-  like: () => void;
-}>;
-
-export const useShell = (
-  { fs, text: bodies, authenticated, cwd, env }: ShellContext,
-  actions: ShellActions,
-) => {
+export const useShell = (context: ShellContext) => {
+  const { complete, execute, safeCommand } = useCommands();
+  const { authenticated, cwd } = context;
   const store = useStore();
   const [history, setHistory] = useAtom(historyAtom);
   const position = useRef(history.length);
   const draft = useRef("");
-  const task = useRef<number | null>(null);
+  const task = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState<LiveOutput>();
   const [lines, setLines] = useAtom(linesAtom);
+
+  useLayoutEffect(() => () => task.current?.abort(), []);
 
   const write = (command: string, text = "") => {
     const id = store.get(serialAtom) + 1;
@@ -56,6 +26,12 @@ export const useShell = (
     const line = { id, command, authenticated, cwd, text };
     setLines((prev) => [...prev.slice(-149), line]);
     return line.id;
+  };
+  const clear = () => setLines([]);
+  const reset = () => {
+    setHistory([]);
+    position.current = 0;
+    clear();
   };
   const run = async (raw: string) => {
     if (task.current) return;
@@ -67,71 +43,45 @@ export const useShell = (
     draft.current = "";
     const id = write(safe);
     if (!command) return;
-    const result = interpret(fs, cwd, command, authenticated, next, env);
-    const output = (text: string) =>
+    const controller = new AbortController();
+    task.current = controller;
+    setBusy(true);
+    const output = (text: string) => {
+      if (controller.signal.aborted) return;
       setLines((prev) =>
         prev.map((line) => (line.id === id ? { ...line, text } : line)),
       );
-    const wait = async (action: () => Promise<string | void>) => {
-      task.current = id;
-      setBusy(true);
-      try {
-        const text = await action();
-        if (task.current === id && text !== undefined) output(text);
-      } catch {
-        if (task.current === id) output("Request failed. Try again.");
-      } finally {
-        if (task.current === id) {
-          task.current = null;
-          setBusy(false);
-        }
-      }
     };
-    switch (result.type) {
-      case "print":
-        return output(result.text);
-      case "cd":
-        return actions.cd(result.cwd);
-      case "tree":
-        return actions.back();
-      case "clear":
-        return setLines([]);
-      case "cat": {
-        const { file } = result;
-        const resource = resolveFile(file.key);
-        if (resource?.type === "local" || resource?.type === "virtual")
-          return output(bodies[resource.path]);
-        return wait(() => cat(file.key));
+    try {
+      const text = await execute(
+        {
+          ...context,
+          clear,
+          reset,
+          history: next,
+          signal: controller.signal,
+          display: (output) => {
+            if (!controller.signal.aborted) setLive(output);
+          },
+        },
+        command,
+      );
+      if (text !== undefined) output(text);
+    } catch {
+      output("Request failed. Try again.");
+    } finally {
+      if (task.current === controller) {
+        task.current = null;
+        setLive(undefined);
+        setBusy(false);
       }
-      case "less":
-      case "vim":
-        return actions.open(result.type, result.file?.key ?? "");
-      case "login":
-        return actions.login(result.passkey);
-      case "publish":
-        return actions.publish();
-      case "logout":
-        return wait(async () => {
-          await logout();
-          window.location.reload();
-        });
-      case "like":
-        return actions.like();
-      case "reboot":
-        setHistory([]);
-        position.current = 0;
-        setLines([]);
-        return actions.reboot();
-      case "lamp":
-        actions.lamp(result.on);
-        return output(command);
-      case "music":
-        return output(actions.music(result.on));
     }
   };
 
   const cancel = () => {
+    task.current?.abort();
     task.current = null;
+    setLive(undefined);
     setBusy(false);
     write("^C");
     position.current = history.length;
@@ -143,17 +93,18 @@ export const useShell = (
     return history[position.current] ?? draft.current;
   };
   const suggest = (line: string, cursor: number, list: boolean) => {
-    const result = complete(fs, cwd, line, cursor, env);
+    const result = complete(context, line, cursor);
     if (list && result.matches.length !== 1)
       write(safeCommand(line), result.matches.join("  ") || "No matches");
     return result;
   };
   return {
     lines,
+    live,
     busy,
     run,
     cancel,
-    clear: () => setLines([]),
+    clear,
     recall,
     suggest,
   };

@@ -1,17 +1,11 @@
 "use client";
 
-import { useAtomValue } from "jotai";
-
-import { paths } from "#modules/routes/terminal/location.helper";
+import { paths, resolveFile } from "#modules/routes/terminal/location.helper";
+import { cat } from "#terminal/actions/file.actions";
 import { useDraftFile } from "#terminal/components/guestbook/guestbook.hook";
-import { usePublication } from "#terminal/components/guestbook/publication.hook";
 import { Header } from "#terminal/components/header/header.component";
-import { deskAtom } from "#terminal/components/navigation/navigation.atom";
-import {
-  useProgramLocation,
-  useTerminalNavigation,
-} from "#terminal/components/navigation/navigation.hook";
-import { usePreferences } from "#terminal/components/workspace/preferences.hook";
+import { useProgramLocation } from "#terminal/components/navigation/navigation.hook";
+import { usePreferenceText } from "#terminal/components/workspace/preferences.hook";
 import {
   environmentText,
   publicEnvironment,
@@ -23,10 +17,9 @@ import {
 } from "#terminal/helpers/files.helper";
 import type { Statistics } from "#terminal/helpers/filesystem.type";
 import { useCounters } from "#terminal/hooks/counters.hook";
-import { useMusic } from "#terminal/hooks/music.hook";
 
 import { CommandLine } from "./_components/command-line.component";
-import type { FileSystem } from "./_components/commands.helper";
+import type { FileSystem } from "./_components/filesystem.helper";
 
 const Bash = ({
   authenticated,
@@ -40,10 +33,9 @@ const Bash = ({
   site: { author: string; title: string; readme: string };
 }>) => {
   const { cwd } = useProgramLocation("bash");
-  const terminal = useTerminalNavigation();
-  const preferences = usePreferences(Boolean(useAtomValue(deskAtom)));
+  const preferences = usePreferenceText();
   const draft = useDraftFile();
-  const { likes, visits, addLike } = useCounters(stats);
+  const { likes, visits } = useCounters(stats);
   const env = publicEnvironment(site.author, authenticated, site.title);
   const text = {
     [paths.readme]: site.readme,
@@ -51,11 +43,9 @@ const Bash = ({
     [paths.likes]: likesText(likes),
     [paths.views]: visitsText(visits),
     [paths.env]: environmentText(env),
-    [paths.preferences]: preferences.file.body,
+    [paths.preferences]: preferences,
     [paths.newNote]: draft.body,
   };
-  const { music } = useMusic();
-  const { publish, dialog } = usePublication();
   return (
     <>
       <Header authenticated={authenticated} home title="bash" />
@@ -63,23 +53,16 @@ const Bash = ({
         context={{
           authenticated,
           fs,
-          text,
           env,
           cwd,
-        }}
-        actions={{
-          lamp: preferences.switchLamp,
-          cd: terminal.bash,
-          music,
-          open: (program, file) => terminal[program](file),
-          login: terminal.auth,
-          publish,
-          like: addLike,
-          back: () => terminal.tree(),
-          reboot: terminal.reboot,
+          readFile: (key) => {
+            const resource = resolveFile(key);
+            return resource?.type === "local" || resource?.type === "virtual"
+              ? text[resource.path]
+              : cat(key);
+          },
         }}
       />
-      {dialog}
     </>
   );
 };

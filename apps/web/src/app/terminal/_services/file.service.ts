@@ -45,7 +45,11 @@ export const readFile = async (path: string, authenticated: boolean) => {
   const resource = resolveFile(path);
   if (!resource) notFound();
   if (resource.type === "local") return localFile(resource.path);
-  if (resource.type !== "virtual") return readPublishedFile(path, resource);
+  if (resource.type !== "virtual")
+    return (
+      (await readPublishedFile(path, resource)) ??
+      textFile(path, "File no longer available.", "document.md")
+    );
   switch (resource.path) {
     case paths.help:
       return textFile(path, helpText);
@@ -87,7 +91,5 @@ export const readPublishedFile = async (
         );
     }
   }
-  const document =
-    resource && "id" in resource ? await queryTerminalDocument(resource) : null;
-  return document ?? textFile(path, "File no longer available.", "document.md");
+  return resource && "id" in resource ? queryTerminalDocument(resource) : null;
 };

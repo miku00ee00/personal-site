@@ -7,6 +7,7 @@ export type Entry = Readonly<
     | { kind: "directory"; children: readonly Entry[] }
     | { kind: "file"; href: string }
     | { kind: "link"; siteHref: string }
+    | { kind: "program"; key: "snake" }
   )
 >;
 

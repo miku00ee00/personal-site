@@ -71,6 +71,7 @@ export const DirectoryTree = ({
                 ref={register(node.key)}
                 expanded={open}
                 toggle={controls.toggle}
+                play={controls.play}
               />
             </div>
             {emptyPrefix && (

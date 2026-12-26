@@ -59,9 +59,10 @@ the updated file. Keep new violations out of the baseline.
 
 ### Rust commands
 
-Use stable Rust on the host. The [commands](./packages/commands/src/lib.rs) run separately
-from the web terminal. See [operations](./docs/operations.md#standalone-wasm)
-for the optional Wasm build.
+Try `wc -l help.txt` or `snake` in the [web terminal](http://localhost:3000/terminal/bash).
+Web builds use [checked-in Wasm](./docs/operations.md#wasm-builds).
+After Rust changes, run `cargo wasm wc` or `cargo wasm snake` to refresh the package.
+Use stable Rust for the [native commands](./packages/commands/src/lib.rs).
 
 ```sh
 just run wc --help

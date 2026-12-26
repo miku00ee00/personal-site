@@ -2,7 +2,9 @@
 members = [
   "packages/command-core",
   "packages/commands",
-  "packages/commands-wasm",
+  "packages/snake-wasm",
+  "packages/wc-wasm",
+  "packages/xtask",
 ]
 resolver = "3"
 

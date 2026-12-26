@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { useAtomValue } from "jotai";
-import { Maximize2, Minimize2 } from "lucide-react";
+import { Maximize2, Minimize2, Power } from "lucide-react";
 
-import { sendToDesk } from "#terminal/browser/desk.browser";
+import { sendToDesk, shutdown } from "#terminal/browser/desk.browser";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
 import { common } from "#terminal/design/common.style";
 import {
@@ -30,7 +30,13 @@ export const Header = ({
   title,
   authenticated,
   home = false,
-}: Readonly<{ title: string; authenticated: boolean; home?: boolean }>) => {
+  onShutdown = shutdown,
+}: Readonly<{
+  title: string;
+  authenticated: boolean;
+  home?: boolean;
+  onShutdown?: () => void;
+}>) => {
   const desk = useAtomValue(deskAtom);
   const enlarged = desk?.enlarged;
   const { playback, music } = useMusic();
@@ -68,16 +74,28 @@ export const Header = ({
       )}
       <Clock reading={!home} />
       {desk && (
-        <button
-          type="button"
-          aria-label={enlarged ? "Restore terminal" : "Enlarge terminal"}
-          title={enlarged ? "Restore terminal" : "Enlarge terminal"}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => sendToDesk({ type: "terminal:toggle" })}
-          {...stylex.props(common.control, common.headerAction)}
-        >
-          {enlarged ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-        </button>
+        <>
+          <button
+            type="button"
+            aria-label={enlarged ? "Restore terminal" : "Enlarge terminal"}
+            title={enlarged ? "Restore terminal" : "Enlarge terminal"}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => sendToDesk({ type: "terminal:toggle" })}
+            {...stylex.props(common.control, common.headerAction)}
+          >
+            {enlarged ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          </button>
+          <button
+            type="button"
+            aria-label="Shut down terminal"
+            title="Shut down terminal"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onShutdown}
+            {...stylex.props(common.control, common.headerAction)}
+          >
+            <Power size={15} />
+          </button>
+        </>
       )}
     </header>
   );

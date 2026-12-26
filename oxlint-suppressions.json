@@ -199,11 +199,6 @@
       "count": 1
     }
   },
-  "apps/web/src/app/terminal/bash/_components/shell.hook.ts": {
-    "no-restricted-globals": {
-      "count": 1
-    }
-  },
   "apps/web/src/app/terminal/less/_components/reader.component.tsx": {
     "no-restricted-globals": {
       "count": 3

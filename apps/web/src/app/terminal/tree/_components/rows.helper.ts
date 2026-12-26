@@ -45,7 +45,8 @@ export const summary = (rows: readonly DirectoryRow[]) => {
   let files = 0;
   for (const row of rows) {
     if (row.node.kind === "directory") directories++;
-    else if (row !== root && !isDraft(row.node)) files++;
+    else if (row !== root && row.node.kind !== "program" && !isDraft(row.node))
+      files++;
   }
   return `${directories} ${directories === 1 ? "directory" : "directories"}, ${files} ${files === 1 ? "file" : "files"}`;
 };

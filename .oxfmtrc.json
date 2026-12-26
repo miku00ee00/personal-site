@@ -1,7 +1,11 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 80,
-  "ignorePatterns": ["bun.lock", "oxlint-suppressions.json"],
+  "ignorePatterns": [
+    "bun.lock",
+    "oxlint-suppressions.json",
+    "packages/*-wasm/pkg/**"
+  ],
   "sortImports": {
     "internalPattern": ["#"]
   },

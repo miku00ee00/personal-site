@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 
 import { paths } from "#modules/routes/terminal/location.helper";
 import { usePublication } from "#terminal/components/guestbook/publication.hook";
-import { Header } from "#terminal/components/header/header.component";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
 import { LocalContent } from "#terminal/components/workspace/local-file.component";
 import type { FileContent, TextFile } from "#terminal/helpers/files.helper";
@@ -23,6 +22,7 @@ const Vim = ({
   const editor = (source?: TextFile) => (
     <Editor
       key={bfcacheId}
+      authenticated={authenticated}
       file={source}
       exit={exit}
       action={
@@ -32,10 +32,6 @@ const Vim = ({
   );
   return (
     <>
-      <Header
-        authenticated={authenticated}
-        title={path ? `vim ${path}` : "vim"}
-      />
       {file?.kind === "local" ? (
         <LocalContent file={file}>{editor}</LocalContent>
       ) : (

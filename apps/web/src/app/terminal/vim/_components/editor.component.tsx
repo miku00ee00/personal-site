@@ -3,7 +3,9 @@ import { clamp } from "es-toolkit";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { shutdown } from "#terminal/browser/desk.browser";
 import { Dialog } from "#terminal/components/dialog.component";
+import { Header } from "#terminal/components/header/header.component";
 import { common } from "#terminal/design/common.style";
 import {
   ansi,
@@ -69,6 +71,7 @@ const styles = stylex.create({
 });
 
 type Props = Readonly<{
+  authenticated: boolean;
   file?: TextFile;
   exit: () => void;
   action?: { label: string; run: () => void };
@@ -81,8 +84,12 @@ const arrows = new Map([
   ["ArrowDown", "j"],
 ]);
 
-export const Editor = ({ file, exit, action }: Props) => {
-  const [confirming, setConfirming] = useState(false);
+export const Editor = ({ authenticated, file, exit, action }: Props) => {
+  const [confirming, setConfirming] = useState<"exit" | "shutdown">();
+  const shuttingDown = confirming === "shutdown";
+  const question = shuttingDown
+    ? "Shut down without saving?"
+    : "Exit without saving?";
   const [buffer, setBuffer] = useState<string>();
   const [insert, setInsert] = useState(false);
   const [prompt, setPrompt] = useState<":" | "/">();
@@ -136,7 +143,7 @@ export const Editor = ({ file, exit, action }: Props) => {
     return true;
   };
   const quit = (force = false) => {
-    if (!force && dirty) setConfirming(true);
+    if (!force && dirty) setConfirming("exit");
     else exit();
   };
   const move = (index: number, length = 1) => {
@@ -315,7 +322,7 @@ export const Editor = ({ file, exit, action }: Props) => {
     window.addEventListener("keydown", handle);
     return () => window.removeEventListener("keydown", handle);
   }, []);
-  return (
+  const editor = (
     <div {...stylex.props(common.column)}>
       <textarea
         ref={area}
@@ -452,29 +459,39 @@ export const Editor = ({ file, exit, action }: Props) => {
       )}
       {confirming && (
         <Dialog
-          aria-label="Exit without saving?"
+          aria-label={question}
           {...stylex.props(common.inverse, styles.confirm)}
-          onCancel={() => setConfirming(false)}
+          onCancel={() => setConfirming(undefined)}
         >
-          <strong>Exit without saving?</strong>
+          <strong>{question}</strong>
           <div {...stylex.props(common.row, styles.choices)}>
             <button
               type="button"
-              onClick={() => setConfirming(false)}
+              onClick={() => setConfirming(undefined)}
               {...stylex.props(common.control, common.textAction)}
             >
               Keep editing
             </button>
             <button
               type="button"
-              onClick={exit}
+              onClick={shuttingDown ? shutdown : exit}
               {...stylex.props(common.control, common.textAction)}
             >
-              Discard &amp; exit
+              {shuttingDown ? "Discard & shut down" : "Discard & exit"}
             </button>
           </div>
         </Dialog>
       )}
     </div>
+  );
+  return (
+    <>
+      <Header
+        authenticated={authenticated}
+        title={file?.key ? `vim ${file.key}` : "vim"}
+        onShutdown={() => (dirty ? setConfirming("shutdown") : shutdown())}
+      />
+      {editor}
+    </>
   );
 };

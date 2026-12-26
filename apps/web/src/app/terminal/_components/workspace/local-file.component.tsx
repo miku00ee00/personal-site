@@ -1,9 +1,7 @@
-import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 
 import { paths } from "#modules/routes/terminal/location.helper";
 import { useDraftFile } from "#terminal/components/guestbook/guestbook.hook";
-import { deskAtom } from "#terminal/components/navigation/navigation.atom";
 import type { LocalFile, TextFile } from "#terminal/helpers/files.helper";
 
 import { usePreferences } from "./preferences.hook";
@@ -16,8 +14,7 @@ const Draft = ({ children }: Props) => {
 };
 
 const Preferences = ({ children }: Props) => {
-  const embedded = Boolean(useAtomValue(deskAtom));
-  const { file } = usePreferences(embedded);
+  const file = usePreferences();
   return children(file);
 };
 

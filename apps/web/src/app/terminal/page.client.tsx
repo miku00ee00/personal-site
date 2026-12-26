@@ -114,7 +114,7 @@ const Startup = ({ authenticated }: Props) => {
       {step >= 16 && (
         <span {...stylex.props(styles.log)}>
           <Prompt authenticated={authenticated} />
-          tree -F /
+          tree
         </span>
       )}
     </button>

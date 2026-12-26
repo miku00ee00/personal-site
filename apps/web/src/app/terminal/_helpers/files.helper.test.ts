@@ -16,6 +16,13 @@ const data = {
 };
 const files = createDirectory(data);
 
+test("snake is a root program with no document or site URL", () => {
+  expect(files.filter((node) => node.key === "snake")).toEqual([
+    { kind: "program", key: "snake", name: "snake" },
+  ]);
+  expect(parseTerminalHash("#/less/snake").program).toBe("");
+});
+
 test("log content is independent of directory metadata", () => {
   expect(likesText(19)).toBe("19 likes\n\nThanks for the love!");
   expect(visitsText(1234)).toBe("1,234 site visits");
