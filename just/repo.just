@@ -1,18 +1,18 @@
 # Install dependencies and generate editor languages
 [group('development')]
 install:
-    bun install --frozen-lockfile
-    bun scripts/generate-code-languages.mts
+    {{ bun }} install --frozen-lockfile
+    {{ bun }} scripts/generate-code-languages.mts
 
-# Remove build outputs, caches and reports
+# Remove build outputs, caches and reports on the host
 [arg('all', long, value='--interactive', help="""
     Review all untracked files in Git, including new code and dependencies.
     Preview with just clean --all --dry-run. Choose quit to cancel.
-    Local .env files and PEM keys are excluded. Run just install afterwards.
+    Local .env files and PEM keys are excluded. Run just up afterwards.
     """)]
 [arg('preview', long='dry-run', short='n', value='--dry-run', help="""
     List files without deleting them. Try just clean --dry-run first.
-    Stop running servers before cleaning. By default, just clean removes
+    Run just down before cleaning. By default, just clean removes
     Next.js and Rust builds, TypeScript caches, coverage and lighthouse.html.
     It keeps dependencies, installed Wasm tools and new source files.
     """)]
@@ -31,42 +31,37 @@ clean preview="" all="":
     fi
 
 _check-repo: (fmt "." ("!" + web_files)) (lint ("--ignore-pattern=" + web_files))
-    bun run tsc --noEmit
+    {{ bun }} run tsc --noEmit
     for file in Justfile just/*.just; do just --justfile "$file" --fmt --check; done
 
 # Check formatting
 [arg('paths', help='Files or directories. Omit to check the whole repository.')]
 [group('verification')]
 fmt *paths:
-    bun run oxfmt --check "$@"
+    {{ bun }} run oxfmt --check "$@"
 
 # Format selected files
 [arg('paths', help='One or more files or directories, e.g. just fmt-fix README.md.')]
 [group('verification')]
 fmt-fix +paths:
-    bun run oxfmt "$@"
+    {{ bun }} run oxfmt "$@"
 
 # Lint code and check docs on full runs
 [arg('paths', help='Paths or Oxlint flags. Try just lint apps/web or just lint oxlint.config.mts for docs.')]
 [group('verification')]
 lint *paths:
-    bun run oxlint "$@"
+    {{ bun }} run oxlint "$@"
 
 # Apply lint fixes to selected files
 [arg('paths', help='One or more files or directories, e.g. just lint-fix scripts.')]
 [group('verification')]
 lint-fix +paths:
-    bun run oxlint --fix "$@"
-
-# Start PostgreSQL and S3
-[group('data')]
-services:
-    docker compose up --wait postgres storage
+    {{ bun }} run oxlint --fix "$@"
 
 # Apply the database schema
 [group('data')]
-db-push:
-    {{ web }} db:push
+db-push: _dependencies
+    @{{ job }} --no-deps web db:push
 
 # Erase site data and restore welcome entries
 [arg('args', help='Use --if-empty to skip a populated database. Without it, this erases site data.')]
@@ -84,4 +79,5 @@ db-seed:
 # Upload missing built-in tracks
 [group('data')]
 storage-audio:
-    {{ bun }} --conditions=react-server scripts/sync-audio.ts
+    # Bun resolves *.localhost to loopback even inside Docker.
+    {{ runner }}env S3_ENDPOINT=http://storage:{{ SITE_S3_PORT }} bun --conditions=react-server scripts/sync-audio.ts

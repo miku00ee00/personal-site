@@ -4,28 +4,38 @@ A personal site and single-owner CMS built with Next.js, StyleX, PostgreSQL and 
 
 ## Getting started
 
-Use the [pinned Bun version](./package.json), [just](https://just.systems/) and
-Docker Compose. Create `.env.development` at the repository root with the
-[local settings](./docs/operations.md#host-development) and a private `AUTH_TOKEN`.
+Install [just](https://just.systems/) and Docker with Compose. On Windows,
+use Docker Desktop with WSL 2 and run the commands inside WSL. Run `just up`
+to start Next.js, PostgreSQL, S3 and the project's Caddy proxy. Open `/auth`
+on the printed HTTP URL and sign in with `AUTH_TOKEN` from `.env.development`.
+The example token is public.
+
+Each checkout gets a random, persistent address such as `http://ab12cd34.localhost`.
+To choose one, set `DEV_DOMAIN=infra.localhost` in `.env.development` and run
+`just up` or `just start`. For passkeys, [enable local HTTPS](./docs/operations.md#local-domains).
 
 ```sh
-just services
-just install
-just db-push
-just dev
+just up         # Start this worktree
+just start      # Start a production preview, building it if missing
+just status     # Show health and connection URLs for all services
+just proxy-ca   # Export the project's public root certificate for HTTPS
+just logs       # Follow all logs, or use just logs web
+just down       # Stop this worktree and keep its data
+just uninstall  # Confirm deletion of this worktree's containers, volumes and image
 ```
 
-Open the [site](http://localhost:3000) or [sign in](http://localhost:3000/auth).
-Stop PostgreSQL and S3 with `docker compose stop`.
+Each worktree has its own database, uploads, dependencies and build outputs.
+**Uninstall permanently deletes the local database and uploads.** It keeps
+your source and `.env.development`. See [local development](./docs/operations.md#host-development)
+for details.
 
 ## Development
 
-Run `just` or `just help` to list [tasks](./Justfile). Use `just help dev` for
-examples and `just dev --help` for all Next.js dev options. In the list,
-`*args` accepts zero or more arguments and `+paths` requires at least one path.
-For a local production preview, stop `just dev` and run `just build && just start`.
-Both servers default to port 3000.
-See [host development](./docs/operations.md#host-development) for environment settings.
+Run `just` to list [tasks](./Justfile) or `just help test` for usage.
+Run `just up` for hot reload or `just start` for a production preview.
+The preview reuses the last build. After edits, run `just build && just start`
+to refresh it. Both commands and `just db-push` work with the server stopped.
+Checks and other data tasks use the running [web container](./Dockerfile).
 
 The [Justfile](./Justfile) runs repository tasks and delegates Web commands
 to [apps/web](./apps/web/package.json). Use `just analyze`
@@ -36,14 +46,14 @@ Use `just fmt-fix <paths>` and `just lint-fix <paths>` on changed files.
 
 ### Cleanup
 
-Stop local servers and preview with `just clean --dry-run`. Run `just clean` to
-remove build outputs, caches, coverage and Lighthouse reports. Dependencies,
-installed Wasm tools and new source files stay in place.
+Run `just down` first. Use `just clean --dry-run` to preview removal of host
+build outputs, caches, coverage and Lighthouse reports. `just clean` leaves
+Docker volumes, dependencies and source files in place.
 
 Use `just clean --all --dry-run` to preview a full cleanup. `just clean --all`
 opens Git's interactive prompt and **can delete new source files and dependencies**.
 Stage work you want to keep or choose `quit` to cancel. Both modes preserve
-`.env*` and `*.pem`. After a full cleanup, run `just install` again.
+`.env*` and `*.pem`. After a full cleanup, run `just up` again.
 
 ### Linting
 
@@ -59,10 +69,10 @@ the updated file. Keep new violations out of the baseline.
 
 ### Rust commands
 
-Try `wc -l help.txt` or `snake` in the [web terminal](http://localhost:3000/terminal/bash).
+Try `wc -l help.txt` or `snake` at `/terminal/bash` on the running site.
 Web builds use [checked-in Wasm](./docs/operations.md#wasm-builds).
-After Rust changes, run `cargo wasm wc` or `cargo wasm snake` to refresh the package.
-Use stable Rust for the [native commands](./packages/commands/src/lib.rs).
+After Rust changes, run `just wasm wc` or `just wasm snake` to refresh the package.
+Run [native commands](./packages/commands/src/lib.rs) in the same container.
 
 ```sh
 just run wc --help
@@ -73,7 +83,7 @@ printf 'hello world\n' | just run wc
 ### Verification
 
 Run `just check` and `just test` as in [CI](./.github/workflows/ci.yml), then
-`git diff --check`. Full verification requires stable Rust with rustfmt and Clippy.
+`git diff --check`. The image includes Rust, rustfmt and Clippy.
 
 | Scope             | Checks            | Tests            |
 | ----------------- | ----------------- | ---------------- |

@@ -4,22 +4,17 @@
 [group('rust')]
 [no-exit-message]
 run command *args:
-    @cargo run --quiet --locked -p repo-commands -- "$@"
+    @{{ cargo }} run --quiet --locked -p repo-commands -- "$@"
 
 _check-rust:
-    cargo fmt --all --check
-    cargo clippy --locked --workspace --all-targets -- -D warnings
-    cargo wasm --check
+    {{ cargo }} fmt --all --check
+    {{ cargo }} clippy --locked --workspace --all-targets -- -D warnings
+    {{ cargo }} wasm --check
 
 _test-rust *args:
-    cargo test --locked --workspace "$@"
-
-# Install the Wasm target
-[group('rust')]
-wasm-setup:
-    rustup target add wasm32-unknown-unknown
+    {{ cargo }} test --locked --workspace "$@"
 
 # Build all browser modules or select one, e.g. just wasm wc
 [group('rust')]
 wasm module="all":
-    cargo wasm "$1"
+    {{ cargo }} wasm "$1"

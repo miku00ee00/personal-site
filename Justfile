@@ -1,9 +1,12 @@
 set positional-arguments
 
-bun := "bun --env-file=" + quote(justfile_directory() / ".env.development")
+# CI provisions its own toolchain.
+runner := if env("GITHUB_ACTIONS", "") == "true" { "" } else { compose + " exec -T web " }
+bun := runner + "bun"
+cargo := runner + "cargo"
 scopes := "all|web|rust"
 
-# List tasks or try 'just help dev'
+# List tasks or try 'just help up'
 [arg('command', help='Task name, e.g. just help test')]
 [default]
 [group('development')]
@@ -28,6 +31,7 @@ _check-all: _check-repo _check-web _check-rust
 
 _test-all: _test-web _test-rust
 
+import 'just/compose.just'
 import 'just/repo.just'
 import 'just/web.just'
 import 'just/rust.just'

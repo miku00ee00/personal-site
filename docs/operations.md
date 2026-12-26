@@ -14,42 +14,68 @@ Keep secrets out of Git and replace local credentials in production.
 
 ## Host development
 
-Use [Bun](../package.json) and Node.js 22.18+ (24 in CI).
-Run `just services` to start PostgreSQL and S3 with [Compose](../compose.yaml).
-Create `.env.development` at the repository root with these local settings.
-Fill in a private `AUTH_TOKEN` before starting the site.
+[Getting started](../README.md#getting-started) requires Docker Compose and
+just. The [tasks](../just/compose.just) derive a [Compose](../compose.yaml)
+project name from the absolute checkout path. Use the same path to recover
+its volumes. Before moving or deleting a checkout, run `just down` to keep
+the volumes or `just uninstall` to delete them.
 
-```dotenv
-DATABASE_URL=postgresql://site:site-local@127.0.0.1:5432/personal_site
-DATABASE_MIGRATION_URL=$DATABASE_URL
-S3_ENDPOINT=http://127.0.0.1:8333
-S3_REGION=us-east-1
-S3_ACCESS_KEY_ID=site-local
-S3_SECRET_ACCESS_KEY=site-local-storage
-S3_FORCE_PATH_STYLE=true
-S3_BUCKET=personal-site
-S3_PUBLIC_URL=$S3_ENDPOINT/$S3_BUCKET
-NEXT_PUBLIC_APP_TIMEZONE=America/New_York
-AUTH_TOKEN=
-```
+- `just up`, `just build`, `just start` and `just db-push` copy [.env.example](../.env.example)
+  only if `.env.development` is missing. Compose supplies the local database and storage settings,
+  overriding old endpoints.
+- The [image](../Dockerfile) includes Node.js,
+  the Bun version from [package.json](../package.json), Rust and browser tools.
+- Source edits trigger Fast Refresh. `just up` installs locked dependencies
+  and generates editor languages. Run `just install`
+  after changing dependencies in a running checkout.
+- `just build` uses a temporary container and writes to the worktree's Next.js
+  volume. It works even if the web server exited. `just start` builds a missing
+  preview before switching the web container to production. To preview later
+  edits, run `just build && just start`. Use `just up` to resume development.
+- Startup applies the schema only to an empty database. For later schema
+  changes review the target and run `just db-push` explicitly. No seed runs
+  automatically. See [Database](#database) for sample data.
+- `just logs web` follows Next.js. Ctrl+C stops following logs. `just down`
+  removes containers and the network. `just uninstall` also removes the
+  development image and all five volumes after confirmation, including
+  PostgreSQL and S3. Shared base images and Docker's build cache remain.
 
-The [Justfile](../Justfile) passes this file to local web and data tasks.
-With services running, use `just dev` for hot reload at [localhost:3000](http://localhost:3000).
-To preview a production build on the same port, stop `just dev` with Ctrl+C
-and run `just build && just start`.
-Use the Bun commands below for deployment.
+### Local domains
 
-Use `just install` to install locked dependencies and generate the editor's
-language list. Web scripts live in [apps/web](../apps/web/package.json).
-If uploads or playback fail, check bucket CORS overrides against
-[Compose](../compose.yaml). For LAN access, add the host to
-[`allowedDevOrigins`](../apps/web/next.config.mts).
+The [Compose file](../compose.yaml) defines two profiles. Each worktree runs
+its own `site` project. Linked worktrees share a single `proxy` project running
+Caddy on loopback ports 80 and 443. Keep those ports free. Each checkout saves its random
+domain in the ignored `.env.domain`. Set `DEV_DOMAIN=infra.localhost` in
+`.env.development` to override it, or run `DEV_DOMAIN=infra.localhost just up`
+for one launch. Use one lowercase DNS label before `.localhost`. Names must
+be unique and `storage.localhost` is reserved. Both modes use the same URL.
+
+HTTP works immediately. For passkeys, run `just proxy-ca` after startup,
+trust the exported `dev-proxy-ca.pem` once on the browser's host (Windows
+when using WSL), and open the HTTPS URL from `just status`. The command
+only exports the public certificate. The last `just down` or `just uninstall`
+stops Caddy and keeps its certificate volume.
+
+`just up`, `just start` and `just status` print the site URLs, a direct Next.js
+URL, a PostgreSQL URI without the password, and the S3 endpoint and bucket URL.
+Use the [local PostgreSQL password](../compose.yaml) when prompted. S3 clients
+need credentials to list the bucket.
+
+Browsers share cookies across localhost ports. Use the named URLs to isolate
+sign-ins. SeaweedFS accepts uploads from both schemes on the worktree domain
+and the local web port range. Signed URLs use `storage.localhost` on the same
+port in the browser and Compose. If the path-derived port is occupied,
+export a free `SITE_S3_PORT` before startup and keep it stable for stored URLs.
+
+For a read-only concurrency check, run `just up` in two worktrees. Open
+`/auth` on both domains, run `just down` in one and reload the other.
+The homepage and terminal count visits.
 
 ### Local latency
 
 Both delays default to zero. Set them on the local server command to keep
 database delays out of builds and deployments. Use a production build to test
-automatic prefetching, which is disabled in `just dev`.
+automatic prefetching, which is disabled during development.
 
 ```sh
 just build
@@ -64,17 +90,14 @@ NEXT_DELAY_MS=150 DB_DELAY_MS=500 just start
 ### Performance analysis
 
 Run `just analyze` to inspect production bundles at [localhost:4000](http://localhost:4000).
-Filter by route and switch between client and server to trace large imports.
-Use `just analyze --output` to save the analysis under `apps/web/.next/diagnostics/analyze/`
-without starting the viewer. Neither command requires a running site.
+Use `--port 4100` to change the viewer port or `--output` to save the report
+in `apps/web/.next/diagnostics/analyze/` on the Next.js volume without serving it.
 
-Lighthouse audits a running page in headless Chrome and needs Node.js 22.19+.
-Stop `just dev` and run `just build && just start` with simulated delays off.
-In another shell, run `just lighthouse` for a mobile audit of
-[the homepage](http://localhost:3000). Put flags after the URL,
-e.g. `just lighthouse http://localhost:3000/posts --preset=desktop`.
-Each run replaces `apps/web/lighthouse.html` and opens it in your browser.
-Pass `--no-view` after the URL to skip opening the report.
+Run `just build && just start` for a production preview. Lighthouse runs in
+the web container, so use its internal port 3000 even if the host port differs.
+For example, `just lighthouse http://localhost:3000/posts --preset=desktop`
+writes `apps/web/lighthouse.html` to the checkout. Run
+`just up` to return to development.
 
 ## Vercel metrics
 
@@ -138,8 +161,8 @@ Missing location, provider errors and readings 45 minutes old
 disable automatic effects. Manual scenes stay available.
 Proxies can shift the estimated area.
 
-In `just dev`, each full page load picks a random local sample. To preview
-a specific condition, open [snow](http://localhost:3000/?weather=snow) or replace
+In development, each full page load picks a random local sample. To preview
+snow, append `/?weather=snow` to the site URL printed by `just up`. Replace
 `snow` with `rain`, `storm`, `cloudy`, `fog`, `clear`, `night` or `fallback`.
 These samples skip location and weather requests. Production ignores the parameter.
 
@@ -168,11 +191,11 @@ Both accept a partial [palette](../apps/web/src/components/snake/palette.ts),
 e.g. `palette: { background: "#141414", body: "#8ae234" }`. Change the prop
 or call `game.setPalette(palette)` to recolor a running game.
 
-Run `just wasm-setup` once to add the Rust target. The [Cargo alias](../.cargo/config.toml)
+The image includes the Wasm target. The [Cargo alias](../.cargo/config.toml)
 runs the [xtask](../packages/xtask/src/main.rs) with the bindings library in
 `Cargo.lock`. No separate CLI is needed.
 
-- `cargo wasm snake` or `just wasm wc` rebuilds one module. Run `cargo wasm` to
+- `just wasm snake` or `just wasm wc` rebuilds one module. Run `just wasm` to
   refresh all packages after workspace manifest, lockfile or xtask changes.
 - Commit each updated `pkg/` with its sources. `cargo wasm --check` compares the
   recorded checksum with the sources, manifests, xtask and generated files.
@@ -211,8 +234,8 @@ Pause writes during schema changes. Public queries filter by `status = 'show'`.
 Use the [seed script](../scripts/seed.ts) as a reference for imports. Direct SQL
 writes bypass document and visibility validation.
 
-Run `just db-push` before building locally. To add welcome entries to an empty
-database, run `just storage-audio` and `just db-reset --if-empty`.
+To add welcome entries to a new, empty database, run `just storage-audio`
+and `just db-reset --if-empty`.
 
 **Both commands below erase all site data in `DATABASE_URL`.** Use a disposable
 database. Both ask for confirmation.
@@ -240,7 +263,7 @@ database. Both ask for confirmation.
   In production, open a post from `/terminal`, close it and repeat.
   The first return can fetch `tree?open=posts`. Subsequent visits should reuse
   the route data. Clicking before the shell loads can cause duplicate requests.
-  Expect new requests in `just dev`, which skips prefetching.
+  Expect new requests during development, which skips prefetching.
 - After 60 idle seconds in Tree or at a Bash prompt, the small desk terminal
   shows Snake. The first interaction wakes it without changing the session.
   The desk power button closes the terminal and clears its URL fragment.
