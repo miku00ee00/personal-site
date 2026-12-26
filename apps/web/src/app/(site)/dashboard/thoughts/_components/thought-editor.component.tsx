@@ -1,11 +1,11 @@
-import { queryThought, saveThought } from "#lib/server/actions/thought.actions";
-import type { ThoughtInput } from "#lib/shared/content/thought.schema";
-
-import ContentEditor from "../../_components/content/content-editor.component";
+import { ContentEditor } from "#dashboard/components/content/editor/content-editor.component";
 import {
   useContentEditor,
   type EditorProps,
-} from "../../_components/content/content-editor.hook";
+} from "#dashboard/components/content/editor/content-editor.hook";
+import type { ThoughtInput } from "#modules/content/thought.schema";
+
+import { queryThought, saveThought } from "../_actions/thought.actions";
 
 const createThoughtDraft = (): ThoughtInput => ({
   content: [],

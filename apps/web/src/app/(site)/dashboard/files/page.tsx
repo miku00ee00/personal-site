@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-import { requireAdminPage } from "#lib/server/auth/session.service";
-import { getPublicUrl, listObjects } from "#lib/server/s3/s3.service";
-import { displayFileName, folderPrefix } from "#lib/shared/files/file.helper";
-import { filePathSchema, folderSchema } from "#lib/shared/files/file.schema";
+import { requireAuth } from "#/services/auth/session.service";
+import { displayFileName, folderPrefix } from "#dashboard/helpers/file.helper";
+import { filePathSchema, folderSchema } from "#dashboard/helpers/file.schema";
+import { getPublicUrl, listObjects } from "#s3/s3.service";
 
-import FileExplorer from "./_components/file-explorer.component";
+import Files from "./page.client";
 
 type Props = {
   searchParams: Promise<{
@@ -15,7 +15,7 @@ type Props = {
 };
 
 export default async function Page({ searchParams }: Props) {
-  await requireAdminPage();
+  await requireAuth("redirect");
   const params = await searchParams;
   const folder = folderSchema.catch("").parse(params.folder);
   const token = z.string().min(1).max(4096).safeParse(params.cursor).data;
@@ -50,7 +50,7 @@ export default async function Page({ searchParams }: Props) {
   });
 
   return (
-    <FileExplorer
+    <Files
       key={folder}
       folder={folder}
       folders={folders}

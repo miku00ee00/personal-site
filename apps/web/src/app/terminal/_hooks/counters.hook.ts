@@ -3,25 +3,24 @@ import { useAtom } from "jotai";
 import { useMemo } from "react";
 import { toast } from "sonner";
 
-import { like } from "#lib/server/actions/visitor.actions";
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+import { defaultDictionary } from "#modules/dictionary";
+import { syncCounters } from "#terminal/actions/counters.actions";
 import { countersAtom } from "#terminal/atoms/counters.atom";
-import type { Directory } from "#terminal/helpers/files.helper";
+import type { Statistics } from "#terminal/helpers/filesystem.type";
 
-export const useCounters = (snapshot: Directory["stats"]) => {
+export const useCounters = (snapshot: Statistics) => {
   const [state, update] = useAtom(countersAtom);
   const addLike = useMemo(() => {
     let queued = 0;
     const save = debounce(async () => {
       const amount = queued;
       queued = 0;
-      const saved = await like(amount).catch(() => {
+      const saved = await syncCounters(amount).catch(() => {
         toast.error(defaultDictionary.desk.likeFailed, { id: "like" });
       });
       update((prev) => ({
         ...prev,
-        likes:
-          saved === undefined ? prev.likes : Math.max(prev.likes ?? 0, saved),
+        likes: saved ? Math.max(prev.likes ?? 0, saved.likes) : prev.likes,
         pending: prev.pending - amount,
       }));
     }, 500);

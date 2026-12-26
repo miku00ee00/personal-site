@@ -1,11 +1,10 @@
 "use client";
 
 import * as stylex from "@stylexjs/stylex";
-import { useAtom, useAtomValue } from "jotai";
-import { useMemo } from "react";
+import { xor } from "es-toolkit";
+import { useAtomValue } from "jotai";
 
-import { paths } from "#lib/shared/terminal/location.helper";
-import { notesShownAtom } from "#terminal/atoms/tree.atom";
+import { paths } from "#modules/routes/terminal/location.helper";
 import { sendToDesk } from "#terminal/browser/desk.browser";
 import { Header } from "#terminal/components/header/header.component";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
@@ -15,15 +14,9 @@ import {
 } from "#terminal/components/navigation/navigation.hook";
 import { common } from "#terminal/design/common.style";
 import { terminalMedia as media } from "#terminal/design/tokens/terminal.stylex";
-import {
-  type Directory,
-  isReadable,
-  type FileNode,
-} from "#terminal/helpers/files.helper";
 
-import { DirectoryTree } from "./_components/directory.component";
-import { visibleTree } from "./_components/rows.helper";
-import { useTreeKeys } from "./_components/tree-keys.hook";
+import { DirectoryTree } from "./_components/directory-tree.component";
+import type { TreeProps } from "./_components/tree.type";
 
 const styles = stylex.create({
   footer: {
@@ -38,59 +31,27 @@ const styles = stylex.create({
   hideTiny: { display: { default: null, [media.tiny]: "none" } },
 });
 
-const Tree = ({
-  admin,
-  directory,
-}: Readonly<{ admin: boolean; directory: Directory }>) => {
+const Tree = (props: TreeProps) => {
   const terminal = useTerminalNavigation();
   const { expanded } = useProgramLocation("tree");
-  const [limit, setLimit] = useAtom(notesShownAtom);
-  const { rows, keys, summary } = useMemo(
-    () => visibleTree(directory.files, expanded, limit),
-    [directory.files, expanded, limit],
-  );
   const desk = useAtomValue(deskAtom);
-  const open = (item: FileNode) => {
-    if (item.kind === "directory") {
-      terminal.tree(
-        expanded.includes(item.key)
-          ? expanded.filter((key) => key !== item.key)
-          : [...expanded, item.key],
-      );
-    } else if (item.kind === "auth") terminal.auth();
-    else if (isReadable(item)) {
-      if (item.kind === "local") terminal.vim(item.key);
-      else terminal.less(item.key);
-    }
-  };
+  const toggle = (key: string) => terminal.tree(xor(expanded, [key]));
   const shell = () => terminal.bash();
   const help = () => terminal.less(paths.help);
-  const controls = useTreeKeys(keys, {
-    expanded,
-    items: directory.files,
-    open,
+  const controls = {
+    initialKey: expanded.at(-1) ?? paths.readme,
+    toggle,
     help,
     shell,
     back: desk?.enlarged
       ? () => sendToDesk({ type: "terminal:toggle" })
       : undefined,
-  });
+  };
   return (
     <>
-      <Header admin={admin} home title="tree -aF /" />
+      <Header authenticated={props.authenticated} home title="tree -aF /" />
       <div {...stylex.props(common.column)}>
-        <DirectoryTree
-          items={rows}
-          summary={summary}
-          controls={controls}
-          stats={directory.stats}
-          admin={admin}
-          embedded={Boolean(desk)}
-          login={() => terminal.auth()}
-          shell={shell}
-          more={() => setLimit((count) => count + 50)}
-          open={open}
-        />
+        <DirectoryTree {...props} expanded={expanded} controls={controls} />
         <footer {...stylex.props(common.row, styles.footer)}>
           <span {...stylex.props(common.inverse, styles.tree)}>TREE</span>
           <span {...stylex.props(common.dim, styles.hideTiny)}>↑↓ Move</span>

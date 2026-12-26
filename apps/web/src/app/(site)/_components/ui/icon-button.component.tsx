@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import Button, { type ButtonProps } from "./button.component";
+import { Button, type ButtonProps } from "./button.component";
 const styles = stylex.create({
   button: {
     width: "var(--button-height)",
@@ -13,11 +13,7 @@ const styles = stylex.create({
 type Props = ButtonProps & {
   "aria-label": string;
 };
-export default function IconButton({
-  xstyle,
-  variant = "ghost",
-  ...props
-}: Props) {
+export function IconButton({ xstyle, variant = "ghost", ...props }: Props) {
   return (
     <Button {...props} variant={variant} xstyle={[styles.button, xstyle]} />
   );

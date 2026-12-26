@@ -1,4 +1,4 @@
-import { hasAdminSession } from "#lib/server/auth/session.service";
+import { isValidSession } from "#/services/auth/session.service";
 import { queryDirectory } from "#terminal/services/directory.service";
 import { queryShellSettings } from "#terminal/services/file.service";
 
@@ -12,10 +12,10 @@ const queryShellDirectory = async () => {
 };
 
 export default async function Page() {
-  const [directory, admin, site] = await Promise.all([
+  const [directory, authenticated, site] = await Promise.all([
     queryShellDirectory(),
-    hasAdminSession(),
+    isValidSession(),
     queryShellSettings(),
   ]);
-  return <Bash {...directory} admin={admin} site={site} />;
+  return <Bash {...directory} authenticated={authenticated} site={site} />;
 }

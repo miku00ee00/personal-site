@@ -1,7 +1,7 @@
 import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 
-import { paths } from "#lib/shared/terminal/location.helper";
+import { paths } from "#modules/routes/terminal/location.helper";
 import { useDraftFile } from "#terminal/components/guestbook/guestbook.hook";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
 import type { LocalFile, TextFile } from "#terminal/helpers/files.helper";

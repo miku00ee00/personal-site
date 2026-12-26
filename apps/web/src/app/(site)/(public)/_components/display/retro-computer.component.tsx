@@ -3,11 +3,11 @@ import * as stylex from "@stylexjs/stylex";
 import { SquareTerminal } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { lockScrolling } from "#lib/client/scroll/scroll-lock.browser";
 import {
   rootLocation,
   terminalHash,
-} from "#lib/shared/terminal/location.helper";
+} from "#modules/routes/terminal/location.helper";
+import { lockScrolling } from "#site/browser/scroll-lock.browser";
 import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 

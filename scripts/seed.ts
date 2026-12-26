@@ -1,21 +1,14 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { createDb } from "#lib/server/db/db.factory";
-import { configs, posts, thoughts } from "#lib/server/db/db.table";
+import { createDb } from "#db/db.factory";
+import { configs, posts, thoughts } from "#db/db.table";
+import { CONFIG_KEYS, configsSchema, guestbookSchema } from "#modules/config";
+import { type PostInput, postSaveSchema } from "#modules/content/post.schema";
 import {
-  CONFIG_KEYS,
-  configsSchema,
-  guestbookSchema,
-} from "#lib/shared/config";
-import {
-  postSaveSchema,
-  type PostInput,
-} from "#lib/shared/content/post.schema";
-import {
-  thoughtSaveSchema,
   type ThoughtInput,
-} from "#lib/shared/content/thought.schema";
+  thoughtSaveSchema,
+} from "#modules/content/thought.schema";
 
 type ConfigRow = typeof configs.$inferInsert;
 

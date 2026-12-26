@@ -5,20 +5,20 @@ import { notFound } from "next/navigation";
 import type { BlogPosting, WithContext } from "schema-dts";
 import { z } from "zod";
 
-import { JsonLd } from "#components/json-ld.component";
-import { CACHE_TAGS } from "#lib/server/cache/cache-tags.const";
-import { db } from "#lib/server/db/db.instance";
-import { posts } from "#lib/server/db/db.table";
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { db } from "#db/db.instance";
+import { posts } from "#db/db.table";
+import { CACHE_TAGS } from "#modules/cache";
+import { ROUTES } from "#modules/routes/routes.const";
 import {
   birdIcons,
   pageAlternates,
   siteUrl,
-} from "#lib/shared/routes/site-metadata.helper";
-import DocumentView from "#site/components/ui/blocknote/document-view.component";
-import { renderCachedArticle } from "#site/lib/server/content/document-cache.service";
-import { formatTime } from "#site/lib/time/date.helper";
+} from "#modules/routes/site-metadata.helper";
+import { DocumentView } from "#site/components/blocknote/document-view.component";
+import { formatTime } from "#site/helpers/time/date.helper";
+import { renderCachedArticle } from "#site/services/content/document-cache.service";
 
+import { JsonLd } from "../../_components/json-ld.component";
 import { ContentShell } from "../../_components/layout/content-shell.component";
 import { contentStyles as styles } from "../../_components/layout/public-content.style";
 import { ArticleToc } from "./_components/article-toc.component";

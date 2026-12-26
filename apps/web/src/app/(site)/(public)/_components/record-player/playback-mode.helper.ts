@@ -1,4 +1,4 @@
-import type { PlaybackMode } from "#lib/shared/audio/playback.schema";
+import type { PlaybackMode } from "#modules/audio/playback.schema";
 
 export const playbackModeLabels: Readonly<Record<PlaybackMode, string>> = {
   "repeat-all": "Repeat all",

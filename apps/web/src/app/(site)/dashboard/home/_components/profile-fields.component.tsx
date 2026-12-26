@@ -1,4 +1,4 @@
-import type { SiteConfig } from "#lib/shared/config";
+import type { SiteConfig } from "#modules/config";
 import { SocialIcon } from "#site/components/ui/social-icon.component";
 
 import { PaperField } from "./paper-field.component";

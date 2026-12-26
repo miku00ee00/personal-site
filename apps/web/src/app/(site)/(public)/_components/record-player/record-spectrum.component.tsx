@@ -1,10 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
 import { useEffect, useRef, type RefObject } from "react";
 
-import { sampleSpectrum } from "#lib/shared/audio/spectrum.helper";
 import { color } from "#site/design/tokens/color.stylex";
 
 import { useRecordSpectrum } from "./record-spectrum.hook";
+import { sampleSpectrum } from "./spectrum.helper";
 
 function makeSpokes(count: number) {
   return Array.from({ length: count }, (_, index) => {

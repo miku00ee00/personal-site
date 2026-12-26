@@ -22,7 +22,7 @@ import {
   authenticatePasskey,
   beginPasskeyLogin,
   logout,
-} from "#lib/server/actions/visitor.actions";
+} from "#/actions/auth.actions";
 import { Header } from "#terminal/components/header/header.component";
 import { passkeyLoginAtom } from "#terminal/components/navigation/navigation.atom";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
@@ -54,9 +54,9 @@ const styles = stylex.create({
   },
 });
 
-type Props = Readonly<{ admin: boolean }>;
+type Props = Readonly<{ authenticated: boolean }>;
 
-const LoginForm = ({ admin }: Props) => {
+const LoginForm = ({ authenticated }: Props) => {
   const terminal = useTerminalNavigation();
   const [passkey, setPasskey] = useAtom(passkeyLoginAtom);
   const [password, setPassword] = useState(false);
@@ -123,13 +123,15 @@ const LoginForm = ({ admin }: Props) => {
     const key = (event: KeyboardEvent) => escape(event);
     window.addEventListener("keydown", key);
     const timer =
-      passkey && !admin ? window.setTimeout(startPasskey, 0) : undefined;
+      passkey && !authenticated
+        ? window.setTimeout(startPasskey, 0)
+        : undefined;
     return () => {
       active.current = false;
       clearTimeout(timer);
       window.removeEventListener("keydown", key);
     };
-  }, [passkey, admin]);
+  }, [passkey, authenticated]);
   useLayoutEffect(() => {
     if (!pending) field.current?.focus({ preventScroll: true });
   }, [password, pending]);
@@ -139,7 +141,7 @@ const LoginForm = ({ admin }: Props) => {
       {...stylex.props(common.scroll, styles.console)}
       onSubmit={(event) => {
         event.preventDefault();
-        if (pending || admin) return;
+        if (pending || authenticated) return;
         if (password) run("token");
         else if (field.current?.value.trim() === "admin") {
           setPassword(true);
@@ -150,7 +152,7 @@ const LoginForm = ({ admin }: Props) => {
       }}
     >
       <p {...stylex.props(common.dim)}>NestOS tty1</p>
-      {admin ? (
+      {authenticated ? (
         <p>Signed in as admin.</p>
       ) : (
         <>
@@ -176,7 +178,7 @@ const LoginForm = ({ admin }: Props) => {
         </>
       )}
       <div {...stylex.props(common.row, styles.actions)}>
-        {admin ? (
+        {authenticated ? (
           <button
             type="button"
             disabled={pending}
@@ -217,12 +219,12 @@ const LoginForm = ({ admin }: Props) => {
   );
 };
 
-const Auth = ({ admin }: Props) => {
+const Auth = ({ authenticated }: Props) => {
   const { bfcacheId } = useRouter();
   return (
     <>
-      <Header admin={admin} title="login" />
-      <LoginForm key={bfcacheId} admin={admin} />
+      <Header authenticated={authenticated} title="login" />
+      <LoginForm key={bfcacheId} authenticated={authenticated} />
     </>
   );
 };

@@ -1,12 +1,31 @@
+import { join } from "node:path";
+
 import { defineConfig } from "oxlint";
+
+const web = join(import.meta.dirname, "apps/web");
 
 export default defineConfig({
   plugins: ["typescript", "react", "jsx-a11y", "nextjs", "import"],
   jsPlugins: [
+    "eslint-plugin-boundaries",
     "eslint-plugin-simple-import-sort",
     "@stylexjs/eslint-plugin",
     "@repo/oxlint-plugin",
   ],
+  settings: {
+    "import/resolver": { typescript: { project: join(web, "tsconfig.json") } },
+    "boundaries/root-path": web,
+    "boundaries/include": ["src/**/*"],
+    "boundaries/elements": [
+      {
+        type: "web",
+        // Capture the route up to the first private folder, or src for shared code.
+        pattern: ["(src/app*(/[^_]*))", "(src)"],
+        capture: ["scope"],
+        partialMatch: false,
+      },
+    ],
+  },
   categories: {
     correctness: "error",
   },
@@ -16,8 +35,37 @@ export default defineConfig({
     typeAware: true,
   },
   rules: {
+    "boundaries/dependencies": [
+      "error",
+      {
+        default: "disallow",
+        checkInternals: true,
+        message:
+          "Only files under {{ to.element.captured.scope }} may import {{ dependency.source }}.",
+        policies: [
+          {
+            to: { element: { type: "web" } },
+            // Quote the path so route groups and dynamic segments stay literal.
+            allow: {
+              from: {
+                file: { path: '"{{ to.element.captured.scope }}"/**' },
+              },
+            },
+          },
+        ],
+      },
+    ],
     eqeqeq: "error",
     "no-implicit-coercion": "error",
+    "no-restricted-globals": [
+      "error",
+      "window",
+      "document",
+      "navigator",
+      "localStorage",
+      "sessionStorage",
+      "process",
+    ],
     "object-shorthand": "error",
     "prefer-template": "error",
     "react/jsx-no-target-blank": "error",
@@ -56,6 +104,9 @@ export default defineConfig({
     "jsx-a11y/no-static-element-interactions": "error",
     "jsx-a11y/click-events-have-key-events": "error",
     "simple-import-sort/exports": "error",
+    "@stylexjs/valid-styles": "error",
+    "@stylexjs/valid-shorthands": "error",
+    "@stylexjs/no-unused": "error",
   },
   overrides: [
     // Run the repository-wide Markdown check once, on this config file.
@@ -66,28 +117,9 @@ export default defineConfig({
       },
     },
     {
-      files: ["apps/web/src/**/*.ts", "apps/web/src/**/*.tsx"],
+      files: ["**/*.test.{ts,tsx}"],
       rules: {
-        "@stylexjs/valid-styles": "error",
-        "@stylexjs/valid-shorthands": "error",
-        "@stylexjs/no-unused": "error",
-      },
-    },
-    {
-      files: [
-        "apps/web/src/lib/shared/**/*.ts",
-        "apps/web/src/lib/shared/**/*.tsx",
-      ],
-      rules: {
-        "no-restricted-globals": [
-          "error",
-          "window",
-          "document",
-          "navigator",
-          "localStorage",
-          "sessionStorage",
-          "process",
-        ],
+        "boundaries/dependencies": "off",
       },
     },
   ],

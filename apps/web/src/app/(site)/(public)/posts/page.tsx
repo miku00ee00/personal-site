@@ -4,22 +4,22 @@ import { sumBy } from "es-toolkit";
 import { cacheTag } from "next/cache";
 import type { BlogPosting, ItemList, ListItem, WithContext } from "schema-dts";
 
-import { JsonLd } from "#components/json-ld.component";
-import { CACHE_TAGS } from "#lib/server/cache/cache-tags.const";
-import { db } from "#lib/server/db/db.instance";
-import { posts } from "#lib/server/db/db.table";
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { db } from "#db/db.instance";
+import { posts } from "#db/db.table";
+import { CACHE_TAGS } from "#modules/cache";
+import { ROUTES } from "#modules/routes/routes.const";
 import {
   birdIcons,
   pageAlternates,
   siteUrl,
-} from "#lib/shared/routes/site-metadata.helper";
+} from "#modules/routes/site-metadata.helper";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
-import { formatTime } from "#site/lib/time/date.helper";
+import { formatTime } from "#site/helpers/time/date.helper";
 
+import { JsonLd } from "../_components/json-ld.component";
 import { ContentShell } from "../_components/layout/content-shell.component";
 import { contentStyles } from "../_components/layout/public-content.style";
 import { PublicLink } from "../_components/layout/public-link.component";

@@ -1,23 +1,22 @@
-import { hasAdminSession } from "#lib/server/auth/session.service";
-import {
-  filePath,
-  type FilePageProps,
-} from "#terminal/helpers/bookmark.helper";
+import { isValidSession } from "#/services/auth/session.service";
 import { textFile } from "#terminal/helpers/files.helper";
 import { terminalText } from "#terminal/services/document.service";
 import { readFile } from "#terminal/services/file.service";
 
 import Vim from "./page.client";
 
-export default async function Page(props: FilePageProps) {
-  const [path, admin] = await Promise.all([
-    filePath("vim", props),
-    hasAdminSession(),
+type Props = Readonly<{ params: Promise<{ file?: string[] }> }>;
+
+export default async function Page({ params }: Props) {
+  const [{ file: segments }, authenticated] = await Promise.all([
+    params,
+    isValidSession(),
   ]);
-  const file = path ? await readFile(path, admin) : undefined;
+  const path = segments?.join("/") ?? "";
+  const file = path ? await readFile(path, authenticated) : undefined;
   const source =
     file?.kind === "markdown" || file?.kind === "note"
       ? textFile(path, terminalText(file))
       : file;
-  return <Vim admin={admin} file={source} />;
+  return <Vim authenticated={authenticated} file={source} />;
 }

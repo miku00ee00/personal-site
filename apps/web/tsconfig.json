@@ -19,11 +19,17 @@
       }
     ],
     "paths": {
+      "#/*": ["./src/*"],
+      "#app/*": ["./src/app/*"],
       "#atoms/*": ["./src/atoms/*"],
       "#components/*": ["./src/components/*"],
       "#hooks/*": ["./src/hooks/*"],
-      "#lib/*": ["./src/lib/*"],
+      "#modules/*": ["./src/modules/*"],
+      "#db/*": ["./src/modules/db/*"],
+      "#s3/*": ["./src/modules/s3/*"],
+      "#env/*": ["./src/modules/env/*"],
       "#types/*": ["./src/types/*"],
+      "#dashboard/*": ["./src/app/(site)/dashboard/_*"],
       "#site/*": ["./src/app/(site)/_*"],
       "#terminal/*": ["./src/app/terminal/_*"]
     }

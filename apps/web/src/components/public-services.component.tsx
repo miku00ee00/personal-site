@@ -3,9 +3,9 @@ import { unstable_rethrow } from "next/navigation";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 
-import { queryPlaylist } from "#lib/server/audio/audio-assets.service";
-import { increment } from "#lib/server/statistics/statistics.service";
-import { CONFIG_KEYS } from "#lib/shared/config";
+import { queryPlaylist } from "#/services/audio-assets.service";
+import { VISITS } from "#modules/config";
+import { incrementConfig } from "#modules/config/config.service";
 
 import { Playback } from "./playback.component";
 
@@ -13,8 +13,10 @@ const VisitCounter = async () => {
   const destination = (await headers()).get("sec-fetch-dest");
   if (destination === "iframe" || destination === "frame") return null;
 
+  // Register the visit only for a real request, never during prerendering.
+  await connection();
   after(async () => {
-    await increment(CONFIG_KEYS.VISITS).catch((error: unknown) =>
+    await incrementConfig(VISITS, 1).catch((error: unknown) =>
       console.error("Could not count visit.", error),
     );
   });

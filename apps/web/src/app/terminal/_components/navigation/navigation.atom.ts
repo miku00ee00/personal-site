@@ -1,10 +1,10 @@
 import { atom } from "jotai";
 
-import type { DeskState } from "#lib/shared/terminal/frame-messages.schema";
+import type { DeskState } from "#modules/routes/terminal/frame-messages.schema";
 import {
   rootLocation,
   type TerminalLocation,
-} from "#lib/shared/terminal/location.helper";
+} from "#modules/routes/terminal/location.helper";
 
 export const deskAtom = atom<DeskState | null | undefined>(undefined);
 

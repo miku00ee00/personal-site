@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { lockScrolling } from "#lib/client/scroll/scroll-lock.browser";
+import { lockScrolling } from "#site/browser/scroll-lock.browser";
 
 import { Curtain } from "./curtain.component";
 import { usePageTransition } from "./page-transition.hook";

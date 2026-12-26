@@ -10,7 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import type { ArticleHeading } from "#lib/shared/content/article.helper";
+import type { ArticleHeading } from "#site/helpers/article.helper";
 
 import { useArticleTocMotion } from "./article-toc-motion.hook";
 import { tocWideQuery } from "./article-toc.style";

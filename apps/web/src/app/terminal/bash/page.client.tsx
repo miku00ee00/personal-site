@@ -2,7 +2,7 @@
 
 import { useAtomValue } from "jotai";
 
-import { paths } from "#lib/shared/terminal/location.helper";
+import { paths } from "#modules/routes/terminal/location.helper";
 import { useDraftFile } from "#terminal/components/guestbook/guestbook.hook";
 import { usePublication } from "#terminal/components/guestbook/publication.hook";
 import { Header } from "#terminal/components/header/header.component";
@@ -20,8 +20,8 @@ import {
   helpText,
   likesText,
   visitsText,
-  type Directory,
 } from "#terminal/helpers/files.helper";
+import type { Statistics } from "#terminal/helpers/filesystem.type";
 import { useCounters } from "#terminal/hooks/counters.hook";
 import { useMusic } from "#terminal/hooks/music.hook";
 
@@ -29,14 +29,14 @@ import { CommandLine } from "./_components/command-line.component";
 import type { FileSystem } from "./_components/commands.helper";
 
 const Bash = ({
-  admin,
+  authenticated,
   fs,
   stats,
   site,
 }: Readonly<{
-  admin: boolean;
+  authenticated: boolean;
   fs: FileSystem;
-  stats: Directory["stats"];
+  stats: Statistics;
   site: { author: string; title: string; readme: string };
 }>) => {
   const { cwd } = useProgramLocation("bash");
@@ -44,7 +44,7 @@ const Bash = ({
   const preferences = usePreferences(Boolean(useAtomValue(deskAtom)));
   const draft = useDraftFile();
   const { likes, visits, addLike } = useCounters(stats);
-  const env = publicEnvironment(site.author, admin, site.title);
+  const env = publicEnvironment(site.author, authenticated, site.title);
   const text = {
     [paths.readme]: site.readme,
     [paths.help]: helpText,
@@ -58,10 +58,10 @@ const Bash = ({
   const { publish, dialog } = usePublication();
   return (
     <>
-      <Header admin={admin} home title="bash" />
+      <Header authenticated={authenticated} home title="bash" />
       <CommandLine
         context={{
-          admin,
+          authenticated,
           fs,
           text,
           env,

@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import type { SiteConfig } from "#lib/shared/config";
+import type { SiteConfig } from "#modules/config";
 
 import { desk } from "./reading-desk.style";
 import { SocialLinks } from "./social-links.component";

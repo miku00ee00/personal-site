@@ -1,42 +1,51 @@
-import { paths } from "#lib/shared/terminal/location.helper";
-import type { FileNode } from "#terminal/helpers/files.helper";
+import { ROUTES } from "#modules/routes/routes.const";
+import { paths } from "#modules/routes/terminal/location.helper";
+import type { Entry } from "#terminal/helpers/filesystem.type";
+import { visibleRows, type TreeRow } from "#terminal/helpers/tree.helper";
 
-export type TreeRow = Readonly<{
-  file: FileNode;
-  count?: number;
-  children?: readonly TreeRow[];
-  nextNote?: string;
-}>;
+export type DirectoryRow = TreeRow<Entry> &
+  Readonly<{
+    prefix: string;
+    emptyPrefix?: string;
+  }>;
 
-// Render and navigate the same rows, including the guestbook's paging control.
-export const visibleTree = (
-  entries: readonly FileNode[],
+const root: DirectoryRow = {
+  node: { kind: "link", key: "/", name: "/", siteHref: ROUTES.HOME },
+  parentKey: null,
+  depth: 0,
+  last: true,
+  expanded: false,
+  prefix: "",
+};
+
+export const directoryRows = (
+  entries: readonly Entry[],
   expanded: readonly string[],
-  limit: number,
 ) => {
-  const keys = ["/"];
+  const rows: DirectoryRow[] = [root];
+  const indents = [""];
+  for (const row of visibleRows(entries, new Set(expanded))) {
+    const { node, depth, last } = row;
+    const prefix = indents[depth] + (last ? "└── " : "├── ");
+    indents[depth + 1] = indents[depth] + (last ? "    " : "│   ");
+    const emptyPrefix =
+      row.expanded && node.kind === "directory" && !node.children.length
+        ? `${indents[depth + 1]}└── `
+        : undefined;
+    rows.push({ ...row, prefix, emptyPrefix });
+  }
+  return rows;
+};
+
+// The local draft opens the editor and isn't a published note.
+export const isDraft = (node: Entry) => node.key === paths.newNote;
+
+export const summary = (rows: readonly DirectoryRow[]) => {
   let directories = 0;
   let files = 0;
-  const visit = (file: FileNode): TreeRow => {
-    keys.push(file.key);
-    if (file.kind !== "directory") {
-      if (file.key !== paths.newNote) files++;
-      return { file };
-    }
-    directories++;
-    const guestbook = file.key === "guestbook";
-    // The local draft precedes published notes and isn't included in the count.
-    const count = file.children.length - (guestbook ? 1 : 0);
-    if (!expanded.includes(file.key)) return { file, count };
-    const visible = guestbook
-      ? file.children.slice(0, limit + 1)
-      : file.children;
-    const children = visible.map(visit);
-    const nextNote = file.children[visible.length]?.key;
-    if (nextNote) keys.push("more");
-    return { file, count, children, nextNote };
-  };
-  const rows = entries.map(visit);
-  const summary = `${directories} ${directories === 1 ? "directory" : "directories"}, ${files} ${files === 1 ? "file" : "files"}`;
-  return { rows, keys, summary };
+  for (const row of rows) {
+    if (row.node.kind === "directory") directories++;
+    else if (row !== root && !isDraft(row.node)) files++;
+  }
+  return `${directories} ${directories === 1 ? "directory" : "directories"}, ${files} ${files === 1 ? "file" : "files"}`;
 };

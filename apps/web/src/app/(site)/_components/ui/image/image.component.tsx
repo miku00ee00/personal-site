@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { ImageOff } from "lucide-react";
 import { useCallback, useState, type ComponentPropsWithoutRef } from "react";
 
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+import { defaultDictionary } from "#modules/dictionary";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape } from "#site/design/tokens/layout.stylex";
 import { motionToken } from "#site/design/tokens/motion.stylex";
@@ -272,7 +272,7 @@ function ImagePreview({
     </button>
   );
 }
-export default function Image({
+export function Image({
   src,
   alt,
   width,

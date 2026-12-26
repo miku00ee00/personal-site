@@ -1,8 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { MarkdownBlock } from "#lib/server/content/terminal-markdown.helper";
 import { common } from "#terminal/design/common.style";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
+import type { MarkdownBlock } from "#terminal/helpers/markdown.helper";
 
 import { InlineImage } from "./inline-image.component";
 

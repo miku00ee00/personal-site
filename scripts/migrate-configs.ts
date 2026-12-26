@@ -3,16 +3,16 @@ import { isDeepStrictEqual } from "node:util";
 import { eq, like, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { db } from "#db/db.instance";
+import { configs } from "#db/db.table";
+import { audioIdSchema, manifestSchema } from "#modules/audio/audio.schema";
 import {
   putManifest,
   readAsset,
   readManifest,
-} from "#lib/server/audio/manifest.service";
-import { db } from "#lib/server/db/db.instance";
-import { configs } from "#lib/server/db/db.table";
-import { headObject } from "#lib/server/s3/s3.service";
-import { audioIdSchema, manifestSchema } from "#lib/shared/audio/audio.schema";
-import { SITE, siteSchema } from "#lib/shared/config";
+} from "#modules/audio/manifest.service";
+import { SITE, siteSchema } from "#modules/config";
+import { headObject } from "#s3/s3.service";
 
 const oldDesk = "desk.configuration";
 const prefix = "audio.asset.";

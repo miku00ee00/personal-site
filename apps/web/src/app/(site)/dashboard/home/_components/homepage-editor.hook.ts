@@ -2,11 +2,11 @@ import { isEqual } from "es-toolkit";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { saveConfigs } from "#lib/server/actions/config.actions";
-import { siteSchema, type SiteConfig } from "#lib/shared/config";
+import { useNavigation } from "#dashboard/hooks/navigation.hook";
+import { siteSchema, type SiteConfig } from "#modules/config";
 
-import { useDashboardNavigation } from "../../_hooks/dashboard-navigation.hook";
-import { useAudioLibrary } from "./audio-library.hook";
+import { saveConfigs } from "../_actions/config.actions";
+import { useAudioLibrary } from "./record/audio-library.hook";
 
 export const useHomepageEditor = (initial: SiteConfig) => {
   const [snapshot, setSnapshot] = useState(initial);
@@ -14,7 +14,7 @@ export const useHomepageEditor = (initial: SiteConfig) => {
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const library = useAudioLibrary();
   const [pending, startTransition] = useTransition();
-  const { registerGuard } = useDashboardNavigation();
+  const { registerGuard } = useNavigation();
   const acceptedNavigation = useRef(false);
   const dirty = !isEqual(draft, snapshot);
   const busy = pending || library.busy;

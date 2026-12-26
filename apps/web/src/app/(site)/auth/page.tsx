@@ -4,18 +4,18 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { hasAdminSession } from "#lib/server/auth/session.service";
-import { queryConfig } from "#lib/server/config/config.service";
-import { CONFIG_KEYS } from "#lib/shared/config";
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
-import { ROUTES } from "#lib/shared/routes/routes.const";
-import ThemeToggle from "#site/components/theme/theme-toggle.component";
+import { isValidSession } from "#/services/auth/session.service";
+import { CONFIG_KEYS } from "#modules/config";
+import { queryConfig } from "#modules/config/config.service";
+import { defaultDictionary } from "#modules/dictionary";
+import { ROUTES } from "#modules/routes/routes.const";
+import { ThemeToggle } from "#site/components/theme/theme-toggle.component";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
-import { LoginForm } from "./_components/login-form.component";
+import LoginForm from "./page.client";
 
 export const generateMetadata = async (): Promise<Metadata> => {
   const site = await queryConfig(CONFIG_KEYS.SITE);
@@ -71,7 +71,7 @@ const styles = stylex.create({
 });
 
 const SignInPage = async () => {
-  if (await hasAdminSession()) redirect(ROUTES.DASHBOARD.POSTS);
+  if (await isValidSession()) redirect(ROUTES.DASHBOARD.POSTS);
   return (
     <div {...stylex.props(styles.layout)}>
       <header {...stylex.props(styles.toolbar)}>

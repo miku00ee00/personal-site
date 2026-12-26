@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 
-import { formatPlaybackTime } from "#lib/shared/audio/playback.helper";
+import { formatPlaybackTime } from "#modules/audio/playback.helper";
 
 import { foundation } from "../../_design/foundation.style";
 import { recordControlsPinnedAtom } from "./record-controls.atom";

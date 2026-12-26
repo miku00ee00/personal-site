@@ -1,12 +1,8 @@
 import { useSetAtom } from "jotai";
 import { useLayoutEffect, useEffectEvent } from "react";
 
-import { ROUTES } from "#lib/shared/routes/routes.const";
-import { deskMessage } from "#lib/shared/terminal/frame-messages.schema";
-import {
-  parseTerminalHash,
-  parseTerminalPath,
-} from "#lib/shared/terminal/location.helper";
+import { deskMessage } from "#modules/routes/terminal/frame-messages.schema";
+import { parseTerminalHash } from "#modules/routes/terminal/location.helper";
 import { sendToDesk } from "#terminal/browser/desk.browser";
 
 import { deskAtom } from "./navigation.atom";
@@ -23,21 +19,8 @@ export const useTerminalFrame = (embedded: boolean) => {
     setDesk(message.data);
     replace(parseTerminalHash(message.data.hash), true);
   });
-  const bookmark = useEffectEvent(() => {
-    const target = parseTerminalHash(location.hash);
-    if (target.program) replace(target);
-    else if (location.pathname === ROUTES.TERMINAL) {
-      const root = parseTerminalPath("", new URLSearchParams(location.search));
-      if (root.program) replace(root);
-    }
-  });
   useLayoutEffect(() => {
-    if (!embedded) {
-      const follow = () => bookmark();
-      follow();
-      window.addEventListener("hashchange", follow);
-      return () => window.removeEventListener("hashchange", follow);
-    }
+    if (!embedded) return;
     const listener = (event: MessageEvent<unknown>) => receive(event);
     window.addEventListener("message", listener);
     sendToDesk({ type: "terminal:ready" });

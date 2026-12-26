@@ -1,7 +1,4 @@
-import {
-  guestbookDraftSchema,
-  type GuestbookDraft,
-} from "#lib/shared/desk/desk.schema";
+import { type GuestbookDraft, guestbookDraftSchema } from "./draft.schema";
 
 export const draftText = (draft: GuestbookDraft) =>
   [

@@ -4,7 +4,7 @@ import { useAtom } from "jotai";
 import { useState } from "react";
 
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
-import type { SiteConfig } from "#lib/shared/config";
+import type { SiteConfig } from "#modules/config";
 
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
 import {

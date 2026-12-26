@@ -3,14 +3,14 @@ import { and, eq } from "drizzle-orm";
 import { cacheTag } from "next/cache";
 import { z } from "zod";
 
-import { CACHE_TAGS } from "#lib/server/cache/cache-tags.const";
-import { terminalMarkdown } from "#lib/server/content/terminal-markdown.helper";
-import { db } from "#lib/server/db/db.instance";
-import { posts, thoughts } from "#lib/server/db/db.table";
-import { readPublicNote } from "#lib/server/desk/guestbook.service";
-import { GUESTBOOK } from "#lib/shared/config";
-import { documentTitle } from "#lib/shared/content/document.helper";
-import { isTerminalFile } from "#lib/shared/terminal/location.helper";
+import { db } from "#db/db.instance";
+import { posts, thoughts } from "#db/db.table";
+import { CACHE_TAGS } from "#modules/cache";
+import { GUESTBOOK } from "#modules/config";
+import { queryConfig } from "#modules/config/config.service";
+import { documentTitle } from "#modules/content/document.helper";
+import type { DocumentResource } from "#modules/routes/terminal/location.helper";
+import { terminalMarkdown } from "#terminal/helpers/markdown.helper";
 
 export const thoughtTitle = (
   heading: string,
@@ -21,28 +21,20 @@ export const thoughtTitle = (
   excerpt.trim().split("\n")[0].slice(0, 100) ||
   published.slice(0, 10);
 
-export const queryTerminalDocument = async (path: string) => {
-  if (!isTerminalFile(path)) return null;
-  const [folder, id] = path.split("/");
-  if (folder === "guestbook") return queryDocument(folder, id);
-  if (folder !== "posts" && folder !== "thoughts") return null;
+export const queryTerminalDocument = async ({ type, id }: DocumentResource) => {
+  if (type === "guestbook") {
+    const entries = await queryConfig(GUESTBOOK);
+    const note = entries.find((entry) => entry.id === id);
+    return note ? { kind: "note" as const, note } : null;
+  }
   if (!z.uuid().safeParse(id).success) return null;
-  return queryDocument(folder, id.toLowerCase());
+  return queryDocument(type, id.toLowerCase());
 };
 
-const queryDocument = async (
-  folder: "posts" | "thoughts" | "guestbook",
-  id: string,
-) => {
+const queryDocument = async (type: "post" | "thought", id: string) => {
   "use cache";
-  if (folder === "guestbook") {
-    cacheTag(CACHE_TAGS.config(GUESTBOOK));
-    const note = await readPublicNote(id);
-    return note && { kind: "note" as const, note };
-  }
-
-  cacheTag(folder === "posts" ? CACHE_TAGS.post(id) : CACHE_TAGS.thoughts);
-  const table = folder === "posts" ? posts : thoughts;
+  cacheTag(type === "post" ? CACHE_TAGS.post(id) : CACHE_TAGS.thoughts);
+  const table = type === "post" ? posts : thoughts;
   const rows = await db
     .select({
       content: table.content,
@@ -57,7 +49,7 @@ const queryDocument = async (
   return {
     kind: "markdown" as const,
     title:
-      folder === "posts"
+      type === "post"
         ? heading || "Untitled"
         : thoughtTitle(heading, row.excerpt, row.published),
     blocks: terminalMarkdown(row.content),

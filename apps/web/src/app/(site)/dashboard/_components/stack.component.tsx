@@ -33,7 +33,7 @@ function styleChild(child: ReactNode, xstyle: stylex.StyleXStyles): ReactNode {
     xstyle: [xstyle, child.props.xstyle],
   });
 }
-export default function Stack({
+export function Stack({
   x,
   y,
   divide,

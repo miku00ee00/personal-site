@@ -5,7 +5,7 @@ import { useAtomValue } from "jotai";
 import { useRouter } from "next/navigation";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
-import { parseTerminalHash } from "#lib/shared/terminal/location.helper";
+import { parseTerminalHash } from "#modules/routes/terminal/location.helper";
 import { Prompt } from "#terminal/components/header/prompt.component";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
@@ -53,9 +53,9 @@ const timing = [
   1740,
 ];
 
-type Props = Readonly<{ admin: boolean }>;
+type Props = Readonly<{ authenticated: boolean }>;
 
-const Startup = ({ admin }: Props) => {
+const Startup = ({ authenticated }: Props) => {
   const terminal = useTerminalNavigation();
   const finish = () => terminal.tree([]);
   const log = useRef<HTMLButtonElement>(null);
@@ -106,12 +106,14 @@ const Startup = ({ admin }: Props) => {
       {step >= 15 && (
         <span {...stylex.props(styles.log)}>
           nest login:{" "}
-          {admin ? "admin (session restored)" : "guest (automatic login)"}
+          {authenticated
+            ? "admin (session restored)"
+            : "guest (automatic login)"}
         </span>
       )}
       {step >= 16 && (
         <span {...stylex.props(styles.log)}>
-          <Prompt admin={admin} />
+          <Prompt authenticated={authenticated} />
           tree -F /
         </span>
       )}
@@ -119,13 +121,13 @@ const Startup = ({ admin }: Props) => {
   );
 };
 
-const Boot = ({ admin }: Props) => {
+const Boot = ({ authenticated }: Props) => {
   const { bfcacheId } = useRouter();
   const desk = useAtomValue(deskAtom);
   // Wait for the desk to wake, then skip boot for bookmarked programs.
   if (desk === null || (desk && parseTerminalHash(desk.hash).program))
     return null;
-  return <Startup key={bfcacheId} admin={admin} />;
+  return <Startup key={bfcacheId} authenticated={authenticated} />;
 };
 
 export default Boot;

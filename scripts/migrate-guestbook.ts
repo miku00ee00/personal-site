@@ -2,10 +2,10 @@ import { eq, sql } from "drizzle-orm";
 import { getViewConfig } from "drizzle-orm/pg-core";
 import * as z from "zod";
 
-import { db } from "#lib/server/db/db.instance";
-import { configs } from "#lib/server/db/db.table";
-import { statistics } from "#lib/server/db/db.view";
-import { GUESTBOOK, guestbookSchema } from "#lib/shared/config";
+import { db } from "#db/db.instance";
+import { configs } from "#db/db.table";
+import { statistics } from "#db/db.view";
+import { GUESTBOOK, guestbookSchema } from "#modules/config";
 
 const legacy = z.object({
   entries: z.array(

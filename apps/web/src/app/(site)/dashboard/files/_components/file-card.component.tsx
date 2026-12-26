@@ -2,12 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { Copy, Download, FileText, Music, Trash2, Video } from "lucide-react";
 import { toast } from "sonner";
 
-import { downloadFile } from "#lib/client/files/file-transfer.browser";
-import { fileKind, formatSize } from "#lib/shared/files/file.helper";
-import type { StoredFile } from "#lib/shared/files/file.schema";
-import IconButton from "#site/components/ui/icon-button.component";
-import Image from "#site/components/ui/image/image.component";
-import { formatTime } from "#site/lib/time/date.helper";
+import { downloadFile } from "#dashboard/browser/file-transfer.browser";
+import { fileKind, formatSize } from "#dashboard/helpers/file.helper";
+import type { StoredFile } from "#dashboard/helpers/file.schema";
+import { IconButton } from "#site/components/ui/icon-button.component";
+import { Image } from "#site/components/ui/image/image.component";
+import { formatTime } from "#site/helpers/time/date.helper";
 
 import { styles } from "./files.style";
 export function FileCard({

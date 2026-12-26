@@ -2,7 +2,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useId } from "react";
 
-import type { ArticleHeading } from "#lib/shared/content/article.helper";
+import type { ArticleHeading } from "#site/helpers/article.helper";
 
 import { ViewportOverlay } from "../../../_components/layout/viewport-overlay.component";
 import { foundation } from "../../../_design/foundation.style";

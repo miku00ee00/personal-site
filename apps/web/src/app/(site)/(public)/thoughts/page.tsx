@@ -4,20 +4,20 @@ import { sumBy } from "es-toolkit";
 import { cacheTag } from "next/cache";
 import type { BlogPosting, ItemList, ListItem, WithContext } from "schema-dts";
 
-import { JsonLd } from "#components/json-ld.component";
-import { CACHE_TAGS } from "#lib/server/cache/cache-tags.const";
-import { db } from "#lib/server/db/db.instance";
-import { thoughts } from "#lib/server/db/db.table";
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { db } from "#db/db.instance";
+import { thoughts } from "#db/db.table";
+import { CACHE_TAGS } from "#modules/cache";
+import { ROUTES } from "#modules/routes/routes.const";
 import {
   birdIcons,
   pageAlternates,
   siteUrl,
-} from "#lib/shared/routes/site-metadata.helper";
-import DocumentView from "#site/components/ui/blocknote/document-view.component";
-import { ThoughtsFeed } from "#site/components/ui/content/thoughts-feed.component";
-import { renderCachedDocument } from "#site/lib/server/content/document-cache.service";
+} from "#modules/routes/site-metadata.helper";
+import { DocumentView } from "#site/components/blocknote/document-view.component";
+import { ThoughtsFeed } from "#site/components/content/thoughts-feed.component";
+import { renderCachedDocument } from "#site/services/content/document-cache.service";
 
+import { JsonLd } from "../_components/json-ld.component";
 import { ContentShell } from "../_components/layout/content-shell.component";
 import { contentStyles as styles } from "../_components/layout/public-content.style";
 

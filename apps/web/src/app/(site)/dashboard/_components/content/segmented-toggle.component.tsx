@@ -103,7 +103,7 @@ interface SegmentedToggleProps<T extends string> {
   xstyle?: stylex.StyleXStyles;
   buttonStyles?: stylex.StyleXStyles;
 }
-export default function SegmentedToggle<T extends string>({
+export function SegmentedToggle<T extends string>({
   value,
   label,
   variant = "surface",

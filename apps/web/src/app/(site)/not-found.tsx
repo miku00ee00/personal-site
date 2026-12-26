@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { birdIcons } from "#lib/shared/routes/site-metadata.helper";
+import { birdIcons } from "#modules/routes/site-metadata.helper";
 import { NestBird } from "#site/components/ui/nest-bird.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { space } from "#site/design/tokens/layout.stylex";

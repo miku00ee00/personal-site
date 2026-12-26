@@ -2,15 +2,15 @@ import { useStore } from "jotai";
 import { useCallback, useRef, useState, type RefObject } from "react";
 
 import { recordSessionAtom } from "#atoms/audio/record-preferences.atom";
-import type { AudioTrack } from "#lib/shared/audio/audio.schema";
+import type { AudioTrack } from "#modules/audio/audio.schema";
 import {
   clampPosition,
   normalizeRecordSession,
-} from "#lib/shared/audio/playback.helper";
+} from "#modules/audio/playback.helper";
 import {
   defaultRecordSession,
   type RecordSession,
-} from "#lib/shared/audio/playback.schema";
+} from "#modules/audio/playback.schema";
 
 export function useRecordSession(
   audioRef: RefObject<HTMLAudioElement | null>,

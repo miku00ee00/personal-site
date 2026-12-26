@@ -1,7 +1,7 @@
 import { clamp } from "es-toolkit";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { lockScrolling } from "#lib/client/scroll/scroll-lock.browser";
+import { lockScrolling } from "#site/browser/scroll-lock.browser";
 
 const MIN_SCALE = 25;
 const MAX_SCALE = 300;

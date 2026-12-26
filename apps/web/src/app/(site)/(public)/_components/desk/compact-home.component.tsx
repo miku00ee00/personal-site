@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { SiteConfig } from "#lib/shared/config";
+import type { SiteConfig } from "#modules/config";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape, space } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";

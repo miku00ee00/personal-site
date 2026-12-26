@@ -2,9 +2,13 @@ import { clamp } from "es-toolkit";
 import { useAtom, useStore } from "jotai";
 import { useRef, useState } from "react";
 
-import { logout } from "#lib/server/actions/visitor.actions";
+import { logout } from "#/actions/auth.actions";
+import {
+  type LocalPath,
+  resolveFile,
+  type VirtualPath,
+} from "#modules/routes/terminal/location.helper";
 import { cat } from "#terminal/actions/file.actions";
-import type { FileNode } from "#terminal/helpers/files.helper";
 
 import { historyAtom, linesAtom, serialAtom } from "./bash.atom";
 import {
@@ -16,8 +20,8 @@ import {
 
 export type ShellContext = Readonly<{
   fs: FileSystem;
-  text: Record<Extract<FileNode, { kind: "local" | "virtual" }>["key"], string>;
-  admin: boolean;
+  text: Record<LocalPath | VirtualPath, string>;
+  authenticated: boolean;
   cwd: string;
   env: Map<string, string>;
 }>;
@@ -35,7 +39,7 @@ export type ShellActions = Readonly<{
 }>;
 
 export const useShell = (
-  { fs, text: bodies, admin, cwd, env }: ShellContext,
+  { fs, text: bodies, authenticated, cwd, env }: ShellContext,
   actions: ShellActions,
 ) => {
   const store = useStore();
@@ -49,7 +53,7 @@ export const useShell = (
   const write = (command: string, text = "") => {
     const id = store.get(serialAtom) + 1;
     store.set(serialAtom, id);
-    const line = { id, command, admin, cwd, text };
+    const line = { id, command, authenticated, cwd, text };
     setLines((prev) => [...prev.slice(-149), line]);
     return line.id;
   };
@@ -63,7 +67,7 @@ export const useShell = (
     draft.current = "";
     const id = write(safe);
     if (!command) return;
-    const result = interpret(fs, cwd, command, admin, next, env);
+    const result = interpret(fs, cwd, command, authenticated, next, env);
     const output = (text: string) =>
       setLines((prev) =>
         prev.map((line) => (line.id === id ? { ...line, text } : line)),
@@ -94,8 +98,9 @@ export const useShell = (
         return setLines([]);
       case "cat": {
         const { file } = result;
-        if (file.kind === "local" || file.kind === "virtual")
-          return output(bodies[file.key]);
+        const resource = resolveFile(file.key);
+        if (resource?.type === "local" || resource?.type === "virtual")
+          return output(bodies[resource.path]);
         return wait(() => cat(file.key));
       }
       case "less":

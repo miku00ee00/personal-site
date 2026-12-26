@@ -1,15 +1,30 @@
-import { requireAdminPage } from "#lib/server/auth/session.service";
-import { listManagedGuestbook } from "#lib/server/desk/guestbook.service";
+import { z } from "zod";
 
-import {
-  pageIndexSchema,
-  type PaginatedPageProps,
-} from "../_lib/pagination.schema";
-import { GuestbookManager } from "./_components/guestbook-manager.component";
+import { requireAuth } from "#/services/auth/session.service";
+import { GUESTBOOK } from "#modules/config";
+import { queryConfig } from "#modules/config/config.service";
 
-export default async function Page({ searchParams }: PaginatedPageProps) {
-  await requireAdminPage();
+import Guestbook from "./page.client";
+
+type Props = Readonly<{
+  searchParams: Promise<{ page?: string | string[] }>;
+}>;
+
+const pageIndexSchema = z.coerce.number().int().min(0).max(100000).catch(0);
+
+export default async function Page({ searchParams }: Props) {
+  await requireAuth("redirect");
   const page = pageIndexSchema.parse((await searchParams).page);
-  const guestbook = await listManagedGuestbook(page);
-  return <GuestbookManager {...guestbook} page={page} />;
+  const entries = await queryConfig(GUESTBOOK);
+  const sorted = entries.toSorted(
+    (a, b) =>
+      Date.parse(b.date) - Date.parse(a.date) || b.id.localeCompare(a.id),
+  );
+  return (
+    <Guestbook
+      entries={sorted.slice(page * 50, (page + 1) * 50)}
+      total={entries.length}
+      page={page}
+    />
+  );
 }

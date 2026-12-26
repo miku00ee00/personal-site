@@ -4,10 +4,10 @@ import { useEffectEvent, useLayoutEffect, type RefObject } from "react";
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
 import { usePlayback } from "#hooks/audio/playback.hook";
 import {
-  terminalMessage,
   type DeskState,
-} from "#lib/shared/terminal/frame-messages.schema";
-import { parseTerminalHash } from "#lib/shared/terminal/location.helper";
+  terminalMessage,
+} from "#modules/routes/terminal/frame-messages.schema";
+import { parseTerminalHash } from "#modules/routes/terminal/location.helper";
 
 import { navigateTerminal } from "./terminal-location.browser";
 

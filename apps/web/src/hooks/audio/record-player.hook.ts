@@ -3,11 +3,8 @@ import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { playbackModeAtom } from "#atoms/audio/record-preferences.atom";
-import type { AudioTrack } from "#lib/shared/audio/audio.schema";
-import {
-  nextRecordTrack,
-  clampPosition,
-} from "#lib/shared/audio/playback.helper";
+import type { AudioTrack } from "#modules/audio/audio.schema";
+import { clampPosition, nextRecordTrack } from "#modules/audio/playback.helper";
 
 import { useRecordSession } from "./record-session.hook";
 

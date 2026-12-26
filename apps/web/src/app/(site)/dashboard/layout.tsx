@@ -1,15 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import type { Metadata, Viewport } from "next";
 
-import { queryConfig } from "#lib/server/config/config.service";
-import { CONFIG_KEYS } from "#lib/shared/config";
-import ModalProvider from "#site/components/ui/modal/modal-provider.component";
+import { CONFIG_KEYS } from "#modules/config";
+import { queryConfig } from "#modules/config/config.service";
+import { ModalProvider } from "#site/components/ui/modal/modal-provider.component";
 import { media } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
-import DashboardModalOptions from "./_components/dashboard-modal-options.component";
-import DashboardNav from "./_components/layout/dashboard-nav.component";
-import { DashboardNavigationProvider } from "./_components/layout/dashboard-navigation.component";
+import { Nav } from "./_components/navigation/nav.component";
+import { NavigationProvider, ModalOptions } from "./layout.client";
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -42,11 +41,11 @@ const DashboardLayout = ({ children }: Readonly<LayoutProps>) => {
   return (
     <div {...stylex.props(styles.layout)}>
       <ModalProvider>
-        <DashboardModalOptions />
-        <DashboardNavigationProvider>
-          <DashboardNav />
+        <ModalOptions />
+        <NavigationProvider>
+          <Nav />
           {children}
-        </DashboardNavigationProvider>
+        </NavigationProvider>
       </ModalProvider>
     </div>
   );

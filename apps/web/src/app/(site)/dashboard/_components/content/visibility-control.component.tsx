@@ -1,6 +1,6 @@
-import type { Status } from "#lib/shared/content/content.schema";
+import type { Status } from "#modules/content/content.schema";
 
-import SegmentedToggle from "./segmented-toggle.component";
+import { SegmentedToggle } from "./segmented-toggle.component";
 const options = [
   { value: "hide", label: "Hide" },
   { value: "show", label: "Show" },

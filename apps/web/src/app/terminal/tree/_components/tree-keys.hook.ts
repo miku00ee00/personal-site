@@ -1,10 +1,11 @@
 import { useStore } from "jotai";
 import { useLayoutEffect, useRef } from "react";
 
-import { paths } from "#lib/shared/terminal/location.helper";
 import { selectedRowAtom, scrollTopAtom } from "#terminal/atoms/tree.atom";
-import type { FileNode } from "#terminal/helpers/files.helper";
+import type { TreeNode, TreeRow } from "#terminal/helpers/tree.helper";
 import { useShortcuts } from "#terminal/hooks/shortcuts.hook";
+
+import type { TreeControls } from "./tree.type";
 
 const nearest = {
   block: "nearest",
@@ -12,18 +13,9 @@ const nearest = {
   container: "nearest",
 } as const;
 
-type Controls = Readonly<{
-  expanded: readonly string[];
-  items: readonly FileNode[];
-  open: (file: FileNode) => void;
-  shell: () => void;
-  help: () => void;
-  back?: () => void;
-}>;
-
-export const useTreeKeys = (
-  keys: readonly string[],
-  { expanded, items, open, shell, help, back }: Controls,
+export const useTreeKeys = <T extends TreeNode<T>>(
+  rows: readonly TreeRow<T>[],
+  { initialKey, toggle, shell, help, back }: TreeControls,
 ) => {
   const store = useStore();
   const nav = useRef<HTMLElement>(null);
@@ -36,7 +28,10 @@ export const useTreeKeys = (
     };
   };
   const select = (key: string) => store.set(selectedRowAtom, key);
-  const selected = () => store.get(selectedRowAtom);
+  const position = () => {
+    const key = store.get(selectedRowAtom);
+    return rows.findIndex(({ node }) => node.key === key);
+  };
   const focus = (key: string) => {
     const target = controls.current.get(key);
     if (!target) return;
@@ -55,34 +50,34 @@ export const useTreeKeys = (
   useLayoutEffect(() => {
     if (document.activeElement !== document.body) return;
     const key = store.get(selectedRowAtom);
-    focus(keys.includes(key) ? key : (expanded.at(-1) ?? paths.readme));
-  }, [store, keys, expanded]);
+    focus(controls.current.has(key) ? key : initialKey);
+  }, [store, rows, initialKey]);
 
+  const rowAt = (index: number) => (index < 0 ? undefined : rows.at(index));
   const move = (offset: number) => {
-    const key = keys[keys.indexOf(selected()) + offset];
-    if (key) focus(key);
+    const target = rowAt(position() + offset);
+    if (target) focus(target.node.key);
   };
   const next = () => move(1);
   const previous = () => move(-1);
-  const first = () => focus(keys[0]);
-  const last = () => focus(keys[keys.length - 1]);
-  const toggle = (key: string) => {
-    const folder = items.find((item) => item.key === key);
-    if (folder?.kind === "directory") open(folder);
-  };
+  const first = () => focus(rows[0].node.key);
+  const last = () => focus(rows[rows.length - 1].node.key);
   const left = (event: KeyboardEvent) => {
-    const key = selected();
-    const parent = key === "more" ? "guestbook" : key.split("/")[0];
-    if (expanded.includes(key)) toggle(key);
-    else if (parent && parent !== key) focus(parent);
+    const row = rowAt(position());
+    if (row?.expanded) toggle(row.node.key);
+    else if (row?.parentKey) focus(row.parentKey);
     else if (event.key === "Escape") back?.();
   };
   const right = (event: KeyboardEvent) => {
-    const key = selected();
-    const child = keys.at(keys.indexOf(key) + 1);
-    if (expanded.includes(key)) {
-      if (child?.startsWith(`${key}/`)) focus(child);
-    } else if (!event.repeat) toggle(key);
+    const index = position();
+    const row = rowAt(index);
+    if (!row?.node.children) return;
+    if (!row.expanded) {
+      if (!event.repeat) toggle(row.node.key);
+      return;
+    }
+    const next = rowAt(index + 1);
+    if (next?.parentKey === row.node.key) focus(next.node.key);
   };
   useShortcuts({
     ArrowDown: next,
@@ -106,7 +101,7 @@ export const useTreeKeys = (
         event.target.closest("button,a")
       )
         return false;
-      controls.current.get(selected())?.click();
+      controls.current.get(store.get(selectedRowAtom))?.click();
     },
   });
   return { nav, register, select };

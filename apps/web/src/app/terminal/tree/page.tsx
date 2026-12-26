@@ -1,12 +1,12 @@
-import { hasAdminSession } from "#lib/server/auth/session.service";
+import { isValidSession } from "#/services/auth/session.service";
 import { queryDirectory } from "#terminal/services/directory.service";
 
 import Tree from "./page.client";
 
 export default async function Page() {
-  const [directory, admin] = await Promise.all([
+  const [directory, authenticated] = await Promise.all([
     queryDirectory(),
-    hasAdminSession(),
+    isValidSession(),
   ]);
-  return <Tree directory={directory} admin={admin} />;
+  return <Tree {...directory} authenticated={authenticated} />;
 }

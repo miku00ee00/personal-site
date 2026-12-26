@@ -1,13 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { queryPost, savePost } from "#lib/server/actions/post.actions";
-import type { PostInput } from "#lib/shared/content/post.schema";
-
-import ContentEditor from "../../_components/content/content-editor.component";
+import { ContentEditor } from "#dashboard/components/content/editor/content-editor.component";
 import {
   useContentEditor,
   type EditorProps,
-} from "../../_components/content/content-editor.hook";
+} from "#dashboard/components/content/editor/content-editor.hook";
+import type { PostInput } from "#modules/content/post.schema";
+
+import { queryPost, savePost } from "../_actions/post.actions";
 const styles = stylex.create({
   scroll: {
     display: "flex",

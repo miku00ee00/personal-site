@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 
-import {
-  readSpectrum,
-  type RecordSpectrumData,
-} from "#lib/shared/audio/spectrum.helper";
+import { readSpectrum, type RecordSpectrumData } from "./spectrum.helper";
 
 export function useRecordSpectrum(src: string | null) {
   const [loaded, setLoaded] = useState<Readonly<{

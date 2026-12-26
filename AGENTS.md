@@ -13,6 +13,10 @@ Web paths are relative to [apps/web](./apps/web/AGENTS.md).
 - Prefer arrow functions where practical.
 - Follow [project structure](./docs/structure.md) for new or moved files.
   Keep hooks and atoms with their UI owner. Reserve `.service.ts` for server code.
+- Reserve `src/modules/` for cross-runtime code and infrastructure. Group shared
+  server logic by domain in `src/services/` and expose shared Server Actions in
+  `src/actions/`. Keep route-specific code in the nearest route's private folders
+  and page interactions in `page.client.tsx`.
 - Require an admin session for dashboard reads and admin actions. Keep database
   access, S3 credentials and signing on the server.
 - Query posts and thoughts directly on the server. Filter public reads by

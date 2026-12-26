@@ -5,11 +5,11 @@
 Fail fast on missing [settings](../.env.example) used by each command.
 Keep secrets out of Git and replace local credentials in production.
 
-- Rotating `ADMIN_TOKEN` invalidates [seven-day sessions](../apps/web/src/lib/server/auth/session.helper.ts) but leaves the passkey active.
+- Rotating `AUTH_TOKEN` invalidates [seven-day sessions](../apps/web/src/services/auth/session.service.ts) but leaves the passkey active.
   Development logs can include the sign-in token. Use a local token and redact logs.
 - Rebuild after changing `NEXT_PUBLIC_APP_TIMEZONE`.
 - `db:push` needs a direct `DATABASE_MIGRATION_URL` to the same database as `DATABASE_URL`.
-- [Audio sync](../scripts/sync-audio.ts) loads all [server settings](../apps/web/src/lib/server/env.schema.ts).
+- [Audio sync](../scripts/sync-audio.ts) loads all [server settings](../apps/web/src/modules/env/env.service.ts).
   Both server and browser must reach `S3_PUBLIC_URL`.
 
 ## Host development
@@ -38,9 +38,9 @@ On a slow connection, click a post in `/posts`. The
 should rise immediately and show **Post** until the destination path is active
 and the [shared loading marker](<../apps/web/src/app/(site)/(public)/loading.tsx>) disappears.
 
-Use the same [cache tag](../apps/web/src/lib/server/cache/cache-tags.const.ts)
+Use the same [cache tag](../apps/web/src/modules/cache.ts)
 on the page query, `generateMetadata` and `Page` so a single edit refreshes all three.
-Build [JSON-LD](../apps/web/src/components/json-ld.component.tsx) from the page data.
+Build [JSON-LD](<../apps/web/src/app/(site)/(public)/_components/json-ld.component.tsx>) from the page data.
 
 | Route                                                               | Cache tag     | Structured data                            |
 | ------------------------------------------------------------------- | ------------- | ------------------------------------------ |
@@ -64,8 +64,8 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
 - [Next.js](../apps/web/next.config.mts) resolves and traces dependencies from
   the workspace root. Build output lives in `apps/web/.next/`.
 - [Site](<../apps/web/src/app/(site)/layout.tsx>) and [terminal](../apps/web/src/app/terminal/layout.tsx)
-  own separate root layouts, components and StyleX entry points. Use `#site/*`
-  and `#terminal/*` for their private folders. Keep UI out of `#lib/*`.
+  own separate root layouts, components and StyleX entry points. Use `#site/*`,
+  `#dashboard/*` and `#terminal/*` for private folders. Keep UI out of `#modules/*`.
   The shared [public services](../apps/web/src/components/public-services.component.tsx)
   handle visit counting and audio playback without rendering controls.
 - If install scripts were skipped, run `bun run postinstall` to generate the
@@ -79,18 +79,18 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
   and test an audio import.
 - Keep `drizzle-orm` external so Turbopack preserves the Postgres driver's
   Node.js transport registration during production builds.
-- Upgrade BlockNote packages together and run the [rendering tests](<../apps/web/src/app/(site)/_lib/server/content/document-render.service.test.ts>).
+- Upgrade BlockNote packages together and run the [rendering tests](<../apps/web/src/app/(site)/_services/content/document-render.service.test.ts>).
   Keep `@blocknote/server-util` external for React context. The `jsdom` override
   supports hosts without `require(esm)`. The [Bun patch](../patches) enables DOM storage.
 
 ## Database
 
-Keep `site` private with a dedicated table owner. Review [tables](../apps/web/src/lib/server/db/db.table.ts)
-and [views](../apps/web/src/lib/server/db/db.view.ts) and back up data before schema changes.
+Keep `site` private with a dedicated table owner. Review [tables](../apps/web/src/modules/db/db.table.ts)
+and [views](../apps/web/src/modules/db/db.view.ts) and back up data before schema changes.
 Pause writes for upgrades. For older databases without post summaries, add
 nullable `title`, `character_count` and `excerpt` columns to `site.posts`.
 Backfill every post, including drafts, using
-[`postSaveSchema`](../apps/web/src/lib/shared/content/post.schema.ts) before enforcing
+[`postSaveSchema`](../apps/web/src/modules/content/post.schema.ts) before enforcing
 `NOT NULL`.
 Public queries filter by `status = 'show'`. When upgrading, update
 `site.statistics` before removing the old `site.published_posts` and
@@ -101,15 +101,15 @@ Public queries filter by `status = 'show'`. When upgrading, update
 
 Before `db:push` or building, verify `DATABASE_MIGRATION_URL` and run this once
 from the repository root if both columns are absent. The transaction uses the
-[save schema](../apps/web/src/lib/shared/content/thought.schema.ts) for every
+[save schema](../apps/web/src/modules/content/thought.schema.ts) for every
 thought, including drafts. It rolls back if any document fails validation.
 
 ```sh
 bun --env-file=.env.example --env-file=.env.development - <<'TS'
 import { eq, sql } from "drizzle-orm";
-import { createDb } from "./apps/web/src/lib/server/db/db.factory";
-import { thoughts } from "./apps/web/src/lib/server/db/db.table";
-import { thoughtSaveSchema } from "./apps/web/src/lib/shared/content/thought.schema";
+import { createDb } from "#db/db.factory";
+import { thoughts } from "#db/db.table";
+import { thoughtSaveSchema } from "#modules/content/thought.schema";
 
 const db = createDb(process.env.DATABASE_MIGRATION_URL, 1);
 try {
@@ -151,21 +151,26 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
 ## Publishing and privacy
 
 - Server caches have no time-based revalidation or expiry. Writes invalidate
-  [cache tags](../apps/web/src/lib/server/cache/cache-tags.const.ts). Out-of-band
+  [cache tags](../apps/web/src/modules/cache.ts). Out-of-band
   database changes need a matching cache purge. Rendered documents use their content as the cache key.
 - **Show** publishes immediately, even with a future date.
 - Visit counts skip requests with `Sec-Fetch-Dest: iframe` or `frame`.
   The homepage mounts the [terminal](../apps/web/src/app/terminal/layout.tsx) on first interaction.
   In desk mode (`?embed=1`), the parent handles visits, playback and
-  [URL fragments](../apps/web/src/lib/shared/terminal/location.helper.ts).
+  [URL fragments](../apps/web/src/modules/routes/terminal/location.helper.ts).
   Standalone links use program paths such as `/terminal/tree?open=posts,thoughts`
-  and `/terminal/less/README.md`. Older file, folder and shell bookmarks still open.
+  and `/terminal/less/README.md`. Desk links use the same program paths
+  after the hash, such as `/#/less/README.md`.
 - Press `:` for the shell and Tab to complete names. Run `login` (user `admin`) or
   `login --passkey` to use the same session as the dashboard. Enter the token
   only at the hidden prompt. `logout` signs out of the site. Signing in or out
   reloads the terminal, keeping the current directory but clearing shell history.
 - Tree and `ls` always list the virtual `.env` and local `.nestrc` files.
   The virtual environment contains only public site data.
+- Expand `guestbook/` to see all published notes. The local draft is excluded from the count.
+  The [directory](../apps/web/src/app/terminal/_helpers/filesystem.helper.ts) links files to
+  Less or Vim. The first matching [renderer](../apps/web/src/app/terminal/tree/_components/renders/index.tsx)
+  controls the row. The `->` link opens the site URL, including from the desk.
 - `cat`, `less` and `vim` share a [document cache](../apps/web/src/app/terminal/_services/document.service.ts).
   Invalidate `post(id)`, `thoughts` or `config(GUESTBOOK)` after out-of-band edits.
   [Public files](../apps/web/src/app/terminal/_services/file.service.ts) load on the server.
@@ -177,14 +182,14 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
   Tree and Bash refresh both counters on the client. Only Tree delays the animation.
   Catch-up hearts never write likes.
 - `vim guestbook/new.md` edits a local draft. `:wq` saves and closes it.
-  Confirming `guestbook publish` makes the [entry](../apps/web/src/lib/server/desk/guestbook.service.ts)
+  Confirming `guestbook publish` makes the [entry](../apps/web/src/app/terminal/_actions/guestbook.actions.ts)
   public immediately, including the email address.
-- [Upload signatures](../apps/web/src/lib/server/s3/s3.service.ts) expire after 15 minutes.
+- [Upload signatures](../apps/web/src/modules/s3/s3.service.ts) expire after 15 minutes.
   Files remain public by URL even after discarding a draft.
   Deleting files can break posts. Use the homepage importer for recordings.
-- [Link previews](../apps/web/src/lib/server/actions/link-metadata.actions.ts) send URLs to Microlink.
-  [PlantUML](../apps/web/src/lib/shared/content/plantuml.helper.ts) sends diagram source to `www.plantuml.com`.
-- [Audio imports](../apps/web/src/lib/server/audio/audio-import.service.ts) accept MP3, M4A, WAV and FLAC up to 50 MiB and 15 minutes.
+- [Link previews](<../apps/web/src/app/(site)/dashboard/_actions/link-metadata.actions.ts>) send URLs to Microlink.
+  [PlantUML](<../apps/web/src/app/(site)/_components/blocknote/plantuml.helper.ts>) sends diagram source to `www.plantuml.com`.
+- [Audio imports](<../apps/web/src/app/(site)/dashboard/home/_services/audio-import.service.ts>) accept MP3, M4A, WAV and FLAC up to 50 MiB and 15 minutes.
   Keep the homepage editor open until import finishes. All ready recordings publish
   immediately in ID order, independently of the homepage form.
 
@@ -201,13 +206,13 @@ database. The host shortcuts `just db-reset` and `just db-seed` ask for confirma
 
 ## Site configuration and audio
 
-The [schemas](../apps/web/src/lib/shared/config/config.schema.ts) supply defaults
+The [schemas](../apps/web/src/modules/config/config.schema.ts) supply defaults
 for missing fields and rows. The site includes the profile. Desk items and the
 book and letter text live in the UI.
-[Server reads](../apps/web/src/lib/server/config/config.service.ts)
+[Server reads](../apps/web/src/modules/config/config.service.ts)
 use `queryConfig` for one key or `queryConfigs` for a set in one query.
 Each query tags every requested key. Writes invalidate the corresponding tags.
-[Dashboard saves](../apps/web/src/lib/server/actions/config.actions.ts)
+[Dashboard saves](<../apps/web/src/app/(site)/dashboard/home/_actions/config.actions.ts>)
 can replace any registered keys in one statement. Only submitted keys are written
 and their `config:<key>` tags are invalidated after success.
 Keep raw configuration on the server. Authentication returns only the fields needed for each challenge. The guestbook stores a flat array of public notes without a posting limit.

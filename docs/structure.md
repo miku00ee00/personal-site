@@ -36,37 +36,46 @@ Desk, display and player share `useWideDesk`, so it belongs in `(public)/_hooks/
 Keep site-wide controls in `(site)/_components/ui/` and theme state in
 `(site)/_design/theme/`.
 
+[Oxlint](../oxlint.config.mts) allows imports from shared code, the current
+route and its ancestors. Private folders (`_*`) belong to their enclosing
+route. Tests are exempt from this rule.
+
 Site and terminal never import each other. An iframe has its own store,
 so coordinate through frame messages.
 
-## Choose the runtime
+## Organize routes and shared modules
 
-Keep components, hooks, Jotai state and styled DOM rendering out of `src/lib`.
-For code independent of a route, choose a runtime, then a domain such as
-`audio/` or `files/`.
+Keep reads, authorization and server rendering in `page.tsx`. Put page-level
+interactions in [page.client.tsx](<../apps/web/src/app/(site)/dashboard/posts/page.client.tsx>)
+and persistent layout behavior in [layout.client.tsx](../apps/web/src/app/terminal/layout.client.tsx).
+For a single interactive control, keep the client boundary on that component.
 
-| Location            | Responsibility                                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/lib/shared/`   | Data contracts and computations that run on either side. No browser globals, server dependencies or UI imports.                       |
-| `src/lib/client/`   | Browser operations such as history writes, image compression and file transfers.                                                      |
-| `src/lib/server/`   | Server operations, storage, signing and database access. Keep Server Actions in `actions/`.                                           |
-| Route-local `_lib/` | Non-React code tied to the route. For example, `(site)/_lib/server/content/` renders documents with the site's BlockNote definitions. |
+| Location                                                                                                     | Responsibility                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Route-local `_services/`                                                                                     | Server operations such as [site document rendering](<../apps/web/src/app/(site)/_services/content/>)                         |
+| Route-local `_actions/`                                                                                      | Server Actions owned by a route, such as [post edits](<../apps/web/src/app/(site)/dashboard/posts/_actions/post.actions.ts>) |
+| Route-local `_helpers/` and `_browser/`                                                                      | Computations and browser operations shared within a route                                                                    |
+| [src/actions/](../apps/web/src/actions/)                                                                     | Server Actions shared by the site and terminal.                                                                              |
+| [src/services/](../apps/web/src/services/)                                                                   | Shared server-side business logic grouped by domain, such as [authentication](../apps/web/src/services/auth/).               |
+| [src/modules/](../apps/web/src/modules/)                                                                     | Code usable by both client and server, plus infrastructure with separate runtime-specific entry points.                      |
+| [db](../apps/web/src/modules/db/), [s3](../apps/web/src/modules/s3/) and [env](../apps/web/src/modules/env/) | Database, object storage and environment configuration                                                                       |
 
-Use `"use client"` at React client entry points and `import "server-only"` for
-private server modules. Client code can call permitted `"use server"` actions.
-Enforce admin checks on the server. Public pages may import visitor and
-authentication actions. The terminal may only import visitor actions from
-`src/lib/server/actions/`. Keep terminal-specific public actions such as
-[`cat`](../apps/web/src/app/terminal/_actions/file.actions.ts) in `terminal/_actions/`.
+Import server settings from `#env/env.service` and public settings from `#env/env.browser`.
 
-For interactive terminal routes, keep server reads and rendering in `page.tsx`
-and page interactions in the adjacent [page.client.tsx](../apps/web/src/app/terminal/auth/page.client.tsx).
-Keep client behavior shared across terminal pages in [layout.client.tsx](../apps/web/src/app/terminal/layout.client.tsx).
-Extract independent components such as the reader and editor into `_components/`.
+Import directly from the file that owns a symbol by default. Use an
+`index.ts` only for a deliberate public API, such as the
+[configuration schemas](../apps/web/src/modules/config/index.ts).
+Mark server-only entries with `import "server-only"`. Keep services out of
+client-facing entries and use relative imports within a domain.
 
-Terminal programs share server reads in [`_services/`](../apps/web/src/app/terminal/_services/),
-file and routing utilities in [`_helpers/`](../apps/web/src/app/terminal/_helpers/)
-and browser operations in [`_browser/`](../apps/web/src/app/terminal/_browser/).
+Keep modules independent of business services, actions and routes. Keep portable
+schemas and helpers free of browser globals and server dependencies.
+
+Use `requireAuth("redirect")` for dashboard pages and `withAuth` for protected
+actions and service reads. Both route roots share
+[authentication actions](../apps/web/src/actions/auth.actions.ts).
+Terminal clients can only call these and
+[terminal actions](../apps/web/src/app/terminal/_actions/).
 
 ## Rust commands
 
@@ -82,6 +91,14 @@ Use `kebab-case.role.ts` and switch to `.tsx` for JSX. Use PascalCase for
 components and types, camelCase for functions and atoms. Put `use` on the
 hook export only. Split independently consumed roles. Reserve `.service.ts`
 for server code.
+
+A single-file domain uses `src/modules/<domain>.ts`, such as
+[cache.ts](../apps/web/src/modules/cache.ts). Create a domain folder and
+add role suffixes when the implementation needs multiple files.
+
+Name components for their role within the feature, such as `Nav` or `PostEditor`.
+Related components can share a file. Prefer named exports except for route
+entries, page clients and dynamically loaded components.
 
 | Role                             | File and export                                                                           |
 | -------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -110,9 +127,9 @@ Reserve `src/types/` for ambient declarations.
 - [Terminal programs](../apps/web/src/app/terminal/) use App Router pages and
   [shared navigation](../apps/web/src/app/terminal/_components/navigation/navigation.hook.ts).
   Only the [desk display](<../apps/web/src/app/(site)/(public)/_components/display/>) owns
-  homepage fragments. Both roots share [URL parsing](../apps/web/src/lib/shared/terminal/location.helper.ts).
+  homepage fragments. Both roots share [URL parsing](../apps/web/src/modules/routes/terminal/location.helper.ts).
 - The [file browser](<../apps/web/src/app/(site)/dashboard/files/_components/>) owns
-  its controls. The editor and file browser share [file transfers](../apps/web/src/lib/client/files/file-transfer.browser.ts).
-  Signing stays behind [S3 actions](../apps/web/src/lib/server/actions/s3.actions.ts).
+  its controls. The editor and file browser share [file transfers](<../apps/web/src/app/(site)/dashboard/_browser/file-transfer.browser.ts>).
+  Signing stays behind [S3 actions](<../apps/web/src/app/(site)/dashboard/_actions/s3.actions.ts>).
 - Posts and thoughts share the [dashboard editor](<../apps/web/src/app/(site)/dashboard/_components/content/editor/>).
-  The editor and server renderer share [BlockNote rendering](<../apps/web/src/app/(site)/_components/ui/blocknote/>).
+  The editor and server renderer share [BlockNote rendering](<../apps/web/src/app/(site)/_components/blocknote/>).

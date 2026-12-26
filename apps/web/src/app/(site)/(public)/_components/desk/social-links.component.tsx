@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import type { SiteConfig } from "#lib/shared/config";
+import type { SiteConfig } from "#modules/config";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { SocialIcon } from "#site/components/ui/social-icon.component";
 import { color } from "#site/design/tokens/color.stylex";

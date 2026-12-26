@@ -3,8 +3,8 @@
 import * as stylex from "@stylexjs/stylex";
 import { Monitor, Moon, Sun } from "lucide-react";
 
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
-import IconButton from "#site/components/ui/icon-button.component";
+import { defaultDictionary } from "#modules/dictionary";
+import { IconButton } from "#site/components/ui/icon-button.component";
 import { getNextTheme } from "#site/design/theme/theme.helper";
 import { useThemePreference } from "#site/design/theme/theme.hook";
 import { shape } from "#site/design/tokens/layout.stylex";
@@ -40,7 +40,7 @@ const styles = stylex.create({
     width: "20px",
   },
 });
-const ThemeToggle = ({ xstyle }: { xstyle?: stylex.StyleXStyles }) => {
+export const ThemeToggle = ({ xstyle }: { xstyle?: stylex.StyleXStyles }) => {
   const [preference, setTheme] = useThemePreference();
   const labels = defaultDictionary.common.theme;
   const description = defaultDictionary.common.switchTheme
@@ -59,4 +59,3 @@ const ThemeToggle = ({ xstyle }: { xstyle?: stylex.StyleXStyles }) => {
     </IconButton>
   );
 };
-export default ThemeToggle;

@@ -2,12 +2,12 @@ import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 import { useState } from "react";
 
-import { submitGuestbook } from "#lib/server/actions/visitor.actions";
 import {
-  guestbookSubmissionSchema,
   type GuestbookEntry,
-} from "#lib/shared/desk/desk.schema";
-import { defaultDictionary } from "#lib/shared/dictionary/dictionary.const";
+  guestbookSubmissionSchema,
+} from "#modules/config";
+import { defaultDictionary } from "#modules/dictionary";
+import { submitGuestbook } from "#terminal/actions/guestbook.actions";
 import { Dialog } from "#terminal/components/dialog.component";
 import { common } from "#terminal/design/common.style";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";

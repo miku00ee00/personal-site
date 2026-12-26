@@ -1,7 +1,7 @@
-import { hasAdminSession } from "#lib/server/auth/session.service";
+import { isValidSession } from "#/services/auth/session.service";
 
 import Auth from "./page.client";
 
 export default async function Page() {
-  return <Auth admin={await hasAdminSession()} />;
+  return <Auth authenticated={await isValidSession()} />;
 }

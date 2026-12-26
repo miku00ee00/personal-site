@@ -1,0 +1,257 @@
+{
+  "apps/web/babel.config.js": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/drizzle.config.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/display/retro-computer.component.tsx": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/display/terminal-frame.hook.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/display/terminal-location.browser.ts": {
+    "no-restricted-globals": {
+      "count": 7
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/display/terminal-screen.component.tsx": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/layout/menu.hook.ts": {
+    "no-restricted-globals": {
+      "count": 4
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/layout/page-scroll.hook.ts": {
+    "no-restricted-globals": {
+      "count": 9
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/layout/ring-cursor.hook.ts": {
+    "no-restricted-globals": {
+      "count": 25
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/page-transition/page-transition.component.tsx": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/page-transition/page-transition.hook.ts": {
+    "no-restricted-globals": {
+      "count": 4
+    }
+  },
+  "apps/web/src/app/(site)/(public)/_components/record-player/record-spectrum.component.tsx": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "apps/web/src/app/(site)/(public)/posts/[id]/_components/article-toc.hook.ts": {
+    "no-restricted-globals": {
+      "count": 19
+    }
+  },
+  "apps/web/src/app/(site)/_components/blocknote/blocknote.schema.ts": {
+    "no-restricted-globals": {
+      "count": 8
+    }
+  },
+  "apps/web/src/app/(site)/_components/blocknote/code-block.helper.ts": {
+    "no-restricted-globals": {
+      "count": 9
+    }
+  },
+  "apps/web/src/app/(site)/_components/blocknote/code-controls.browser.ts": {
+    "no-restricted-globals": {
+      "count": 4
+    }
+  },
+  "apps/web/src/app/(site)/_components/blocknote/code-icon.helper.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/(site)/_components/blocknote/column-layout.extension.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/_components/ui/image/image-dialog.hook.ts": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "apps/web/src/app/(site)/_components/ui/image/image-viewer.component.tsx": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/(site)/_components/ui/modal/modal.hook.ts": {
+    "no-restricted-globals": {
+      "count": 11
+    }
+  },
+  "apps/web/src/app/(site)/_design/theme/theme-transition.browser.ts": {
+    "no-restricted-globals": {
+      "count": 6
+    }
+  },
+  "apps/web/src/app/(site)/_design/theme/theme.atom.ts": {
+    "no-restricted-globals": {
+      "count": 7
+    }
+  },
+  "apps/web/src/app/(site)/_services/content/document-render.service.test.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/_browser/file-transfer.browser.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/_components/content/editor/block-editor/code-block.extension.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/_components/content/editor/block-editor/code-language.browser.ts": {
+    "no-restricted-globals": {
+      "count": 12
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/_components/content/editor/block-editor/column-settings.hook.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/_components/content/list/content-list.hook.tsx": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/_components/navigation/logout-button.component.tsx": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/files/_components/file-card.component.tsx": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/(site)/dashboard/home/_components/homepage-editor.hook.ts": {
+    "no-restricted-globals": {
+      "count": 5
+    }
+  },
+  "apps/web/src/app/terminal/_browser/desk.browser.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/terminal/_components/header/clock.hook.ts": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "apps/web/src/app/terminal/_components/navigation/frame.hook.ts": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "apps/web/src/app/terminal/_components/navigation/navigation.hook.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/terminal/_hooks/shortcuts.hook.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/terminal/_services/file.service.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/terminal/auth/page.client.tsx": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "apps/web/src/app/terminal/bash/_components/command-line.component.tsx": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/terminal/bash/_components/shell.hook.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "apps/web/src/app/terminal/less/_components/reader.component.tsx": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "apps/web/src/app/terminal/page.client.tsx": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/terminal/tree/_components/renders/counter.component.tsx": {
+    "no-restricted-globals": {
+      "count": 4
+    }
+  },
+  "apps/web/src/app/terminal/tree/_components/tree-keys.hook.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  },
+  "apps/web/src/app/terminal/vim/_components/editor.component.tsx": {
+    "no-restricted-globals": {
+      "count": 3
+    }
+  },
+  "apps/web/src/atoms/storage/stored-preference.atom.ts": {
+    "no-restricted-globals": {
+      "count": 4
+    }
+  },
+  "apps/web/src/hooks/audio/record-player.hook.ts": {
+    "no-restricted-globals": {
+      "count": 5
+    }
+  },
+  "scripts/migrate-configs.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "scripts/migrate-guestbook.ts": {
+    "no-restricted-globals": {
+      "count": 1
+    }
+  },
+  "scripts/seed.ts": {
+    "no-restricted-globals": {
+      "count": 2
+    }
+  }
+}

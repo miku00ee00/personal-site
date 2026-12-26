@@ -1,18 +1,19 @@
 import { atom } from "jotai";
 
-import { queryCounters } from "#terminal/actions/file.actions";
+import { syncCounters } from "#terminal/actions/counters.actions";
+import type { Statistics } from "#terminal/helpers/filesystem.type";
 
-export const countersAtom = atom<{
-  likes?: number;
-  visits?: number;
-  pending: number;
-  loading: boolean;
-}>({ pending: 0, loading: true });
+export const countersAtom = atom<
+  Partial<Statistics> & {
+    pending: number;
+    loading: boolean;
+  }
+>({ pending: 0, loading: true });
 
 countersAtom.onMount = (update) => {
   let active = true;
   update((prev) => (prev.loading ? prev : { ...prev, loading: true }));
-  void queryCounters()
+  void syncCounters()
     .catch(() => null)
     .then((totals) => {
       if (!active) return;

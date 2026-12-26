@@ -8,7 +8,7 @@ import {
   useState,
 } from "react";
 
-import type { GuestbookEntry } from "#lib/shared/desk/desk.schema";
+import type { GuestbookEntry } from "#modules/config";
 import { common } from "#terminal/design/common.style";
 import {
   ansi,

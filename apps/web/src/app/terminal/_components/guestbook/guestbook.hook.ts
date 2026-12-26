@@ -1,6 +1,6 @@
 import { useAtom } from "jotai";
 
-import { paths } from "#lib/shared/terminal/location.helper";
+import { paths } from "#modules/routes/terminal/location.helper";
 import type { TextFile } from "#terminal/helpers/files.helper";
 
 import { draftText, parseDraft } from "./draft.helper";

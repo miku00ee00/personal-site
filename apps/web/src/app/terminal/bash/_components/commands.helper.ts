@@ -1,9 +1,6 @@
+import { resolveFile } from "#modules/routes/terminal/location.helper";
 import { publicEnvironment } from "#terminal/helpers/environment.helper";
-import {
-  isReadable,
-  type FileNode,
-  type ReadableFile,
-} from "#terminal/helpers/files.helper";
+import type { Entry, FileEntry } from "#terminal/helpers/filesystem.type";
 
 const manual = new Map([
   ["ls", "ls [-a] [path]       List files"],
@@ -47,18 +44,20 @@ export const safeCommand = (line: string) =>
     ? "login"
     : line;
 
-type Entry = { name: string; directory?: true; file?: ReadableFile };
-export type FileSystem = Map<string, Entry[]>;
+type ShellFile = Pick<FileEntry, "key" | "name">;
+type ShellEntry = { name: string; directory?: true; file?: ShellFile };
+export type FileSystem = Map<string, ShellEntry[]>;
 
 // URLs keep stable IDs. The shell also accepts readable, unambiguous names.
-export const fileSystem = (files: readonly FileNode[]): FileSystem => {
+export const fileSystem = (files: readonly Entry[]): FileSystem => {
   const directories: FileSystem = new Map();
-  const visit = (key: string, children: readonly FileNode[]) => {
+  const visit = (key: string, children: readonly Entry[]) => {
     const used = new Set<string>();
-    const entries = children.map((file): Entry => {
+    const entries = children.map((file): ShellEntry => {
       const base = file.key.split("/").at(-1) ?? "";
       let name = base;
-      if (file.kind === "document") {
+      const resource = file.kind === "file" ? resolveFile(file.key) : undefined;
+      if (resource && "id" in resource) {
         const stem = file.name
           .replace(/\.md$/iu, "")
           .replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, "-")
@@ -73,7 +72,9 @@ export const fileSystem = (files: readonly FileNode[]): FileSystem => {
         visit(file.key, file.children);
         return { name, directory: true };
       }
-      return isReadable(file) ? { name, file } : { name };
+      return file.kind === "file"
+        ? { name, file: { key: file.key, name: file.name } }
+        : { name };
     });
     directories.set(key, entries);
   };
@@ -103,8 +104,8 @@ const lookup = (fs: FileSystem, key: string) => {
   );
 };
 
-const restricted = (key: string, admin: boolean) =>
-  !admin && (key === "dashboard" || key.startsWith("dashboard/"));
+const restricted = (key: string, authenticated: boolean) =>
+  !authenticated && (key === "dashboard" || key.startsWith("dashboard/"));
 
 export const complete = (
   fs: FileSystem,
@@ -156,19 +157,19 @@ export const complete = (
 type Result =
   | { type: "print"; text: string }
   | { type: "cd"; cwd: string }
-  | { type: "cat" | "less"; file: ReadableFile }
+  | { type: "cat" | "less"; file: ShellFile }
   | { type: "login"; passkey: boolean }
   | { type: "music" | "lamp"; on: boolean }
-  | { type: "vim"; file?: ReadableFile }
+  | { type: "vim"; file?: ShellFile }
   | { type: "tree" | "clear" | "publish" | "like" | "logout" | "reboot" };
 
 export const interpret = (
   fs: FileSystem,
   cwd: string,
   line: string,
-  admin: boolean,
+  authenticated: boolean,
   history: readonly string[],
-  env = publicEnvironment("", admin),
+  env = publicEnvironment("", authenticated),
 ): Result => {
   const [cmd, ...args] = line.trim().split(/\s+/u);
   const print = (text: string): Result => ({ type: "print", text });
@@ -209,7 +210,7 @@ export const interpret = (
       if (!arg && cmd === "vim") return { type: "vim" };
       if (!arg && (cmd === "cat" || cmd === "less")) return invalid();
       const key = absolute(cwd, arg || (cmd === "cd" ? "~" : "."));
-      if (restricted(key, admin))
+      if (restricted(key, authenticated))
         return print(
           `${cmd}: ${arg}: Permission denied\nRun 'login' to authenticate.`,
         );
@@ -251,7 +252,7 @@ export const interpret = (
   if (arg) return invalid();
   switch (cmd) {
     case "whoami":
-      return print(admin ? "admin" : "guest");
+      return print(authenticated ? "admin" : "guest");
     case "pwd":
       return print(`/${cwd}`);
     case "help":
@@ -263,7 +264,9 @@ export const interpret = (
     case "history":
       return print(history.map((value, i) => `${i + 1}  ${value}`).join("\n"));
     case "logout":
-      return admin ? { type: "logout" } : print("Already signed in as guest.");
+      return authenticated
+        ? { type: "logout" }
+        : print("Already signed in as guest.");
     case "clear":
     case "like":
     case "reboot":

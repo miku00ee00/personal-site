@@ -1,4 +1,4 @@
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { ROUTES } from "#modules/routes/routes.const";
 
 import { navigation } from "../layout/navigation.const";
 

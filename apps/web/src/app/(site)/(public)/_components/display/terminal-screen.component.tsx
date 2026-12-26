@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Power, RotateCcw } from "lucide-react";
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { ROUTES } from "#modules/routes/routes.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { birdWakeMs, NestBird } from "#site/components/ui/nest-bird.component";
 import { motionToken } from "#site/design/tokens/motion.stylex";

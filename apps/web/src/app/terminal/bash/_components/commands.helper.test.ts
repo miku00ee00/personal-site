@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { localFile, type ReadableFile } from "#terminal/helpers/files.helper";
+import { createDirectory } from "#terminal/helpers/filesystem.helper";
 
 import {
   complete,
@@ -9,34 +9,16 @@ import {
   safeCommand,
 } from "./commands.helper";
 
-const article = (id: string, name: string): ReadableFile => ({
-  key: `posts/${id}`,
-  name,
-  kind: "document",
-});
 const posts = [
-  article("first", "Hello World"),
-  article("second", "Hello World"),
-  article("third", "Hello again"),
-  article("fourth", "随笔"),
+  { id: "first", title: "Hello World" },
+  { id: "second", title: "Hello World" },
+  { id: "third", title: "Hello again" },
+  { id: "fourth", title: "随笔" },
 ];
-const fs = fileSystem([
-  { kind: "virtual", key: "README.md", name: "README.md" },
-  { kind: "directory", key: "posts", name: "posts/", children: posts },
-  { kind: "auth", key: "auth", name: "auth", href: "/auth" },
-  { kind: "link", key: "dashboard", name: "dashboard", href: "/dashboard" },
-  { kind: "virtual", key: ".env", name: ".env" },
-  localFile(".nestrc"),
-  {
-    kind: "directory",
-    key: "guestbook",
-    name: "guestbook/",
-    children: [localFile("guestbook/new.md")],
-  },
-]);
+const fs = fileSystem(createDirectory({ posts, thoughts: [], guestbook: [] }));
 const tab = (line: string, cwd = "") => complete(fs, cwd, line, line.length);
-const run = (line: string, cwd = "", admin = false) =>
-  interpret(fs, cwd, line, admin, [line]);
+const run = (line: string, cwd = "", authenticated = false) =>
+  interpret(fs, cwd, line, authenticated, [line]);
 
 test.each([
   ["login -", "login --passkey "],
@@ -58,13 +40,13 @@ test("Tab completes commands and preserves text after the caret", () => {
 });
 
 test("file completion preserves prefixes, case, Unicode and directory constraints", () => {
-  expect(tab("cd ").matches).toEqual(["posts/", "guestbook/"]);
+  expect(tab("cd ").matches).toEqual(["posts/", "thoughts/", "guestbook/"]);
   expect(tab("cd ./p").value).toBe("cd ./posts/");
   expect(tab("cat ../R", "posts").value).toBe("cat ../README.md ");
   expect(tab("less ~/posts/H").value).toBe("less ~/posts/Hello-");
   expect(tab("less /posts/随").value).toBe("less /posts/随笔.md ");
   expect(tab("vim guestbook/n").value).toBe("vim guestbook/new.md ");
-  expect(tab("cat r").matches).toEqual([]);
+  expect(tab("cat read").matches).toEqual([]);
 });
 
 test("the shell index stores each folder's children only under its own path", () => {
@@ -84,13 +66,14 @@ test("ls, cat and less agree on filenames, including duplicate titles and IDs", 
   const names = list.text.split("  ");
   expect(new Set(names).size).toBe(posts.length);
   for (const [index, name] of names.entries()) {
+    const file = { key: `posts/${posts[index].id}`, name: posts[index].title };
     expect(run(`less ${name}`, "posts")).toEqual({
       type: "less",
-      file: posts[index],
+      file,
     });
-    expect(run(`cat /${posts[index].key}`)).toEqual({
+    expect(run(`cat /${file.key}`)).toEqual({
       type: "cat",
-      file: posts[index],
+      file,
     });
   }
   expect(run("cd ..", "posts")).toEqual({ type: "cd", cwd: "" });
@@ -136,8 +119,8 @@ test("dotfiles and variables are virtual, discoverable and completable", () => {
   expect(tab("cat ").matches).toContain(".nestrc");
   expect(tab("printenv USE").value).toBe("printenv USER ");
   expect(tab("echo $US").value).toBe("echo $USER ");
-  expect(run("printenv ADMIN_TOKEN")).toMatchObject({ text: "" });
-  expect(run("echo $USER $ADMIN_TOKEN", "", true)).toMatchObject({
+  expect(run("printenv AUTH_TOKEN")).toMatchObject({ text: "" });
+  expect(run("echo $USER $AUTH_TOKEN", "", true)).toMatchObject({
     text: "admin ",
   });
   expect(run("coffee")).toMatchObject({

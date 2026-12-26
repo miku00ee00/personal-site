@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { ROUTES } from "#modules/routes/routes.const";
 
 import { greetingDuration } from "./greeting.component";
 import { waitForPage } from "./page-loading.browser";

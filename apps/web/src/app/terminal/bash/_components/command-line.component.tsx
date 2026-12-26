@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
 
-import { paths } from "#lib/shared/terminal/location.helper";
+import { paths } from "#modules/routes/terminal/location.helper";
 import { Prompt } from "#terminal/components/header/prompt.component";
 import { common } from "#terminal/design/common.style";
 import {
@@ -63,7 +63,7 @@ type Props = Readonly<{
 }>;
 
 export const CommandLine = ({ context, actions }: Props) => {
-  const { admin, cwd } = context;
+  const { authenticated, cwd } = context;
   const { lines, busy, run, cancel, clear, recall, suggest } = useShell(
     context,
     actions,
@@ -137,7 +137,7 @@ export const CommandLine = ({ context, actions }: Props) => {
         >
           {lines.map((line) => (
             <div key={line.id}>
-              <Prompt admin={line.admin} cwd={line.cwd} />
+              <Prompt authenticated={line.authenticated} cwd={line.cwd} />
               {line.command}
               {line.text && <p>{line.text}</p>}
             </div>
@@ -155,7 +155,7 @@ export const CommandLine = ({ context, actions }: Props) => {
           }}
         >
           <label {...stylex.props(styles.entry)}>
-            <Prompt admin={admin} cwd={cwd} />
+            <Prompt authenticated={authenticated} cwd={cwd} />
             <input
               ref={field}
               aria-label="Terminal command"

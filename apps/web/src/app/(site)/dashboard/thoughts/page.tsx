@@ -1,18 +1,18 @@
 import * as stylex from "@stylexjs/stylex";
 import { desc } from "drizzle-orm";
 
-import { requireAdminPage } from "#lib/server/auth/session.service";
-import { db } from "#lib/server/db/db.instance";
-import { thoughts } from "#lib/server/db/db.table";
-import { documentTitle } from "#lib/shared/content/document.helper";
-import DocumentView from "#site/components/ui/blocknote/document-view.component";
-import { feedStyles } from "#site/components/ui/content/content-feed.style";
-import { renderCachedDocument } from "#site/lib/server/content/document-cache.service";
+import { requireAuth } from "#/services/auth/session.service";
+import { db } from "#db/db.instance";
+import { thoughts } from "#db/db.table";
+import { documentTitle } from "#modules/content/document.helper";
+import { DocumentView } from "#site/components/blocknote/document-view.component";
+import { feedStyles } from "#site/components/content/content-feed.style";
+import { renderCachedDocument } from "#site/services/content/document-cache.service";
 
-import ThoughtsList from "./_components/thoughts-list.component";
+import Thoughts from "./page.client";
 
 export default async function Page() {
-  await requireAdminPage();
+  await requireAuth("redirect");
   const { id, content, status, published_at } = thoughts;
   const items = await db
     .select({ id, content, status, published_at })
@@ -29,5 +29,5 @@ export default async function Page() {
       ),
     })),
   );
-  return <ThoughtsList items={entries} />;
+  return <Thoughts items={entries} />;
 }

@@ -6,7 +6,7 @@ import {
   parseTerminalHash,
   rootLocation,
   terminalPath,
-} from "#lib/shared/terminal/location.helper";
+} from "#modules/routes/terminal/location.helper";
 
 import {
   originAtom,

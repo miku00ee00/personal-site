@@ -2,14 +2,14 @@ import "server-only";
 import { desc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
-import { CACHE_TAGS } from "#lib/server/cache/cache-tags.const";
-import { db } from "#lib/server/db/db.instance";
-import { configs, posts, thoughts } from "#lib/server/db/db.table";
-import { statistics } from "#lib/server/db/db.view";
-import { GUESTBOOK } from "#lib/shared/config";
-import type { CmsBlock } from "#lib/shared/content/blocknote.schema";
-import { documentTitle } from "#lib/shared/content/document.helper";
-import { createDirectory } from "#terminal/helpers/files.helper";
+import { db } from "#db/db.instance";
+import { configs, posts, thoughts } from "#db/db.table";
+import { statistics } from "#db/db.view";
+import { CACHE_TAGS } from "#modules/cache";
+import { GUESTBOOK } from "#modules/config";
+import type { CmsBlock } from "#modules/content/blocknote.schema";
+import { documentTitle } from "#modules/content/document.helper";
+import { createDirectory } from "#terminal/helpers/filesystem.helper";
 
 import { thoughtTitle } from "./document.service";
 
@@ -55,7 +55,7 @@ export const queryDirectory = async () => {
     { readOnly: true, isolation: "repeatable read" },
   );
 
-  return createDirectory({
+  const files = createDirectory({
     posts: articles,
     thoughts: notes.map(({ id, published, excerpt, heading }) => ({
       id,
@@ -66,6 +66,6 @@ export const queryDirectory = async () => {
       ),
     })),
     guestbook,
-    stats,
   });
+  return { files, stats };
 };

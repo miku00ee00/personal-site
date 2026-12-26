@@ -9,7 +9,7 @@ import { layer, space } from "#site/design/tokens/layout.stylex";
 import { shadow } from "#site/design/tokens/shadow.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
-export default function ToastProvider() {
+export function ToastProvider() {
   const theme = useResolvedTheme();
   return (
     <Toaster

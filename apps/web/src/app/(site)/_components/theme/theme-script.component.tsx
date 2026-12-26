@@ -7,7 +7,7 @@ import { createThemeScript } from "#site/design/theme/theme-script.helper";
 const source = createThemeScript();
 const subscribe = () => () => {};
 
-export default function ThemeScript() {
+export function ThemeScript() {
   // Only the initial HTML can run this script. Client-rendered errors use ThemeSync.
   const script = useSyncExternalStore(
     subscribe,

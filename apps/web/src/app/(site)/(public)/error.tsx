@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { RotateCcw } from "lucide-react";
 import { useTransition } from "react";
 
-import Button from "#site/components/ui/button.component";
+import { Button } from "#site/components/ui/button.component";
 import { NestBird } from "#site/components/ui/nest-bird.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape, space } from "#site/design/tokens/layout.stylex";

@@ -2,11 +2,11 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useRef, useTransition } from "react";
 import { toast } from "sonner";
 
-import { uploadFile } from "#lib/client/files/file-transfer.browser";
-import { createFolder, deleteObject } from "#lib/server/actions/s3.actions";
-import { folderPrefix } from "#lib/shared/files/file.helper";
-import type { StoredFile } from "#lib/shared/files/file.schema";
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { createFolder, deleteObject } from "#dashboard/actions/s3.actions";
+import { uploadFile } from "#dashboard/browser/file-transfer.browser";
+import { folderPrefix } from "#dashboard/helpers/file.helper";
+import type { StoredFile } from "#dashboard/helpers/file.schema";
+import { ROUTES } from "#modules/routes/routes.const";
 
 export const useFiles = (path: string, items: readonly StoredFile[]) => {
   const [visible, hide] = useOptimistic(items, (current, key: string) =>

@@ -6,9 +6,9 @@ import {
   parseTerminalPath,
   rootLocation,
   terminalHash,
-  terminalPath,
   type TerminalLocation,
-} from "#lib/shared/terminal/location.helper";
+  terminalPath,
+} from "#modules/routes/terminal/location.helper";
 import { selectedRowAtom, scrollTopAtom } from "#terminal/atoms/tree.atom";
 import { sendToDesk } from "#terminal/browser/desk.browser";
 

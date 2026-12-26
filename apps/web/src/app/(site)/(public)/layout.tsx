@@ -5,12 +5,12 @@ import { PublicServices } from "#components/public-services.component";
 import {
   feedAlternates,
   siteOrigin,
-} from "#lib/shared/routes/site-metadata.helper";
+} from "#modules/routes/site-metadata.helper";
 
-import { PublicShell } from "./_components/layout/public-shell.component";
 import { RingCursor } from "./_components/layout/ring-cursor.component";
 import { PageTransition } from "./_components/page-transition/page-transition.component";
-import { querySiteSummary } from "./_lib/site.service";
+import { querySiteSummary } from "./_services/site.service";
+import { PublicShell } from "./layout.client";
 
 import "lenis/dist/lenis.css";
 

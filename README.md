@@ -5,7 +5,7 @@ A personal site and single-owner CMS built with Next.js, StyleX, PostgreSQL and 
 ## Getting started
 
 Use the [pinned Bun version](./package.json), [just](https://just.systems/) and
-Docker Compose. Set a private `ADMIN_TOKEN` in `.env.development`. The Justfile
+Docker Compose. Set a private `AUTH_TOKEN` in `.env.development`. The Justfile
 loads local defaults from [.env.example](./.env.example).
 
 ```sh
@@ -31,6 +31,11 @@ Add custom rules to the [Oxlint plugin](./packages/oxlint-plugin/index.mts)
 and enable them in [oxlint.config.mts](./oxlint.config.mts). Linting this
 config runs `repo/check-doc` once for the whole repository. Use
 `bun run check-doc` to check documentation separately.
+
+[Oxlint suppressions](./oxlint-suppressions.json) track existing
+`no-restricted-globals` counts per file. After reducing a count, run
+`bun run lint --prune-suppressions` from the repository root and commit
+the updated file. Keep new violations out of the baseline.
 
 ### Rust commands
 

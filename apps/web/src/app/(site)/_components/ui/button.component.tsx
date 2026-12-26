@@ -93,7 +93,7 @@ export interface ButtonProps extends ComponentPropsWithRef<"button"> {
   loading?: boolean;
   magnetic?: boolean;
 }
-export default function Button({
+export function Button({
   children,
   xstyle,
   variant = "primary",

@@ -28,9 +28,9 @@ const styles = stylex.create({
 
 export const Header = ({
   title,
-  admin,
+  authenticated,
   home = false,
-}: Readonly<{ title: string; admin: boolean; home?: boolean }>) => {
+}: Readonly<{ title: string; authenticated: boolean; home?: boolean }>) => {
   const desk = useAtomValue(deskAtom);
   const enlarged = desk?.enlarged;
   const { playback, music } = useMusic();
@@ -43,7 +43,7 @@ export const Header = ({
           !home && styles.shortTitle,
         )}
       >
-        <Prompt admin={admin} reading={!home} />
+        <Prompt authenticated={authenticated} reading={!home} />
         {title}
       </h1>
       {home && playback?.error && (

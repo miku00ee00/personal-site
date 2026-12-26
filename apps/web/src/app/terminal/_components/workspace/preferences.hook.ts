@@ -1,7 +1,7 @@
 import { useAtom } from "jotai";
 
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
-import { paths } from "#lib/shared/terminal/location.helper";
+import { paths } from "#modules/routes/terminal/location.helper";
 import { sendToDesk } from "#terminal/browser/desk.browser";
 import { clockFormatAtom } from "#terminal/components/header/clock.atom";
 import type { TextFile } from "#terminal/helpers/files.helper";

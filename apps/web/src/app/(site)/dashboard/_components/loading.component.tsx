@@ -33,7 +33,7 @@ const styles = stylex.create({
     animationPlayState: "running",
   },
 });
-export default function Loading({
+export function Loading({
   compact = false,
   tone = "default",
   xstyle,

@@ -1,4 +1,4 @@
-import { queryLlms } from "#lib/server/content/public-files.service";
+import { queryLlms } from "#modules/content/public-files.service";
 
 export async function GET(): Promise<Response> {
   return new Response(await queryLlms(), {

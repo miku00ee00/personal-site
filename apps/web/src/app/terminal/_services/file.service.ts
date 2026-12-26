@@ -6,17 +6,18 @@ import {
   resolveRobots,
   resolveSitemap,
 } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
+import { notFound } from "next/navigation";
 
-import { queryConfig } from "#lib/server/config/config.service";
+import { LIKES, SITE, VISITS } from "#modules/config";
+import { queryConfig } from "#modules/config/config.service";
 import {
   queryFeed,
   queryLlms,
   querySitemap,
-} from "#lib/server/content/public-files.service";
-import { LIKES, SITE, VISITS } from "#lib/shared/config";
-import { ROUTES } from "#lib/shared/routes/routes.const";
-import { robots } from "#lib/shared/routes/site-metadata.helper";
-import { paths } from "#lib/shared/terminal/location.helper";
+} from "#modules/content/public-files.service";
+import { ROUTES } from "#modules/routes/routes.const";
+import { robots } from "#modules/routes/site-metadata.helper";
+import { paths, resolveFile } from "#modules/routes/terminal/location.helper";
 import {
   environmentText,
   publicEnvironment,
@@ -40,11 +41,12 @@ export const queryShellSettings = async () => {
   };
 };
 
-export const readFile = async (path: string, admin: boolean) => {
-  switch (path) {
-    case paths.preferences:
-    case paths.newNote:
-      return localFile(path);
+export const readFile = async (path: string, authenticated: boolean) => {
+  const resource = resolveFile(path);
+  if (!resource) notFound();
+  if (resource.type === "local") return localFile(resource.path);
+  if (resource.type !== "virtual") return readPublishedFile(path, resource);
+  switch (resource.path) {
     case paths.help:
       return textFile(path, helpText);
     case paths.readme:
@@ -54,7 +56,7 @@ export const readFile = async (path: string, admin: boolean) => {
         ? { ...textFile(path, readme), author }
         : textFile(
             path,
-            environmentText(publicEnvironment(author, admin, title)),
+            environmentText(publicEnvironment(author, authenticated, title)),
           );
     }
     case paths.likes:
@@ -62,28 +64,30 @@ export const readFile = async (path: string, admin: boolean) => {
     case paths.views:
       return textFile(path, visitsText(await queryConfig(VISITS)));
   }
-
-  return readPublishedFile(path);
 };
 
-export const readPublishedFile = async (path: string) => {
-  switch (`/${path}`) {
-    case ROUTES.LLMS:
-      return textFile(path, await queryLlms());
-    case ROUTES.RSS:
-      return textFile(path, await queryFeed());
-    case ROUTES.ROBOTS:
-      return textFile(path, resolveRobots(robots));
-    case ROUTES.SITEMAP:
-      return textFile(path, resolveSitemap(await querySitemap()));
-    case ROUTES.FAVICON:
-      return textFile(
-        path,
-        await readText(join(process.cwd(), "public/favicon.svg"), "utf8"),
-      );
+export const readPublishedFile = async (
+  path: string,
+  resource = resolveFile(path),
+) => {
+  if (resource?.type === "public") {
+    switch (resource.href) {
+      case ROUTES.LLMS:
+        return textFile(path, await queryLlms());
+      case ROUTES.RSS:
+        return textFile(path, await queryFeed());
+      case ROUTES.ROBOTS:
+        return textFile(path, resolveRobots(robots));
+      case ROUTES.SITEMAP:
+        return textFile(path, resolveSitemap(await querySitemap()));
+      case ROUTES.FAVICON:
+        return textFile(
+          path,
+          await readText(join(process.cwd(), "public/favicon.svg"), "utf8"),
+        );
+    }
   }
-  return (
-    (await queryTerminalDocument(path)) ??
-    textFile(path, "File no longer available.", "document.md")
-  );
+  const document =
+    resource && "id" in resource ? await queryTerminalDocument(resource) : null;
+  return document ?? textFile(path, "File no longer available.", "document.md");
 };

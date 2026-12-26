@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
 
-import { emptyGuestbookDraft } from "#lib/shared/desk/desk.schema";
-
 import { draftText, parseDraft } from "./draft.helper";
+import { emptyGuestbookDraft } from "./draft.schema";
 
 test("local draft files preserve multiline notes and incomplete drafts", () => {
   for (const draft of [

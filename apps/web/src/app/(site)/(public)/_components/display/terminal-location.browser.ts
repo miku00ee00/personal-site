@@ -2,7 +2,7 @@ import {
   parseTerminalHash,
   terminalHash,
   type TerminalLocation,
-} from "#lib/shared/terminal/location.helper";
+} from "#modules/routes/terminal/location.helper";
 
 const changed = "terminal-location";
 

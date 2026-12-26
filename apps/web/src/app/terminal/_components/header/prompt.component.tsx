@@ -10,15 +10,17 @@ const styles = stylex.create({
 });
 
 export const Prompt = ({
-  admin,
+  authenticated,
   cwd = "",
   reading,
-}: Readonly<{ admin: boolean; cwd?: string; reading?: boolean }>) => (
+}: Readonly<{ authenticated: boolean; cwd?: string; reading?: boolean }>) => (
   <span
     {...stylex.props(styles.prompt, reading && styles.shortPrompt)}
     aria-hidden="true"
   >
-    <b {...stylex.props(common.green)}>{admin ? "admin" : "guest"}@nest</b>:
-    <strong {...stylex.props(common.blue)}>~{cwd && `/${cwd}`}</strong>${" "}
+    <b {...stylex.props(common.green)}>
+      {authenticated ? "admin" : "guest"}@nest
+    </b>
+    :<strong {...stylex.props(common.blue)}>~{cwd && `/${cwd}`}</strong>${" "}
   </span>
 );

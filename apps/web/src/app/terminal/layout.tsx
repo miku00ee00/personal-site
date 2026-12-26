@@ -5,12 +5,12 @@ import { headers } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 
 import { PublicServices } from "#components/public-services.component";
-import { ROUTES } from "#lib/shared/routes/routes.const";
+import { ROUTES } from "#modules/routes/routes.const";
 import {
   birdIcons,
   pageAlternates,
   siteOrigin,
-} from "#lib/shared/routes/site-metadata.helper";
+} from "#modules/routes/site-metadata.helper";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
 
 import { LayoutServices, LayoutViewport } from "./layout.client";

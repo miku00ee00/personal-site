@@ -72,7 +72,7 @@ interface Props extends ComponentPropsWithRef<"input"> {
   label?: string;
   emphasized?: boolean;
 }
-export default function Input({
+export function Input({
   controlSize = "md",
   invalid,
   xstyle,

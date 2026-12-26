@@ -40,7 +40,7 @@ const styles = stylex.create({
   },
 });
 
-export default function ModalProvider({ children }: { children: ReactNode }) {
+export function ModalProvider({ children }: { children: ReactNode }) {
   const { modals, close, value } = useModalStack();
   return (
     <ModalContext.Provider value={value}>

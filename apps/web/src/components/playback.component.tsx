@@ -5,7 +5,7 @@ import { useLayoutEffect } from "react";
 
 import { playbackAtom } from "#atoms/audio/playback.atom";
 import { useRecordPlayer } from "#hooks/audio/record-player.hook";
-import type { AudioTrack } from "#lib/shared/audio/audio.schema";
+import type { AudioTrack } from "#modules/audio/audio.schema";
 
 export function Playback({
   tracks,

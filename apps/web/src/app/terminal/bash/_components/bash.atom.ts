@@ -3,7 +3,7 @@ import { atom } from "jotai";
 type Line = {
   id: number;
   command: string;
-  admin: boolean;
+  authenticated: boolean;
   cwd: string;
   text: string;
 };

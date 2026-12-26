@@ -5,7 +5,11 @@
     "moduleResolution": "bundler",
     "types": ["bun", "node"],
     "paths": {
-      "#lib/*": ["./apps/web/src/lib/*"]
+      "#/*": ["./apps/web/src/*"],
+      "#modules/*": ["./apps/web/src/modules/*"],
+      "#db/*": ["./apps/web/src/modules/db/*"],
+      "#s3/*": ["./apps/web/src/modules/s3/*"],
+      "#env/*": ["./apps/web/src/modules/env/*"]
     },
     "skipLibCheck": true,
     "strict": true,
