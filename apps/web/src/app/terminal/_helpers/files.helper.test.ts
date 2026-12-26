@@ -115,6 +115,7 @@ test("local and virtual entries carry no content or source metadata", () => {
   for (const key of [
     paths.env,
     paths.readme,
+    paths.repository,
     paths.help,
     paths.likes,
     paths.views,

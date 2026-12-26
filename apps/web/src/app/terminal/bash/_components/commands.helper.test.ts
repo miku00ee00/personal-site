@@ -121,6 +121,14 @@ test("file completion preserves prefixes, case, Unicode and directory constraint
   expect(tab("cat read").matches).toEqual([]);
 });
 
+test("the repository shortcut is a readable file in the shell", async () => {
+  expect(await run("ls")).toContain("repository.url");
+  expect(tab("cat rep").value).toBe("cat repository.url ");
+  const ctx = context("posts");
+  await execute(ctx, "cat ../repository.url");
+  expect(ctx.readFile).toHaveBeenCalledWith("repository.url");
+});
+
 test("help, man, --help and completion expose the same commands", async () => {
   const help = await run("help");
   expect(await run("?")).toBe(help);

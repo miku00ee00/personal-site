@@ -7,7 +7,7 @@ import type { Entry } from "#terminal/helpers/filesystem.type";
 import { isDraft } from "../rows.helper";
 import type { NodeProps } from "../tree.type";
 import { Likes, Visits } from "./counter.component";
-import { Directory, File } from "./row.component";
+import { Directory, File, Repository } from "./row.component";
 import {
   Auth,
   Dashboard,
@@ -41,6 +41,7 @@ const render =
 
 // The first matching rule owns the entire row content.
 export const renders = [
+  render(and(isFile, hasKey(paths.repository)), Repository),
   render(and(isFile, hasKey(paths.likes)), Likes),
   render(and(isFile, hasKey(paths.views)), Visits),
   render(and(isFile, isDraft), NewNote),

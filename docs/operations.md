@@ -283,6 +283,8 @@ database. Both ask for confirmation.
   reloads the terminal, keeping the current directory but clearing shell history.
 - Tree and `ls` always list the virtual `.env` and local `.nestrc` files.
   The virtual environment contains only public site data.
+- In Tree, click `repository.url` or select it and press Enter to open the
+  site repository in a new tab. Run `cat repository.url` to print the URL.
 - Expand `guestbook/` to see all published notes. The local draft is excluded from the count.
   The [directory](../apps/web/src/app/terminal/_helpers/filesystem.helper.ts) links files to
   Less or Vim. The first matching [renderer](../apps/web/src/app/terminal/tree/_components/renders/index.tsx)

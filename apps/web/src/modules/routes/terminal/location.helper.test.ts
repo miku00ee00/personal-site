@@ -15,6 +15,7 @@ test.each([
   "/less/posts/post_1",
   "/less/thoughts/entry-1",
   "/less/README.md",
+  "/less/repository.url",
   "/vim/guestbook/new.md",
   "/vim/.nestrc",
   "/vim",
@@ -82,6 +83,10 @@ test("file paths resolve independently of directory metadata", () => {
   expect(resolveFile("likes.log")).toEqual({
     type: "virtual",
     path: "likes.log",
+  });
+  expect(resolveFile("repository.url")).toEqual({
+    type: "virtual",
+    path: "repository.url",
   });
   expect(resolveFile("robots.txt")).toEqual({
     type: "public",

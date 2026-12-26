@@ -15,7 +15,7 @@ import {
 } from "#/services/public-files.service";
 import { LIKES, SITE, VISITS } from "#modules/config";
 import { queryConfig } from "#modules/config/config.service";
-import { ROUTES } from "#modules/routes/routes.const";
+import { REPOSITORY_URL, ROUTES } from "#modules/routes/routes.const";
 import { robots } from "#modules/routes/site-metadata.helper";
 import { paths, resolveFile } from "#modules/routes/terminal/location.helper";
 import {
@@ -51,6 +51,8 @@ export const readFile = async (path: string, authenticated: boolean) => {
       textFile(path, "File no longer available.", "document.md")
     );
   switch (resource.path) {
+    case paths.repository:
+      return textFile(path, REPOSITORY_URL);
     case paths.help:
       return textFile(path, helpText);
     case paths.readme:

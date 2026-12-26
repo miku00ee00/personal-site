@@ -1,6 +1,7 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 
+import { REPOSITORY_URL, ROUTES } from "#modules/routes/routes.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
@@ -8,24 +9,41 @@ import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
-import { siteLayout } from "../../_design/layout.stylex";
 import { signature } from "../../_design/object-feedback.stylex";
 import { PublicLink } from "./public-link.component";
 import { useSignatureSize } from "./signature-size.hook";
 
 const styles = stylex.create({
-  link: {
+  root: {
     display: "inline-flex",
     alignItems: "center",
     minHeight: shape.touch,
-    gap: space.xs,
     fontFamily: font.mono,
     fontSize: {
       default: font.navigation,
-      [media.phone]: `min(15px, calc(max(100vw, ${siteLayout.minWidth}) * 0.0385))`,
+      [media.phone]: `clamp(${font.small}, 3.5vw, ${font.bodySize})`,
     },
     color: color.text,
     whiteSpace: "nowrap",
+  },
+  home: {
+    display: "inline-flex",
+    alignItems: "center",
+    minHeight: shape.touch,
+    gap: { default: space.xs, [media.phone]: space.xxs },
+  },
+  repository: {
+    marginInlineStart: "1ch",
+    lineHeight: shape.touch,
+    textDecorationLine: {
+      default: "none",
+      ":hover": "underline",
+      ":focus-visible": "underline",
+    },
+    textDecorationStyle: "wavy",
+    textDecorationThickness: "1px",
+    textDecorationColor: color.muted,
+    textUnderlineOffset: "0.25em",
   },
   copyright: {
     display: "inline-block",
@@ -33,7 +51,8 @@ const styles = stylex.create({
     transform: {
       default: "rotate(0deg)",
       [stylex.when.ancestor(":hover", signature)]: "rotate(360deg)",
-      [stylex.when.ancestor(":focus-visible", signature)]: "rotate(360deg)",
+      [stylex.when.ancestor(":has(:focus-visible)", signature)]:
+        "rotate(360deg)",
     },
     transitionProperty: "transform",
     transitionDuration: motionToken.slow,
@@ -52,7 +71,7 @@ const styles = stylex.create({
     width: {
       default: code,
       [stylex.when.ancestor(":hover", signature)]: design,
-      [stylex.when.ancestor(":focus-visible", signature)]: design,
+      [stylex.when.ancestor(":has(:focus-visible)", signature)]: design,
     },
   }),
   byline: {
@@ -81,12 +100,13 @@ const styles = stylex.create({
     transform: {
       default: "translateY(0)",
       [stylex.when.ancestor(":hover", signature)]: "translateY(100%)",
-      [stylex.when.ancestor(":focus-visible", signature)]: "translateY(100%)",
+      [stylex.when.ancestor(":has(:focus-visible)", signature)]:
+        "translateY(100%)",
     },
     opacity: {
       default: 1,
       [stylex.when.ancestor(":hover", signature)]: 0,
-      [stylex.when.ancestor(":focus-visible", signature)]: 0,
+      [stylex.when.ancestor(":has(:focus-visible)", signature)]: 0,
     },
   },
   design: {
@@ -98,12 +118,13 @@ const styles = stylex.create({
     transform: {
       default: "translateY(-100%)",
       [stylex.when.ancestor(":hover", signature)]: "translateY(0)",
-      [stylex.when.ancestor(":focus-visible", signature)]: "translateY(0)",
+      [stylex.when.ancestor(":has(:focus-visible)", signature)]:
+        "translateY(0)",
     },
     opacity: {
       default: 0,
       [stylex.when.ancestor(":hover", signature)]: 1,
-      [stylex.when.ancestor(":focus-visible", signature)]: 1,
+      [stylex.when.ancestor(":has(:focus-visible)", signature)]: 1,
     },
   },
 });
@@ -114,34 +135,49 @@ export function HomeSignature({
   const size = useSignatureSize();
 
   return (
-    <PublicLink
-      href="/"
-      aria-label={`Home — code and design by ${author}`}
-      aria-current={current ? "page" : undefined}
-      {...stylex.props(styles.link, signature, foundation.focus)}
-    >
-      <Magnetic>
-        <span aria-hidden="true" {...stylex.props(styles.copyright)}>
-          ©
-        </span>
-        <span
-          aria-hidden="true"
-          {...stylex.props(
-            styles.words,
-            styles.wordWidth(size.width.code, size.width.design),
-          )}
-        >
-          <span ref={size.code} {...stylex.props(styles.word, styles.code)}>
-            code
+    <div {...stylex.props(styles.root, signature)}>
+      <PublicLink
+        href={ROUTES.HOME}
+        aria-label="Home"
+        aria-current={current ? "page" : undefined}
+        {...stylex.props(styles.home, foundation.focus)}
+      >
+        <Magnetic compact>
+          <span aria-hidden="true" {...stylex.props(styles.copyright)}>
+            ©
           </span>
-          <span ref={size.design} {...stylex.props(styles.word, styles.design)}>
-            design
+          <span
+            aria-hidden="true"
+            {...stylex.props(
+              styles.words,
+              styles.wordWidth(size.width.code, size.width.design),
+            )}
+          >
+            <span ref={size.code} {...stylex.props(styles.word, styles.code)}>
+              code
+            </span>
+            <span
+              ref={size.design}
+              {...stylex.props(styles.word, styles.design)}
+            >
+              design
+            </span>
           </span>
-        </span>
-        <span aria-hidden="true" {...stylex.props(styles.byline)}>
-          by {author}
-        </span>
-      </Magnetic>
-    </PublicLink>
+          <span aria-hidden="true" {...stylex.props(styles.byline)}>
+            by
+          </span>
+        </Magnetic>
+      </PublicLink>
+      <a
+        href={REPOSITORY_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${author} — open the site repository on GitHub in a new tab`}
+        title="View the site repository on GitHub"
+        {...stylex.props(styles.byline, styles.repository, foundation.focus)}
+      >
+        {author}
+      </a>
+    </div>
   );
 }

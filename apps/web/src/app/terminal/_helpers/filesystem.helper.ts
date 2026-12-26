@@ -55,6 +55,7 @@ export const createDirectory = ({
   guestbook: readonly Note[];
 }>): readonly Entry[] => [
   file(paths.readme),
+  file(paths.repository),
   {
     kind: "directory",
     key: "posts",

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode, RefCallback } from "react";
 
-import { ROUTES } from "#modules/routes/routes.const";
+import { REPOSITORY_URL, ROUTES } from "#modules/routes/routes.const";
 import { sendToDesk } from "#terminal/browser/desk.browser";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
 import { common } from "#terminal/design/common.style";
@@ -20,6 +20,7 @@ const styles = stylex.create({
   },
   expanded: { scrollMarginBottom: "var(--line)" },
   file: { color: "inherit" },
+  repository: { flexGrow: 1 },
 });
 
 export const SiteLink = ({
@@ -38,6 +39,28 @@ export const SiteLink = ({
       {"->"}
     </a>
   ) : null;
+
+export const Repository = ({ node, ref }: FileProps) => (
+  <a
+    ref={ref}
+    href={REPOSITORY_URL}
+    title={REPOSITORY_URL}
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label={`Open ${node.name} on GitHub in a new tab`}
+    {...stylex.props(
+      common.control,
+      common.row,
+      row.trigger,
+      styles.repository,
+    )}
+  >
+    <span {...stylex.props(common.ellipsis)}>{node.name}</span>
+    <span aria-hidden {...stylex.props(row.action, styles.jump)}>
+      {"->"}
+    </span>
+  </a>
+);
 
 export const Directory = ({
   node,

@@ -1,3 +1,5 @@
+export const REPOSITORY_URL = "https://github.com/miku00ee00/personal-site";
+
 export const ROUTES = {
   // Public routes
   HOME: "/",

@@ -14,7 +14,7 @@
       stays open across navigation.
 - [ ] Refactor terminal keyboard handling and fix cases where keypresses are ignored.
 - [ ] Add a link to the terminal in the site navigation.
-- [ ] Link to the [GitHub repository](https://github.com/miku00ee00/personal-site) from the site.
+- [x] Link to the [GitHub repository](https://github.com/miku00ee00/personal-site) from the site.
 - [ ] Expand the site's theme system.
 - [ ] Make the desk lamp available to toggle on every site page.
 - [ ] Keep the curtain on by default for link navigation. Cover the old page,

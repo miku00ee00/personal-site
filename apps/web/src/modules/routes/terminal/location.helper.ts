@@ -21,6 +21,7 @@ export const publicFiles = [
 ] as const;
 export const paths = {
   readme: "README.md",
+  repository: "repository.url",
   likes: "likes.log",
   views: "views.log",
   help: "help.txt",
@@ -47,6 +48,7 @@ export const resolveFile = (path: string): Resource | undefined => {
     case paths.newNote:
       return { type: "local", path };
     case paths.readme:
+    case paths.repository:
     case paths.env:
     case paths.help:
     case paths.likes:

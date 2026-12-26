@@ -1,5 +1,6 @@
 "use client";
 
+import { REPOSITORY_URL } from "#modules/routes/routes.const";
 import { paths, resolveFile } from "#modules/routes/terminal/location.helper";
 import { cat } from "#terminal/actions/file.actions";
 import { useDraftFile } from "#terminal/components/guestbook/guestbook.hook";
@@ -39,6 +40,7 @@ const Bash = ({
   const env = publicEnvironment(site.author, authenticated, site.title);
   const text = {
     [paths.readme]: site.readme,
+    [paths.repository]: REPOSITORY_URL,
     [paths.help]: helpText,
     [paths.likes]: likesText(likes),
     [paths.views]: visitsText(visits),
