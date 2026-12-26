@@ -8,7 +8,7 @@ import {
 import { mapValues } from "es-toolkit";
 import * as z from "zod";
 
-import { mediaRowConfig, type CmsBlock } from "./blocknote.schema";
+import type { CmsBlock } from "./blocknote.schema";
 import { columnLayoutSchema } from "./column-layout.schema";
 import { linkMetadataSchema, webUrlSchema } from "./link-metadata.schema";
 
@@ -118,27 +118,6 @@ const blockSchema: z.ZodType<CmsBlock> = z.discriminatedUnion("type", [
       .partial()
       .extend({ url: z.union([z.literal(""), webUrlSchema]) }),
     children: z.array(z.never()).optional(),
-  }),
-  z.object({
-    id,
-    type: z.literal("mediaRow"),
-    props: z
-      .object({
-        columns: z.literal(mediaRowConfig.propSchema.columns.values).optional(),
-      })
-      .optional(),
-    children: children
-      .max(100)
-      .refine(
-        (children) =>
-          children.every(
-            (child) =>
-              ["image", "video", "audio", "file", "linkCard"].includes(
-                child.type ?? "",
-              ) && !child.children?.length,
-          ),
-        "Media rows only accept media and link cards.",
-      ),
   }),
   ...nativeBlocks,
 ]);

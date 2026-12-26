@@ -87,53 +87,7 @@ and TypeScript declarations in `target/wasm/`. The site builds independently.
 
 Keep `site` private with a dedicated table owner. Review [tables](../apps/web/src/modules/db/db.table.ts)
 and [views](../apps/web/src/modules/db/db.view.ts) and back up data before schema changes.
-Pause writes for upgrades. For older databases without post summaries, add
-nullable `title`, `character_count` and `excerpt` columns to `site.posts`.
-Backfill every post, including drafts, using
-[`postSaveSchema`](../apps/web/src/modules/content/post.schema.ts) before enforcing
-`NOT NULL`.
-Public queries filter by `status = 'show'`. When upgrading, update
-`site.statistics` before removing the old `site.published_posts` and
-`site.published_thoughts` views. Check external grants and dependencies first.
-
-<details>
-<summary>Upgrade an existing thoughts table without summaries</summary>
-
-Before `db:push` or building, verify `DATABASE_MIGRATION_URL` and run this once
-from the repository root if both columns are absent. The transaction uses the
-[save schema](../apps/web/src/modules/content/thought.schema.ts) for every
-thought, including drafts. It rolls back if any document fails validation.
-
-```sh
-bun --env-file=.env.example --env-file=.env.development - <<'TS'
-import { eq, sql } from "drizzle-orm";
-import { createDb } from "#db/db.factory";
-import { thoughts } from "#db/db.table";
-import { thoughtSaveSchema } from "#modules/content/thought.schema";
-
-const db = createDb(process.env.DATABASE_MIGRATION_URL, 1);
-try {
-  await db.transaction(async (tx) => {
-    await tx.execute(sql`alter table ${thoughts} add column character_count integer, add column excerpt text`);
-    const { id, content, status, published_at } = thoughts;
-    const rows = await tx.select({ id, content, status, published_at }).from(thoughts);
-    for (const row of rows) {
-      const { character_count, excerpt } = thoughtSaveSchema.parse(row);
-      await tx.update(thoughts).set({ character_count, excerpt }).where(eq(id, row.id));
-    }
-    await tx.execute(sql`alter table ${thoughts} alter column character_count set not null,
-      alter column excerpt set not null`);
-  });
-} finally {
-  await db.$client.end();
-}
-TS
-```
-
-Check that the public count and excerpts match visible entries. Deploy the
-updated app before resuming writes.
-
-</details>
+Pause writes during schema changes. Public queries filter by `status = 'show'`.
 
 Use the [seed script](../scripts/seed.ts) as a reference for imports. Direct SQL
 writes bypass document and visibility validation.
@@ -235,65 +189,6 @@ bun run start
 Check both tracks in Dashboard → Homepage and test playback. The guarded seed
 also creates welcome entries, statistics and the guestbook. Never reset an
 existing installation to upgrade it.
-
-### Upgrade from desk.configuration
-
-1. Pause admin, import and other writes. Keep the previous build. Back up
-   PostgreSQL and take a versioned bucket snapshot. Keep backups private.
-   Use the schema owner for the upgrade. Confirm both database URLs refer
-   to the same database and verify the storage target.
-2. Inspect legacy keys and objects. The [migration](../scripts/migrate-configs.ts)
-   defaults to a read-only preflight. It checks IDs, canonical paths, nonempty
-   media, spectrum and declared captions and refuses
-   conflicting manifests or configuration. Review legacy titles and artists
-   for private data before publishing. Resolve URL-only records manually by
-   verifying the original files and recording paths relative to `audio/`.
-   Restore missing media from backup. For missing built-ins, inspect their
-   directories first, run `bun run storage:audio` and repeat preflight.
-3. Review the reported missing manifests and keys. Apply once, then run the
-   check again. Expect both lists to be empty.
-
-```sh
-umask 077
-backup=$(mktemp -d)
-pg_dump -Fc "$DATABASE_MIGRATION_URL" -f "$backup/site.dump"
-psql "$DATABASE_MIGRATION_URL" -c "select current_database(), key from site.configs order by key"
-aws --endpoint-url "$S3_ENDPOINT" s3 ls "s3://$S3_BUCKET/audio/" --recursive
-bun --conditions=react-server scripts/migrate-configs.ts
-bun --conditions=react-server scripts/migrate-guestbook.ts
-# After checking the plan and backups
-bun --conditions=react-server scripts/migrate-configs.ts --apply
-bun --conditions=react-server scripts/migrate-guestbook.ts --apply
-bun --conditions=react-server scripts/migrate-configs.ts
-```
-
-For a guestbook-only upgrade, use the same backup and write pause and run
-only the [guestbook migration](../scripts/migrate-guestbook.ts) twice, first
-without and then with `--apply`. It archives the original object under
-`desk.guestbook.legacy`, copies only visible entries into the array and
-replaces the statistics view in one transaction. Repeated runs keep the array.
-Keep the archive private.
-
-Use a configured AWS CLI profile for the listing. The script imports the intro
-from `desk.configuration.items` into `site`, using defaults for missing fields.
-Old selections, display overrides and custom book and letter text remain in the
-legacy row only. **Review every S3 recording before deployment.** All complete
-recordings will be public, including previously unselected tracks.
-
-S3 and PostgreSQL commit independently. The script conditionally creates and
-verifies manifests, then rechecks the input and inserts the missing site row under
-a table lock in one transaction. After interruption fix the reported cause
-and repeat preflight and apply. Matching data is reused. Retain old rows and
-media for rollback. No startup migration or automatic cleanup runs.
-
-Build and deploy with a fresh Next cache, purge any CDN copies and check
-the home page, RSS, Terminal, guestbook, counts, admin access and playlist
-before resuming writes. To roll back while writes are paused, restore the
-pre-upgrade database dump (including the guestbook and statistics view),
-restore the previous build and purge its caches.
-If writes resumed, pause again, restore the dump to a separate database with
-`pg_restore -d "$RESTORE_URL" "$backup/site.dump"` and reconcile later changes
-and bucket versions before switching. Review cleanup separately.
 
 ### Storage maintenance
 

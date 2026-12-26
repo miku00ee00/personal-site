@@ -9,7 +9,6 @@ import * as stylex from "@stylexjs/stylex";
 import {
   linkCardConfig,
   type LinkCardProps,
-  mediaRowConfig,
 } from "#modules/content/blocknote.schema";
 
 import { columnLayoutBlock } from "./column-layout.extension";
@@ -90,15 +89,10 @@ const linkCard = createBlockSpec(linkCardConfig, {
   render: (block) => renderLinkCard(block.props),
   toExternalHTML: (block) => renderLinkCard(block.props),
 })();
-const mediaRow = createBlockSpec(mediaRowConfig, {
-  render: () => ({ dom: document.createElement("span") }),
-  toExternalHTML: () => ({ dom: document.createElement("span") }),
-})();
 export const cmsSchema = BlockNoteSchema.create({
   blockSpecs: {
     ...defaultBlockSpecs,
     linkCard,
-    mediaRow,
     column: ColumnBlock,
     columnList: columnLayoutBlock,
   },

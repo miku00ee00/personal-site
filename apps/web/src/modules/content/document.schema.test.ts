@@ -1,10 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  documentText,
-  documentTitle,
-  migrateMediaRows,
-} from "./document.helper";
+import { documentText, documentTitle } from "./document.helper";
 import { documentSchema, type BlockDocument } from "./document.schema";
 import { webUrlSchema } from "./link-metadata.schema";
 import { postSaveSchema } from "./post.schema";
@@ -131,9 +127,7 @@ describe("BlockNote content boundaries", () => {
     expect(documentSchema.safeParse([table]).success).toBe(true);
   });
   test("rejects unsupported blocks and executable URLs", () => {
-    expect(
-      documentSchema.safeParse([{ type: "legacyDirective" }]).success,
-    ).toBe(false);
+    expect(documentSchema.safeParse([{ type: "unknown" }]).success).toBe(false);
     expect(
       documentSchema.safeParse([
         { type: "image", props: { url: "javascript:alert(1)" } },
@@ -215,24 +209,16 @@ describe("BlockNote content boundaries", () => {
   });
 });
 
-describe("media rows and link cards", () => {
-  test("round trips mixed rows and draft link cards", () => {
+describe("link cards", () => {
+  test("round trips saved and draft link cards", () => {
     const source: BlockDocument = [
       {
-        type: "mediaRow",
-        props: { columns: 3 },
-        children: [
-          { type: "image", props: { url: "https://example.com/photo.png" } },
-          {
-            type: "linkCard",
-            props: {
-              url: "https://example.com",
-              title: "Example",
-              description: "A useful website",
-            },
-          },
-          { type: "audio", props: { url: "https://example.com/audio.mp3" } },
-        ],
+        type: "linkCard",
+        props: {
+          url: "https://example.com",
+          title: "Example",
+          description: "A useful website",
+        },
       },
     ];
     expect(documentSchema.parse(JSON.parse(JSON.stringify(source)))).toEqual(
@@ -246,20 +232,7 @@ describe("media rows and link cards", () => {
     for (const text of ["", "notes", "https://", "javascript:alert(1)"])
       expect(webUrlSchema.safeParse(text).success).toBe(false);
   });
-  test("rejects nested rows, text children, unsupported columns and unsafe card URLs", () => {
-    for (const children of [
-      [{ type: "paragraph", content: "Text" }],
-      [{ type: "mediaRow", children: [] }],
-    ]) {
-      expect(
-        documentSchema.safeParse([{ type: "mediaRow", children }]).success,
-      ).toBe(false);
-    }
-    expect(
-      documentSchema.safeParse([
-        { type: "mediaRow", props: { columns: 4 }, children: [] },
-      ]).success,
-    ).toBe(false);
+  test("rejects unsafe card URLs", () => {
     for (const props of [
       { url: "javascript:alert(1)" },
       { url: "https://example.com", image: "javascript:alert(1)" },
@@ -272,48 +245,6 @@ describe("media rows and link cards", () => {
 });
 
 describe("native columns", () => {
-  test("migrates legacy rows without losing media, order, or column counts", () => {
-    const source: BlockDocument = [
-      {
-        type: "mediaRow",
-        id: "row",
-        props: { columns: 2 },
-        children: [
-          {
-            type: "image",
-            id: "photo",
-            props: { url: "https://example.com/photo.png" },
-          },
-          {
-            type: "linkCard",
-            id: "link",
-            props: { url: "https://example.com" },
-          },
-          {
-            type: "audio",
-            id: "audio",
-            props: { url: "https://example.com/audio.mp3" },
-          },
-        ],
-      },
-    ];
-    const migrated = documentSchema.parse(migrateMediaRows(source));
-    expect(migrated.map((block) => block.type)).toEqual([
-      "columnList",
-      "columnList",
-    ]);
-    expect(
-      migrated.flatMap((row) =>
-        row.children?.flatMap((column) =>
-          column.children?.map((child) => child.id),
-        ),
-      ),
-    ).toEqual(["photo", "link", "audio", undefined]);
-    expect(documentSchema.parse(JSON.parse(JSON.stringify(migrated)))).toEqual(
-      migrated,
-    );
-    expect(source[0].type).toBe("mediaRow");
-  });
   test("rejects orphan columns, invalid widths and malformed column lists", () => {
     expect(
       documentSchema.safeParse([

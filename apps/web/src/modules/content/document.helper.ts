@@ -41,25 +41,3 @@ export const documentTitle = (blocks: readonly CmsBlock[]): string => {
 
 export const countCharacters = (text: string) =>
   Array.from(text.replace(/\s/gu, "")).length;
-
-// Convert the retired row format to the official column structure on edit.
-export const migrateMediaRows = (blocks: readonly CmsBlock[]): CmsBlock[] =>
-  blocks.flatMap((block) => {
-    const children = migrateMediaRows(block.children ?? []);
-    if (block.type !== "mediaRow") return [{ ...block, children }];
-    const columns = block.props?.columns ?? 2;
-    return Array.from(
-      { length: Math.ceil(children.length / columns) },
-      (_, index): CmsBlock => ({
-        ...(index === 0 && block.id ? { id: block.id } : {}),
-        type: "columnList",
-        children: Array.from({ length: columns }, (_, offset): CmsBlock => ({
-          type: "column",
-          props: { width: 1 },
-          children: [
-            children[index * columns + offset] ?? { type: "paragraph" },
-          ],
-        })),
-      }),
-    );
-  });

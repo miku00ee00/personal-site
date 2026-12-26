@@ -2,13 +2,12 @@ import { useEffect, useState } from "react";
 
 import { readSpectrum, type RecordSpectrumData } from "./spectrum.helper";
 
-export function useRecordSpectrum(src: string | null) {
+export function useRecordSpectrum(src: string) {
   const [loaded, setLoaded] = useState<Readonly<{
-    src: string | null;
+    src: string;
     data: RecordSpectrumData;
   }> | null>(null);
   useEffect(() => {
-    if (!src) return;
     const controller = new AbortController();
     const load = async () => {
       try {

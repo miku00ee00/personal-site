@@ -184,28 +184,19 @@ describe("public article documents", () => {
 });
 
 describe("custom content HTML", () => {
-  test("exports mixed rows, safe card links and image preview buttons", async () => {
+  test("exports safe card links and image preview buttons", async () => {
     const html = await renderDocument([
+      { type: "image", props: { url: "https://example.com/image.png" } },
       {
-        type: "mediaRow",
-        props: { columns: 3 },
-        children: [
-          { type: "image", props: { url: "https://example.com/image.png" } },
-          {
-            type: "linkCard",
-            props: {
-              url: "https://example.com",
-              title: "<script>Card</script>",
-              description: "Description",
-              image: "https://example.com/cover.png",
-            },
-          },
-          { type: "video", props: { url: "https://example.com/video.mp4" } },
-        ],
+        type: "linkCard",
+        props: {
+          url: "https://example.com",
+          title: "<script>Card</script>",
+          description: "Description",
+          image: "https://example.com/cover.png",
+        },
       },
     ]);
-    expect(html).toContain('data-content-type="mediaRow"');
-    expect(html).toContain('data-columns="3"');
     expect(html).toContain('data-content-type="linkCard"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain("&lt;script&gt;Card&lt;/script&gt;");

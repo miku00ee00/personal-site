@@ -30,17 +30,27 @@ test("terminal Markdown preserves hierarchy, inline styles and literal code", ()
   ]);
 });
 
-test("only authored images produce previews, including inside a media row", () => {
+test("only authored images produce previews, including inside a column", () => {
   const url = "https://example.com/photo.jpg";
   const caption = "夜";
   const source = `![${caption}](${url})`;
   const result = terminalMarkdown([
     { type: "paragraph", content: source },
     {
-      type: "mediaRow",
-      children: [{ type: "image", props: { url, caption } }],
+      type: "columnList",
+      children: [
+        {
+          type: "column",
+          children: [{ type: "image", props: { url, caption } }],
+        },
+        {
+          type: "column",
+          children: [
+            { type: "image", props: { url: "mailto:test@example.com" } },
+          ],
+        },
+      ],
     },
-    { type: "image", props: { url: "mailto:test@example.com" } },
   ]);
   expect(result[0].image).toBeUndefined();
   expect(result[1]).toMatchObject({

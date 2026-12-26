@@ -19,11 +19,6 @@ export const linkCardConfig = {
     icon: { default: "" },
   },
 } as const;
-export const mediaRowConfig = {
-  type: "mediaRow",
-  content: "none",
-  propSchema: { columns: { default: 2, values: [2, 3] } },
-} as const;
 export type LinkCardProps = Readonly<{
   url: string;
   title: string;
@@ -41,7 +36,6 @@ type CmsBlockSchema = DefaultBlockSchema &
       propSchema: typeof columnLayoutProps;
     };
     linkCard: typeof linkCardConfig;
-    mediaRow: typeof mediaRowConfig;
   };
 export type CmsEditor = BlockNoteEditor<CmsBlockSchema>;
 export type CmsBlock = PartialBlock<CmsBlockSchema>;

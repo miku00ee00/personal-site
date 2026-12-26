@@ -104,7 +104,6 @@ const markdown = (block: CmsBlock, number: number): SourceBlock => {
     case "table":
     case "column":
     case "columnList":
-    case "mediaRow":
     case undefined:
       return { text };
   }

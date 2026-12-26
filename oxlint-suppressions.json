@@ -66,7 +66,7 @@
   },
   "apps/web/src/app/(site)/_components/blocknote/blocknote.schema.ts": {
     "no-restricted-globals": {
-      "count": 8
+      "count": 6
     }
   },
   "apps/web/src/app/(site)/_components/blocknote/code-block.helper.ts": {
@@ -237,16 +237,6 @@
   "apps/web/src/hooks/audio/record-player.hook.ts": {
     "no-restricted-globals": {
       "count": 5
-    }
-  },
-  "scripts/migrate-configs.ts": {
-    "no-restricted-globals": {
-      "count": 1
-    }
-  },
-  "scripts/migrate-guestbook.ts": {
-    "no-restricted-globals": {
-      "count": 1
     }
   },
   "scripts/seed.ts": {

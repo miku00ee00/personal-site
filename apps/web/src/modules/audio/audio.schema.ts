@@ -18,7 +18,7 @@ export type AudioTrack = Readonly<{
   src: string;
   duration: number;
   descriptionSrc: string | null;
-  spectrumSrc: string | null;
+  spectrumSrc: string;
 }>;
 
 export const sourceContentType = (name: string) => {

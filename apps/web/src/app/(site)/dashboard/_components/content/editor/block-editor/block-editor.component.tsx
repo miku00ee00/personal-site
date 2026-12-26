@@ -24,7 +24,6 @@ import { Columns3 } from "lucide-react";
 import { toast } from "sonner";
 
 import { uploadFile } from "#dashboard/browser/file-transfer.browser";
-import { migrateMediaRows } from "#modules/content/document.helper";
 import type { BlockDocument } from "#modules/content/document.schema";
 import { defaultDictionary } from "#modules/dictionary";
 import { blocknoteStyles } from "#site/components/blocknote/document.style";
@@ -51,7 +50,6 @@ export function BlockEditor({
   onUploadChange: (change: number) => void;
 }>) {
   const theme = useResolvedTheme();
-  const blocks = editable ? migrateMediaRows(initialContent) : initialContent;
   const editor = useCreateBlockNote({
     schema: editableCmsSchema,
     extensions: [
@@ -59,7 +57,7 @@ export function BlockEditor({
     ],
     dropCursor: multiColumnDropCursor,
     dictionary: { ...en, multi_column: columnLocales.en },
-    initialContent: blocks.length ? blocks : undefined,
+    initialContent: initialContent.length ? initialContent : undefined,
     uploadFile: async (file) => {
       onUploadChange(1);
       try {

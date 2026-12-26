@@ -45,7 +45,7 @@ export function RecordSpectrum({
   audioRef: RefObject<HTMLAudioElement | null>;
   playing: boolean;
   compact?: boolean;
-  src: string | null;
+  src: string;
 }>) {
   const data = useRecordSpectrum(src);
   const pathRef = useRef<SVGPathElement>(null);

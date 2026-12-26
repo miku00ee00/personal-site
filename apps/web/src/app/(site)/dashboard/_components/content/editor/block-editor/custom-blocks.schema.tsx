@@ -11,10 +11,7 @@ import { ExternalLink, Globe2, Pencil, Check, RotateCw } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 
-import {
-  linkCardConfig,
-  mediaRowConfig,
-} from "#modules/content/blocknote.schema";
+import { linkCardConfig } from "#modules/content/blocknote.schema";
 import { defaultDictionary } from "#modules/dictionary";
 import { cmsSchema } from "#site/components/blocknote/blocknote.schema";
 import { columnLayoutBlock } from "#site/components/blocknote/column-layout.extension";
@@ -140,10 +137,6 @@ export const editableCmsSchema = BlockNoteSchema.create({
     columnList: columnLayoutBlock,
     linkCard: createReactBlockSpec(linkCardConfig, {
       render: LinkCardEditor,
-    })(),
-    // Keep previously saved rows readable; new editing uses native blocks.
-    mediaRow: createReactBlockSpec(mediaRowConfig, {
-      render: () => <span />,
     })(),
   },
 });

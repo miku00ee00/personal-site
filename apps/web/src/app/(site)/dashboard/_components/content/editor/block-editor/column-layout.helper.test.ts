@@ -57,7 +57,7 @@ describe("column layout settings", () => {
     expect(widths[2]).toBeCloseTo(20);
     expect(columnPercentages(columns)).toEqual([25, 50, 25]);
   });
-  test("round trips layout settings, defaults old rows, and rejects invalid input", () => {
+  test("round trips layout settings, applies layout defaults, and rejects invalid input", () => {
     const props = {
       gap: 24,
       mediaLayout: "wide",

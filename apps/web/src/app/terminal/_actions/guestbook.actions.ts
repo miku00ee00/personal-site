@@ -27,7 +27,7 @@ export const submitGuestbook = async (
       set: { value: sql`excluded.value || ${configs.value}` },
       setWhere: sql`jsonb_typeof(${configs.value}) = 'array'`,
     });
-  if (!rowCount) throw new Error("Migrate the guestbook before publishing.");
+  if (!rowCount) throw new Error("Invalid guestbook data.");
   updateTag(CACHE_TAGS.config(GUESTBOOK));
   return entry;
 };
