@@ -11,7 +11,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { ENV } from "#env/env.service";
 
-import { bucket, s3 } from "./s3.instance";
+import { bucket, s3, uploadSigner } from "./s3.instance";
 
 /**
  * Upload signatures expire after 15 minutes.
@@ -82,7 +82,7 @@ export const deleteObject = (key: string) =>
 
 export const getSignedUploadUrl = (key: string, size: number, type: string) =>
   getSignedUrl(
-    s3,
+    uploadSigner,
     new PutObjectCommand({
       ...objectParams(key),
       IfNoneMatch: "*",

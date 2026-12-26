@@ -4,30 +4,29 @@ services:
   # One proxy project serves the separate site projects for all linked worktrees.
   caddy:
     profiles: [proxy]
-    image: caddy:2.11.9-alpine
-    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443"]
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443", "127.0.0.1:5432:5432"]
+    networks: [default, backends]
     # Docker resolves container names. Never forward missing sites to host DNS.
     dns: 127.0.0.1
-    configs:
-      - source: proxy
-        target: /etc/caddy/Caddyfile
     volumes: ["certificates:/data"]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/data/caddy/pki/authorities/local/root.crt"]
+      interval: 1s
+      retries: 10
 
   web:
     profiles: [site]
     # A unique container name prevents duplicate domains from routing to two sites.
-    container_name: ${DEV_DOMAIN:-${SITE_WORKTREE}.localhost}.internal
+    container_name: ${DEV_ID:-${SITE_WORKTREE}}.web.localhost.internal
     networks: [default, proxy]
     build:
       context: .
       args:
         DEV_UID: ${DEV_UID}
     init: true
-    depends_on:
-      postgres:
-        condition: service_healthy
-      storage:
-        condition: service_healthy
     environment:
       AUTH_TOKEN: ${AUTH_TOKEN}
       NEXT_PUBLIC_APP_TIMEZONE: ${NEXT_PUBLIC_APP_TIMEZONE}
@@ -35,8 +34,9 @@ services:
       DB_DELAY_MS: ${DB_DELAY_MS:-0}
       DATABASE_URL: &database postgresql://site:site-local@postgres:5432/personal_site
       DATABASE_MIGRATION_URL: *database
-      S3_ENDPOINT: http://storage.localhost:${SITE_S3_PORT}
-      S3_PUBLIC_URL: http://storage.localhost:${SITE_S3_PORT}/personal-site
+      S3_ENDPOINT: http://storage:8333
+      S3_PRESIGN_ENDPOINT: https://${DEV_ID:-${SITE_WORKTREE}}.s3.localhost
+      S3_PUBLIC_URL: https://${DEV_ID:-${SITE_WORKTREE}}.s3.localhost/personal-site
       S3_BUCKET: personal-site
       S3_REGION: us-east-1
       S3_FORCE_PATH_STYLE: "true"
@@ -48,7 +48,6 @@ services:
       - modules:/workspace/node_modules
       - next:/workspace/apps/web/.next
       - target:/workspace/target
-    ports: ["127.0.0.1:3000-3010:3000"]
     entrypoint:
       - /bin/sh
       - -ec
@@ -65,11 +64,19 @@ services:
             if [ "$$empty" = t ]; then bun run --cwd apps/web db:push; fi
             ;;
         esac
+        # Prerendered pages can contain absolute URLs for this worktree's bucket.
+        next=apps/web/.next
+        if [ "$$1" = preview ]; then
+          if [ -s "$$next/BUILD_ID" ] && [ -s "$$next/prerender-manifest.json" ] &&
+            grep -Fxq "$$S3_PUBLIC_URL" "$$next/s3-url" 2>/dev/null; then exit 0; fi
+          set -- build
+        fi
         case "$$1" in
           dev) bun scripts/generate-code-languages.mts ;;
-          preview)
-            if [ -s apps/web/.next/BUILD_ID ] && [ -s apps/web/.next/prerender-manifest.json ]; then exit 0; fi
-            set -- build
+          build)
+            bun run --cwd apps/web "$$@"
+            echo "$$S3_PUBLIC_URL" > "$$next/s3-url"
+            exit 0
             ;;
         esac
         exec bun run --cwd apps/web "$$@"
@@ -89,7 +96,8 @@ services:
       POSTGRES_USER: site
       POSTGRES_PASSWORD: site-local
       POSTGRES_DB: personal_site
-    ports: ["127.0.0.1::5432"]
+    container_name: ${DEV_ID:-${SITE_WORKTREE}}.postgres.localhost.internal
+    networks: [default, data]
     volumes: ["postgres:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U site -d personal_site -h 127.0.0.1"]
@@ -100,24 +108,13 @@ services:
   storage:
     profiles: [site]
     image: chrislusf/seaweedfs:4.59
+    # Claim the PostgreSQL container name first when two checkouts race for one ID.
+    depends_on: [postgres]
     command:
       - mini
       - -s3.config=/s3.json
-      - -s3.port=${SITE_S3_PORT}
-      # SeaweedFS needs exact origins for the published web port range.
-      - "-s3.allowedOrigins=\
-        http://${DEV_DOMAIN:-${SITE_WORKTREE}.localhost},https://${DEV_DOMAIN:-${SITE_WORKTREE}.localhost},\
-        http://localhost:3000,http://127.0.0.1:3000,\
-        http://localhost:3001,http://127.0.0.1:3001,\
-        http://localhost:3002,http://127.0.0.1:3002,\
-        http://localhost:3003,http://127.0.0.1:3003,\
-        http://localhost:3004,http://127.0.0.1:3004,\
-        http://localhost:3005,http://127.0.0.1:3005,\
-        http://localhost:3006,http://127.0.0.1:3006,\
-        http://localhost:3007,http://127.0.0.1:3007,\
-        http://localhost:3008,http://127.0.0.1:3008,\
-        http://localhost:3009,http://127.0.0.1:3009,\
-        http://localhost:3010,http://127.0.0.1:3010"
+      - -s3.port=8333
+      - -s3.allowedOrigins=https://${DEV_ID:-${SITE_WORKTREE}}.web.localhost
     configs:
       - source: s3
         target: /s3.json
@@ -125,46 +122,16 @@ services:
       AWS_ACCESS_KEY_ID: site-local
       AWS_SECRET_ACCESS_KEY: site-local-storage
       S3_BUCKET: personal-site
-    ports: ["127.0.0.1:${SITE_S3_PORT}:${SITE_S3_PORT}"]
-    # The browser and the signer must use the same host and port.
-    networks:
-      default:
-        aliases: [storage.localhost]
+    container_name: ${DEV_ID:-${SITE_WORKTREE}}.s3.localhost.internal
+    networks: [default, data]
     volumes: ["storage:/data"]
     healthcheck:
-      test: curl -sS -o /dev/null http://127.0.0.1:${SITE_S3_PORT}/
+      test: curl -sS -o /dev/null http://127.0.0.1:8333/
       interval: 2s
       timeout: 3s
       retries: 30
 
 configs:
-  proxy:
-    content: |
-      {
-        skip_install_trust
-        on_demand_tls {
-          ask http://127.0.0.1:9080
-        }
-      }
-
-      # Only issue certificates for running local sites.
-      http://127.0.0.1:9080 {
-        bind 127.0.0.1
-        @site expression `{query.domain}.matches('^[a-z0-9-]+[.]localhost$$')`
-        handle @site {
-          rewrite * /favicon.svg
-          reverse_proxy {query.domain}.internal:3000
-        }
-        respond 403
-      }
-
-      http://*.localhost, https://*.localhost {
-        tls internal {
-          on_demand
-        }
-        reverse_proxy {host}.internal:3000
-      }
-
   s3:
     content: |
       {"identities": [{
@@ -173,6 +140,11 @@ configs:
       }]}
 
 networks:
+  # Keep other projects' postgres and storage DNS aliases off the web network.
+  backends: {}
+  data:
+    external: true
+    name: ${DEV_PROXY}_backends
   proxy:
     external: true
     name: ${DEV_PROXY}_default

@@ -5,13 +5,13 @@ web_files := "apps/web/**"
 [arg('args', help='Next.js build options. Run just start after the build completes.')]
 [group('development')]
 build *args: _dependencies
-    @{{ job }} --no-deps web build "$@"
+    @{{ job }} web build "$@"
 
 # Serve the production build, creating it first if missing
 [group('development')]
 start: _proxy
     @{{ job }} web preview
-    @SITE_WEB_COMMAND=start {{ launch }} up --no-deps --force-recreate --wait web
+    @SITE_WEB_COMMAND=start {{ launch }} up --force-recreate --wait web
     @just status
 
 # Explore Turbopack bundles or save a snapshot with --output
@@ -23,7 +23,7 @@ analyze port="4000" output="" *args:
     # Next's viewer listens on container loopback. Serve its static report on the published port.
     @if [ -z "{{ output }}" ]; then \
         echo "Analyzer: http://localhost:{{ port }}"; \
-        {{ compose }} run --rm --no-deps -p 127.0.0.1:{{ port }}:4000 --entrypoint node web \
+        {{ compose }} run --rm -p 127.0.0.1:{{ port }}:4000 --entrypoint node web \
             -e 'const serve = require("next/dist/compiled/serve-handler"); require("node:http").createServer((req, res) => serve(req, res, { public: "apps/web/.next/diagnostics/analyze" })).listen(4000)'; \
     fi
 

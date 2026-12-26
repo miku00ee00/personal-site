@@ -61,7 +61,7 @@ lint-fix +paths:
 # Apply the database schema
 [group('data')]
 db-push: _dependencies
-    @{{ job }} --no-deps web db:push
+    @{{ job }} web db:push
 
 # Erase site data and restore welcome entries
 [arg('args', help='Use --if-empty to skip a populated database. Without it, this erases site data.')]
@@ -79,5 +79,4 @@ db-seed:
 # Upload missing built-in tracks
 [group('data')]
 storage-audio:
-    # Bun resolves *.localhost to loopback even inside Docker.
-    {{ runner }}env S3_ENDPOINT=http://storage:{{ SITE_S3_PORT }} bun --conditions=react-server scripts/sync-audio.ts
+    {{ bun }} --conditions=react-server scripts/sync-audio.ts

@@ -5,20 +5,25 @@ A personal site and single-owner CMS built with Next.js, StyleX, PostgreSQL and 
 ## Getting started
 
 Install [just](https://just.systems/) and Docker with Compose. On Windows,
-use Docker Desktop with WSL 2 and run the commands inside WSL. Run `just up`
-to start Next.js, PostgreSQL, S3 and the project's Caddy proxy. Open `/auth`
-on the printed HTTP URL and sign in with `AUTH_TOKEN` from `.env.development`.
-The example token is public.
+use Docker Desktop with WSL 2 and run the commands inside WSL. Keep loopback
+ports 80, 443 and 5432 free for the shared proxy.
 
-Each checkout gets a random, persistent address such as `http://ab12cd34.localhost`.
-To choose one, set `DEV_DOMAIN=infra.localhost` in `.env.development` and run
-`just up` or `just start`. For passkeys, [enable local HTTPS](./docs/operations.md#local-domains).
+Run `just up`, then `just trust` once per machine to trust the project's local
+CA. See [local domains](./docs/operations.md#local-domains) for manual setup.
+Open `/auth` on the printed HTTPS site and sign in with `AUTH_TOKEN` from
+`.env.development`. The example token is public.
+
+Each worktree has a persistent ID for Web, S3 and PostgreSQL. To choose one,
+set `DEV_ID=infra` in `.env.development` and run `just up` or
+`just start`. The website will be at `https://infra.web.localhost`.
 
 ```sh
 just up         # Start this worktree
 just start      # Start a production preview, building it if missing
 just status     # Show health and connection URLs for all services
-just proxy-ca   # Export the project's public root certificate for HTTPS
+just trust      # Trust the local CA shared by linked worktrees
+just untrust    # Remove that trust
+just proxy-ca   # Export the public root certificate again
 just logs       # Follow all logs, or use just logs web
 just down       # Stop this worktree and keep its data
 just uninstall  # Confirm deletion of this worktree's containers, volumes and image
@@ -33,7 +38,7 @@ for details.
 
 Run `just` to list [tasks](./Justfile) or `just help test` for usage.
 Run `just up` for hot reload or `just start` for a production preview.
-The preview reuses the last build. After edits, run `just build && just start`
+The preview reuses the last build for this ID. After edits, run `just build && just start`
 to refresh it. Both commands and `just db-push` work with the server stopped.
 Checks and other data tasks use the running [web container](./Dockerfile).
 

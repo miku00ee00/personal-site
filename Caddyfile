@@ -1,0 +1,36 @@
+{
+	skip_install_trust
+	layer4 {
+		:5432 {
+			@pg postgres {
+				tls enabled
+			}
+			route @pg {
+				postgres_tls
+				subroute {
+					@db tls sni_regexp ^[a-z0-9-]+[.]postgres[.]localhost$
+					route @db {
+						tls
+						proxy {l4.tls.server_name}.internal:5432
+					}
+				}
+			}
+		}
+	}
+}
+
+*.web.localhost {
+	tls internal
+	reverse_proxy {host}.internal:3000
+}
+
+*.s3.localhost {
+	tls internal
+	reverse_proxy {host}.internal:8333
+}
+
+# Provision the certificate used by the PostgreSQL listener.
+*.postgres.localhost {
+	tls internal
+	respond 404
+}

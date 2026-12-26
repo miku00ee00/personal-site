@@ -10,7 +10,7 @@ Keep secrets out of Git and replace local credentials in production.
 - Rebuild after changing `NEXT_PUBLIC_APP_TIMEZONE`.
 - `db:push` needs a direct `DATABASE_MIGRATION_URL` to the same database as `DATABASE_URL`.
 - [Audio sync](../scripts/sync-audio.ts) loads all [server settings](../apps/web/src/modules/env/env.service.ts).
-  Both server and browser must reach `S3_PUBLIC_URL`.
+  In production, both server and browser must reach `S3_PUBLIC_URL`.
 
 ## Host development
 
@@ -29,9 +29,9 @@ the volumes or `just uninstall` to delete them.
   and generates editor languages. Run `just install`
   after changing dependencies in a running checkout.
 - `just build` uses a temporary container and writes to the worktree's Next.js
-  volume. It works even if the web server exited. `just start` builds a missing
-  preview before switching the web container to production. To preview later
-  edits, run `just build && just start`. Use `just up` to resume development.
+  volume. It works even if the web server exited. `just start` rebuilds the preview
+  when it is missing or the bucket URL changes. After source edits, run
+  `just build && just start`. Use `just up` to resume development.
 - Startup applies the schema only to an empty database. For later schema
   changes review the target and run `just db-push` explicitly. No seed runs
   automatically. See [Database](#database) for sample data.
@@ -42,34 +42,53 @@ the volumes or `just uninstall` to delete them.
 
 ### Local domains
 
-The [Compose file](../compose.yaml) defines two profiles. Each worktree runs
-its own `site` project. Linked worktrees share a single `proxy` project running
-Caddy on loopback ports 80 and 443. Keep those ports free. Each checkout saves its random
-domain in the ignored `.env.domain`. Set `DEV_DOMAIN=infra.localhost` in
-`.env.development` to override it, or run `DEV_DOMAIN=infra.localhost just up`
-for one launch. Use one lowercase DNS label before `.localhost`. Names must
-be unique and `storage.localhost` is reserved. Both modes use the same URL.
+Each [Compose](../compose.yaml) site saves its random ID in `.env.id`.
+Set `DEV_ID=infra` in `.env.development` or run `DEV_ID=infra just up` for one
+launch. Use a unique lowercase DNS label. Development and preview share these
+addresses.
 
-HTTP works immediately. For passkeys, run `just proxy-ca` after startup,
-trust the exported `dev-proxy-ca.pem` once on the browser's host (Windows
-when using WSL), and open the HTTPS URL from `just status`. The command
-only exports the public certificate. The last `just down` or `just uninstall`
-stops Caddy and keeps its certificate volume.
+| Service    | Example address                                            |
+| ---------- | ---------------------------------------------------------- |
+| Web        | `https://infra.web.localhost`                              |
+| S3 bucket  | `https://infra.s3.localhost/personal-site`                 |
+| PostgreSQL | `postgresql://site@infra.postgres.localhost/personal_site` |
 
-`just up`, `just start` and `just status` print the site URLs, a direct Next.js
-URL, a PostgreSQL URI without the password, and the S3 endpoint and bucket URL.
-Use the [local PostgreSQL password](../compose.yaml) when prompted. S3 clients
-need credentials to list the bucket.
+Linked worktrees share a [Caddy image with caddy-l4](../Dockerfile.proxy) on
+loopback ports 80, 443 and 5432. The [proxy](../Caddyfile) redirects HTTP to
+HTTPS, terminates TLS and routes by hostname. Containers use private service
+addresses without TLS. The last
+`just down` or `just uninstall` stops the proxy and keeps its certificate volume.
 
-Browsers share cookies across localhost ports. Use the named URLs to isolate
-sign-ins. SeaweedFS accepts uploads from both schemes on the worktree domain
-and the local web port range. Signed URLs use `storage.localhost` on the same
-port in the browser and Compose. If the path-derived port is occupied,
-export a free `SITE_S3_PORT` before startup and keep it stable for stored URLs.
+#### Trust the local CA
 
-For a read-only concurrency check, run `just up` in two worktrees. Open
-`/auth` on both domains, run `just down` in one and reload the other.
-The homepage and terminal count visits.
+`just up` and `just start` export only the public root to `dev-proxy-ca.pem`.
+Run [`just trust`](../scripts/proxy-trust.sh) once per machine. It grants TLS
+trust to certificates issued by this CA. Run `just untrust` to remove it
+before replacing the CA. Never share the certificate volume or its private keys.
+
+- macOS uses the login keychain. WSL 2 uses the Windows current user's
+  root store through `powershell.exe`.
+- Debian, Ubuntu and Fedora use the system store via `sudo`. For existing
+  Chromium and Firefox profiles, install `libnss3-tools` or `nss-tools` first.
+- For other browsers or platforms, import the PEM on the browser host.
+  Restart the browser if needed. CLI clients can use the PEM directly, e.g.
+  `curl --cacert dev-proxy-ca.pem https://infra.web.localhost/auth`.
+
+#### Service connections
+
+Use the complete URI from `just status` with a PostgreSQL client that sends
+TLS SNI. Run `psql` from the worktree root so `sslrootcert` resolves, or supply
+an absolute PEM path. The URI uses `hostaddr=127.0.0.1` to bypass DNS and
+keeps the hostname for routing and `sslmode=verify-full` verification.
+Use the [local database password](../compose.yaml) when prompted.
+
+S3 clients need credentials to list the bucket. Compose uses `S3_ENDPOINT`
+for internal requests and `S3_PRESIGN_ENDPOINT` to sign browser uploads.
+SeaweedFS allows the worktree's HTTPS origin. Changing the ID changes the
+passkey domain and public file URLs.
+
+To check isolation, open `/auth` in two worktrees, run `just down` in one
+and reload the other. The homepage and terminal count visits.
 
 ### Local latency
 
@@ -83,7 +102,7 @@ NEXT_DELAY_MS=150 DB_DELAY_MS=500 just start
 ```
 
 - [`NEXT_DELAY_MS`](../apps/web/src/proxy.ts) delays page and RSC requests on
-  `localhost` and `127.0.0.1`. Look for `next-delay` in Network → Timing.
+  `*.web.localhost`, `localhost` and `127.0.0.1`. Look for `next-delay` in Network → Timing.
 - [`DB_DELAY_MS`](../apps/web/src/modules/db/db.factory.ts) adds one wait per
   query or batch and logs it as `[db]`. Cached reads skip the wait.
 
@@ -94,7 +113,7 @@ Use `--port 4100` to change the viewer port or `--output` to save the report
 in `apps/web/.next/diagnostics/analyze/` on the Next.js volume without serving it.
 
 Run `just build && just start` for a production preview. Lighthouse runs in
-the web container, so use its internal port 3000 even if the host port differs.
+the web container, so use its internal port 3000.
 For example, `just lighthouse http://localhost:3000/posts --preset=desktop`
 writes `apps/web/lighthouse.html` to the checkout. Run
 `just up` to return to development.

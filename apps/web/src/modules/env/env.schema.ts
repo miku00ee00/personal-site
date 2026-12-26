@@ -13,6 +13,7 @@ export const envSchema = z.object({
   DB_DELAY_MS: delayMs,
   DATABASE_URL: z.url(),
   S3_ENDPOINT: httpUrl,
+  S3_PRESIGN_ENDPOINT: httpUrl.optional(),
   S3_REGION: required,
   S3_ACCESS_KEY_ID: required,
   S3_SECRET_ACCESS_KEY: required,

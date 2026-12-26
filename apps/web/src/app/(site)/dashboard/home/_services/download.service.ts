@@ -33,7 +33,14 @@ const requestBytes = async (
       "Use a public HTTP or HTTPS URL on a standard port.",
     );
 
-  const hostname = url.hostname.replace(/^\[|\]$/g, "");
+  // In Compose, only the browser can reach the public path-style bucket.
+  const target =
+    trusted &&
+    ENV.S3_PRESIGN_ENDPOINT &&
+    ENV.S3_PUBLIC_URL === `${ENV.S3_PRESIGN_ENDPOINT}/${ENV.S3_BUCKET}`
+      ? new URL(`${ENV.S3_ENDPOINT}${url.pathname}`)
+      : url;
+  const hostname = target.hostname.replace(/^\[|\]$/g, "");
   const addresses = await lookup(hostname, { all: true });
   signal.throwIfAborted();
   if (
@@ -44,10 +51,10 @@ const requestBytes = async (
 
   // Pin the request to the address checked above, including after redirects.
   const address = addresses[0];
-  const request = url.protocol === "https:" ? httpsRequest : httpRequest;
+  const request = target.protocol === "https:" ? httpsRequest : httpRequest;
   return new Promise<IncomingMessage>((resolve, reject) => {
     const req = request(
-      url,
+      target,
       {
         signal,
         lookup: (_host, options, callback) => {

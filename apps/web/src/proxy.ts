@@ -17,7 +17,12 @@ export const config = {
   matcher: [
     {
       source: "/((?!_next/|_vercel/|api/|.*\\.[^/]+$).*)",
-      has: [{ type: "host", value: "(localhost|127\\.0\\.0\\.1)" }],
+      has: [
+        {
+          type: "host",
+          value: "([a-z0-9-]+\\.web\\.localhost|localhost|127\\.0\\.0\\.1)",
+        },
+      ],
     },
   ],
 };

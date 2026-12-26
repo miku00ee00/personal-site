@@ -7,6 +7,7 @@ reachable from [README.md](./README.md).
 
 Web paths are relative to [apps/web](./apps/web/AGENTS.md).
 
+- Do not add compatibility code for old behavior or data formats.
 - Keep UI and docs in English. Preserve authored content in its original language.
 - Keep comments and docs brief. Explain intent and non-obvious constraints.
   Point to the relevant code for details instead of repeating it.
