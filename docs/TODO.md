@@ -20,7 +20,7 @@
 - [ ] Keep the curtain on by default for link navigation. Cover the old page,
       wait only until the destination is ready, then reveal it. Consider a
       user setting to turn the curtain off.
-- [ ] Let post titles wrap on phones and move dates below them. Verify full
+- [x] Let post titles wrap on phones and move dates below them. Verify full
       titles at widths from 320 to 600 px and keep the desktop layout.
 - [ ] Improve article readability on phones and desktops by adjusting font
       size, line length, paragraph spacing, heading spacing and page margins.

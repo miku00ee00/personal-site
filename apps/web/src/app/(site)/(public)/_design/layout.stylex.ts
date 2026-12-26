@@ -11,6 +11,6 @@ export const deskMedia = stylex.defineConsts({
 });
 
 export const siteLayout = stylex.defineConsts({
-  minWidth: "375px",
+  minWidth: "320px",
   readingWidth: "768px",
 });
