@@ -47,8 +47,8 @@ If uploads or playback fail, check bucket CORS overrides against
 
 ### Local latency
 
-Set either delay in `.env.development` and restart. Both default to zero and
-are ignored during builds and on Vercel. Use a production build to test
+Both delays default to zero. Set them on the local server command to keep
+database delays out of builds and deployments. Use a production build to test
 automatic prefetching, which is disabled in `just dev`.
 
 ```sh
@@ -73,11 +73,13 @@ Stop `just dev` and run `just build && just start` with simulated delays off.
 In another shell, run `just lighthouse` for a mobile audit of
 [the homepage](http://localhost:3000). Put flags after the URL,
 e.g. `just lighthouse http://localhost:3000/posts --preset=desktop`.
-Each run replaces `apps/web/lighthouse.html`. Add `--view` to open the report.
+Each run replaces `apps/web/lighthouse.html` and opens it in your browser.
+Pass `--no-view` after the URL to skip opening the report.
 
 ## Vercel metrics
 
-Enable Web Analytics and Speed Insights in the Vercel project. Both
+Enable Web Analytics and Speed Insights in the Vercel project. The server
+only renders the scripts when `VERCEL=1`. Both
 [integrations](../apps/web/src/components/vercel-analytics.component.tsx)
 exclude `/dashboard` and its descendants. The embedded terminal uses the
 parent page's metrics.

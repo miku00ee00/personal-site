@@ -125,7 +125,7 @@ export function NavRecord({
       >
         <span aria-hidden="true" {...stylex.props(styles.icon)}>
           <Disc3 size={22} strokeWidth={1.75} />
-          {player && (
+          {player?.mediaRequested && (
             <RecordSpectrum
               compact
               audioRef={player.audioRef}

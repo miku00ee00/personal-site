@@ -32,7 +32,7 @@ function ActivePlayback({
     <audio
       ref={player.audioRef}
       crossOrigin="anonymous"
-      preload="metadata"
+      preload="none"
       onLoadedMetadata={player.onMetadata}
       onTimeUpdate={player.onTimeUpdate}
       onEnded={player.onEnded}
@@ -41,7 +41,7 @@ function ActivePlayback({
       onWaiting={player.onWaiting}
       onPlaying={player.onPlaying}
     >
-      {player.track.descriptionSrc && (
+      {player.mediaRequested && player.track.descriptionSrc && (
         <track
           key={player.track.id}
           kind="captions"

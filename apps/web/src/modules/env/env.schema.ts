@@ -8,6 +8,7 @@ const httpUrl = z
   .transform((value) => value.replace(/\/+$/, ""));
 
 export const envSchema = z.object({
+  VERCEL: z.stringbool().default(false),
   NEXT_DELAY_MS: delayMs,
   DB_DELAY_MS: delayMs,
   DATABASE_URL: z.url(),

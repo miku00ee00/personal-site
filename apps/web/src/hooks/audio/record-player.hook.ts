@@ -37,7 +37,24 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
     subscribeSession,
   } = useRecordSession(audioRef, playlist);
   const [state, setState] = useState<PlaybackState>("idle");
+  const [mediaSrc, setMediaSrc] = useState<string | null>(null);
   const active = state === "loading" || state === "playing";
+
+  const prepareTrack = useCallback(
+    (selected: AudioTrack, time: number) => {
+      setTrackId(selected.id);
+      setPosition(time);
+      setDuration(selected.duration);
+      setPendingPosition(time);
+      setMediaSrc(null);
+      const audio = audioRef.current;
+      if (audio?.hasAttribute("src")) {
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    },
+    [setTrackId, setPosition, setDuration, setPendingPosition],
+  );
 
   const stop = useCallback(() => {
     request.current++;
@@ -48,7 +65,7 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
 
     setState("idle");
   }, [capture, persist]);
-  const play = async () => {
+  const play = async (selected = track) => {
     const audio = audioRef.current;
     if (!audio || !isReady()) return;
     const id = ++request.current;
@@ -56,9 +73,10 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
 
     setState("loading");
     audio.volume = 0.45;
-    if (audio.error) {
-      setPendingPosition(getSession().positions[getSession().trackId] ?? 0);
-      audio.load();
+    if (audio.error || audio.getAttribute("src") !== selected.src) {
+      setPendingPosition(getSession().positions[selected.id] ?? 0);
+      audio.src = selected.src;
+      setMediaSrc(selected.src);
     }
     try {
       await audio.play();
@@ -89,14 +107,8 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
       const selected =
         tracks.current.find((item) => item.id === restored.trackId) ??
         tracks.current[0];
-      const time = restored.positions[selected.id] ?? 0;
-      setTrackId(selected.id);
-      setPosition(time);
-      setDuration(selected.duration);
-      setPendingPosition(time);
+      prepareTrack(selected, restored.positions[selected.id] ?? 0);
       setReady(true);
-      audio.src = selected.src;
-      audio.load();
     };
     // Native storage subscriptions also reconcile changes from other tabs without autoplay.
     const unsubscribe = subscribeSession(() => {
@@ -127,46 +139,21 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
     setSession,
     isReady,
     setReady,
-    getPendingPosition,
-    setPendingPosition,
-    setTrackId,
-    setPosition,
-    setDuration,
+    prepareTrack,
   ]);
 
   useEffect(() => {
     if (!isReady()) return;
     const selected =
       playlist.find((item) => item.id === getSession().trackId) ?? playlist[0];
-    if (
-      selected.id === getSession().trackId &&
-      audioRef.current?.getAttribute("src") === selected.src
-    )
+    const src = audioRef.current?.getAttribute("src");
+    if (selected.id === getSession().trackId && (!src || src === selected.src))
       return;
     stop();
-    const time = getSession().positions[selected.id] ?? 0;
     setSession({ ...getSession(), trackId: selected.id });
-    setTrackId(selected.id);
-    setPosition(time);
-    setDuration(selected.duration);
-    setPendingPosition(time);
-    if (audioRef.current) {
-      audioRef.current.src = selected.src;
-      audioRef.current.load();
-    }
+    prepareTrack(selected, getSession().positions[selected.id] ?? 0);
     persist();
-  }, [
-    playlist,
-    getSession,
-    isReady,
-    persist,
-    setDuration,
-    setPendingPosition,
-    setPosition,
-    setSession,
-    setTrackId,
-    stop,
-  ]);
+  }, [playlist, getSession, isReady, persist, prepareTrack, setSession, stop]);
 
   const select = (direction: -1 | 1) => {
     if (!isReady() || !audioRef.current) return;
@@ -184,14 +171,9 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
       trackId: selected.id,
       positions: { ...getSession().positions, [selected.id]: 0 },
     });
-    setTrackId(selected.id);
-    setPosition(0);
-    setDuration(selected.duration);
-    setPendingPosition(0);
-    audioRef.current.src = selected.src;
-    audioRef.current.load();
+    prepareTrack(selected, 0);
     persist();
-    if (nextIntent !== "idle") void play();
+    if (nextIntent !== "idle") void play(selected);
   };
   const seek = (value: number) => {
     const audio = audioRef.current;
@@ -213,6 +195,7 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
     audioRef,
     state,
     active,
+    mediaRequested: mediaSrc === track.src,
     track,
     position,
     duration,

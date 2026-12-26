@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Suspense, type ReactNode } from "react";
 
 import { VercelAnalytics } from "#components/vercel-analytics.component";
+import { ENV } from "#env/env.service";
 import { birdIcons } from "#modules/routes/site-metadata.helper";
 import { ThemeScript } from "#site/components/theme/theme-script.component";
 import { ImageViewer } from "#site/components/ui/image/image-viewer.component";
@@ -44,9 +45,11 @@ export default function RootLayout({
         {...stylex.props(styles.body)}
         style={{ anchorName: MODAL_ANCHOR.BODY }}
       >
-        <Suspense fallback={null}>
-          <VercelAnalytics />
-        </Suspense>
+        {ENV.VERCEL && (
+          <Suspense fallback={null}>
+            <VercelAnalytics />
+          </Suspense>
+        )}
         <LayoutProviders>
           {children}
           <Suspense fallback={null}>

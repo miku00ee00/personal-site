@@ -48,7 +48,7 @@ export function RecordPlayer() {
       data-playing={playing}
     >
       <RecordDeck playing={playing}>
-        {player && (
+        {player?.mediaRequested && (
           <RecordSpectrum
             audioRef={player.audioRef}
             playing={playing}
