@@ -38,9 +38,11 @@ export const usePageTransition = (
     createTransition(pathname, "initial", title),
   );
 
+  const prefetch = (href: string) => router.prefetch(href, { kind: "full" });
+
   const navigate = (href: string) => {
     if (transition || pathname === href) return;
-    router.prefetch(href);
+    prefetch(href);
     setTransition(createTransition(href, "link", title));
   };
 
@@ -100,6 +102,7 @@ export const usePageTransition = (
   return {
     navigation: {
       pathname,
+      prefetch,
       navigate,
       active: transition !== null,
       content,

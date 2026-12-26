@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
 
 import { usePublicNavigation } from "../page-transition/page-transition.component";
@@ -11,8 +10,7 @@ export function PublicLink({
   ...props
 }: Omit<ComponentProps<typeof Link>, "href" | "onNavigate" | "prefetch"> &
   Readonly<{ href: string }>) {
-  const router = useRouter();
-  const { navigate } = usePublicNavigation();
+  const { navigate, prefetch } = usePublicNavigation();
   return (
     <Link
       {...props}
@@ -20,11 +18,11 @@ export function PublicLink({
       prefetch={false}
       onMouseEnter={(event) => {
         props.onMouseEnter?.(event);
-        router.prefetch(href);
+        prefetch(href);
       }}
       onFocus={(event) => {
         props.onFocus?.(event);
-        router.prefetch(href);
+        prefetch(href);
       }}
       onNavigate={(event) => {
         event.preventDefault();
