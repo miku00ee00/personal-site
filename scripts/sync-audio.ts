@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from "node:util";
 
-import { sourceContentType } from "#modules/audio/audio.schema";
 import {
   readManifest,
   putManifest,
   readAsset,
-} from "#modules/audio/manifest.service";
+} from "#/services/audio/manifest.service";
+import { sourceContentType } from "#modules/audio/audio.schema";
 import { headObject, putObject } from "#s3/s3.service";
 
 const uploadMissing = async (key: string, contentType: string) => {

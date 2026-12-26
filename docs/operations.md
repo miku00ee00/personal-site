@@ -134,6 +134,12 @@ Build [JSON-LD](<../apps/web/src/app/(site)/(public)/_components/json-ld.compone
 The [RSS feed](<../apps/web/src/app/(site)/(public)/rss.xml/route.ts>) and
 [sitemap](<../apps/web/src/app/(site)/(public)/sitemap.ts>) share the `posts` tag. RSS and llms.txt also depend on `config:site`.
 
+In a local production preview, show and hide a test post in the dashboard.
+After each change, reload as a signed-out visitor. Compare the list count and
+JSON-LD with RSS and the post URLs in the sitemap. Check the article title,
+canonical URL and publication date while visible, then confirm the hidden
+article is unavailable. Repeat the count check for thoughts.
+
 ### Public weather and appearance
 
 The [public layout](<../apps/web/src/app/(site)/(public)/layout.client.tsx>) shares one

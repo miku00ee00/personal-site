@@ -3,10 +3,10 @@
 - [ ] Document and apply conventions for variable naming and where variables
       are declared, including shared constants and state.
 - [ ] Optimize data flow and caching.
-- [ ] Move `modules/content/public-files.service.ts` to `services/public-files.service.ts`
+- [x] Move `modules/content/public-files.service.ts` to `services/public-files.service.ts`
       and group `modules/audio/manifest.service.ts` and `services/audio-assets.service.ts`
       under `services/audio/` as `manifest.service.ts` and `assets.service.ts`.
-- [ ] Verify [public page metadata and JSON-LD](./operations.md#public-pages),
+- [x] Verify [public page metadata and JSON-LD](./operations.md#public-pages),
       the sitemap and RSS feed stay consistent after publishing changes.
 - [ ] Prototype an AI-native site with built-in model tool calling. Have the
       tools and UI call the same application functions with the same permissions.

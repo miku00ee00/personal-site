@@ -3,7 +3,7 @@ import { unstable_rethrow } from "next/navigation";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 
-import { queryPlaylist } from "#/services/audio-assets.service";
+import { queryPlaylist } from "#/services/audio/assets.service";
 import { VISITS } from "#modules/config";
 import { incrementConfig } from "#modules/config/config.service";
 

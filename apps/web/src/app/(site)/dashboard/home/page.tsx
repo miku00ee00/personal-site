@@ -1,4 +1,4 @@
-import { listAudioAssets } from "#/services/audio-assets.service";
+import { listAudioAssets } from "#/services/audio/assets.service";
 import { requireAuth } from "#/services/auth/session.service";
 import { SITE } from "#modules/config";
 import { queryConfig } from "#modules/config/config.service";

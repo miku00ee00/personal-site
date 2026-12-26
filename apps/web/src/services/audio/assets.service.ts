@@ -1,12 +1,12 @@
 import "server-only";
 import { cacheTag } from "next/cache";
 
+import { withAuth } from "#/services/auth/session.service";
 import { audioIdSchema, type AudioTrack } from "#modules/audio/audio.schema";
-import { readAsset } from "#modules/audio/manifest.service";
 import { CACHE_TAGS } from "#modules/cache";
 import { listObjects } from "#s3/s3.service";
 
-import { withAuth } from "./auth/session.service";
+import { readAsset } from "./manifest.service";
 
 const readAssets = async (ids: readonly string[]) => {
   const assets: AudioTrack[] = [];

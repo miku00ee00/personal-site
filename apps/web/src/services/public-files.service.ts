@@ -7,10 +7,9 @@ import { posts } from "#db/db.table";
 import { CACHE_TAGS } from "#modules/cache";
 import { SITE } from "#modules/config";
 import { queryConfig } from "#modules/config/config.service";
+import { renderPostFeed } from "#modules/content/rss.helper";
 import { ROUTES } from "#modules/routes/routes.const";
 import { siteOrigin, siteUrl } from "#modules/routes/site-metadata.helper";
-
-import { renderPostFeed } from "./rss.helper";
 
 export const queryFeed = async () => {
   "use cache";

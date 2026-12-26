@@ -1,9 +1,12 @@
 import "server-only";
 import { NoSuchKey } from "@aws-sdk/client-s3";
 
+import {
+  audioIdSchema,
+  manifestSchema,
+  type AudioTrack,
+} from "#modules/audio/audio.schema";
 import { getObject, getPublicUrl, headObject, putObject } from "#s3/s3.service";
-
-import { audioIdSchema, manifestSchema, type AudioTrack } from "./audio.schema";
 
 export const putManifest = async (id: string, value: unknown) => {
   const body = JSON.stringify(manifestSchema.parse(value));

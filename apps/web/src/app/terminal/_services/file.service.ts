@@ -8,13 +8,13 @@ import {
 } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
 import { notFound } from "next/navigation";
 
-import { LIKES, SITE, VISITS } from "#modules/config";
-import { queryConfig } from "#modules/config/config.service";
 import {
   queryFeed,
   queryLlms,
   querySitemap,
-} from "#modules/content/public-files.service";
+} from "#/services/public-files.service";
+import { LIKES, SITE, VISITS } from "#modules/config";
+import { queryConfig } from "#modules/config/config.service";
 import { ROUTES } from "#modules/routes/routes.const";
 import { robots } from "#modules/routes/site-metadata.helper";
 import { paths, resolveFile } from "#modules/routes/terminal/location.helper";

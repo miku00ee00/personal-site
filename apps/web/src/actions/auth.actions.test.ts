@@ -249,7 +249,7 @@ describe("dashboard authentication", () => {
   });
 
   test("listing audio assets requires a valid session", async () => {
-    const { listAudioAssets } = await import("#/services/audio-assets.service");
+    const { listAudioAssets } = await import("#/services/audio/assets.service");
     const { AuthError } = await import("#/services/auth/session.service");
     await rejects(() => listAudioAssets(), AuthError);
   });

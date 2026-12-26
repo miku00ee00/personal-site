@@ -9,13 +9,13 @@ import { promisify } from "node:util";
 import ffmpeg from "ffmpeg-static";
 import { parseFile } from "music-metadata";
 
+import { putManifest } from "#/services/audio/manifest.service";
 import { displayFileName } from "#dashboard/helpers/file.helper";
 import { ENV } from "#env/env.service";
 import {
   type AudioTrack,
   MAX_AUDIO_SECONDS,
 } from "#modules/audio/audio.schema";
-import { putManifest } from "#modules/audio/manifest.service";
 import { deleteCreatedObject, putObject, headObject } from "#s3/s3.service";
 
 import {
