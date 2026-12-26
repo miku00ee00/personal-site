@@ -14,7 +14,36 @@
       stays open across navigation.
 - [ ] Refactor terminal keyboard handling and fix cases where keypresses are ignored.
 - [ ] Add a link to the terminal in the site navigation.
+- [ ] Link to the [GitHub repository](https://github.com/miku00ee00/personal-site) from the site.
+- [ ] Expand the site's theme system.
 - [ ] Make the desk lamp available to toggle on every site page.
-- [ ] Refactor the loading animation when entering a page.
+- [ ] Keep the curtain on by default for link navigation. Cover the old page,
+      wait only until the destination is ready, then reveal it. Consider a
+      user setting to turn the curtain off.
+- [ ] Let post titles wrap on phones and move dates below them. Verify full
+      titles at widths from 320 to 600 px and keep the desktop layout.
+- [ ] Improve article readability on phones and desktops by adjusting font
+      size, line length, paragraph spacing, heading spacing and page margins.
+- [ ] Show estimated reading time, topics and the last revision date in the
+      article header. Add a short summary for long posts.
+- [ ] Add filenames, optional line numbers, highlighted lines, diffs, folding,
+      wrapping and source links to code blocks. Confirm successful copies.
+- [ ] Offer to resume long articles from the last reading position saved
+      locally. Prefer the section anchor and fall back to scroll percentage.
+- [ ] Generate a 1200 × 630 desk-themed card for each published post. Include
+      the title, topic and author in Open Graph and Twitter Card previews.
+- [ ] Add search for public posts and thoughts with a visible trigger and
+      Cmd/Ctrl+K. Start with titles, excerpts and tags. Link related posts
+      by topic and series.
+- [ ] Fix contrast in code blocks and check keyboard navigation and focus.
+      Add Playwright and axe checks for light and dark themes in CI.
+- [ ] Honor `prefers-reduced-motion` across transitions, scrolling, desk
+      interactions, cursor effects and terminal startup. Keep feedback visible.
+- [ ] Measure direct article loads and list-to-post navigation separately.
+      Separate time spent waiting for content from cover and reveal durations.
+      Track server response time, shared JS and prefetch traffic separately.
+- [ ] Profile the article table of contents while scrolling long posts.
+      Check for forced layout and dropped frames before changing how heading
+      positions are measured.
 - [ ] Compare the [StyleX Rust plugin](https://stylexjs.com/docs/api/configuration/rust-plugin)
       with [stylex-swc-plugin](https://github.com/Dwlad90/stylex-swc-plugin) on Turbopack before removing [Babel](../apps/web/babel.config.js).
