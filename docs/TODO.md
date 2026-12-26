@@ -16,7 +16,8 @@
 - [x] Add a link to the terminal in the site navigation.
 - [x] Link to the [GitHub repository](https://github.com/miku00ee00/personal-site) from the site.
 - [ ] Expand the site's theme system.
-- [ ] Make the desk lamp available to toggle on every site page.
+- [x] Make the desk lamp available to toggle on every site page.
+      The reading light shares the homepage lamp's setting.
 - [ ] Keep the curtain on by default for link navigation. Cover the old page,
       wait only until the destination is ready, then reveal it. Consider a
       user setting to turn the curtain off.

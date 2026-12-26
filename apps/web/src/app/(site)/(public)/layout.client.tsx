@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import * as motion from "framer-motion/m";
 import { useState, type ReactNode } from "react";
 
+import { ReadingLight } from "./_components/desk/desk-lamp.component";
 import { HomeSignature } from "./_components/layout/home-signature.component";
 import { useMenu } from "./_components/layout/menu.hook";
 import { Nav } from "./_components/layout/nav.component";
@@ -74,6 +75,7 @@ export function PublicShell({
             reading={!home}
             settings={appearance.settings}
           />
+          {!home && <ReadingLight />}
           <motion.main
             id="public-main"
             tabIndex={-1}
