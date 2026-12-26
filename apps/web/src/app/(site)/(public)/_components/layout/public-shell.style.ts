@@ -8,9 +8,11 @@ import { font } from "#site/design/tokens/typography.stylex";
 import { deskMedia, siteLayout } from "../../_design/layout.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
 const texture = `radial-gradient(${color.texture} 0.6px, transparent 0.6px)`;
+const adjusting = ":has(#appearance-panel [data-adjusting])";
 
 export const shell = stylex.create({
   root: {
+    isolation: "isolate",
     minWidth: siteLayout.minWidth,
     "::selection": { backgroundColor: color.selection, color: color.text },
     minHeight: "100svh",
@@ -56,9 +58,10 @@ export const shell = stylex.create({
     alignItems: "center",
     justifyItems: "start",
     columnGap: { default: space.md, [media.phone]: space.xs },
-    paddingBlock: space.md,
+    paddingTop: space.md,
+    paddingBottom: space.md,
     paddingInline: { default: space.xl, [media.phone]: space.md },
-    transitionProperty: "grid-template-rows",
+    transitionProperty: "grid-template-rows, padding-bottom",
     transitionDuration: motionToken.normal,
     transitionTimingFunction: motionToken.ease,
     "::before": {
@@ -86,14 +89,47 @@ export const shell = stylex.create({
   headerScrolled: { "::before": { opacity: 1 } },
   headerMenu: {
     gridTemplateRows: "max-content 1fr",
+    paddingBottom: space.xl,
+    // A quick click should update a value without flashing the tray.
+    "--tray-opacity": { default: "1", [adjusting]: "0" },
+    "--tray-delay": { default: "0ms", [adjusting]: "100ms" },
     "::before": {
-      opacity: 1,
-      transitionDelay: "0s",
+      opacity: "var(--tray-opacity)",
+      transitionDelay: "var(--tray-delay)",
     },
   },
-  themeToggle: {
-    gridColumn: "-2",
-    gridRow: "1",
+  panel: {
+    gridRow: "2",
+    gridColumnEnd: "-1",
+    gridColumnStart: "1",
+    justifySelf: "stretch",
+    alignSelf: "stretch",
+    minWidth: 0,
+    minHeight: 0,
+    maxHeight: `calc(100dvh - ${shape.header} - ${space.md})`,
+    overflowY: "auto",
+    overscrollBehavior: "contain",
+    fontFamily: font.mono,
+    fontSize: font.small,
+    overflowWrap: "anywhere",
+    visibility: "hidden",
+    opacity: 0,
+    transform: "translateY(-6px)",
+    transitionProperty: "opacity, transform, visibility",
+    transitionDuration: motionToken.normal,
+    transitionTimingFunction: motionToken.ease,
+  },
+  panelOpen: {
+    visibility: "visible",
+    opacity: 1,
+    transform: "none",
+    transitionProperty: "opacity, transform",
+  },
+  previewFade: {
+    opacity: "var(--tray-opacity, 1)",
+    transitionProperty: "opacity",
+    transitionDelay: "var(--tray-delay, 0ms)",
+    transitionDuration: motionToken.normal,
   },
   link: {
     marginTop: {

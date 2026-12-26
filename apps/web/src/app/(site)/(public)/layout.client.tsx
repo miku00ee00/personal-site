@@ -3,8 +3,6 @@ import * as stylex from "@stylexjs/stylex";
 import * as motion from "framer-motion/m";
 import { useState, type ReactNode } from "react";
 
-import { ThemeToggle } from "#site/components/theme/theme-toggle.component";
-
 import { HomeSignature } from "./_components/layout/home-signature.component";
 import { useMenu } from "./_components/layout/menu.hook";
 import { Nav } from "./_components/layout/nav.component";
@@ -13,7 +11,11 @@ import { shell } from "./_components/layout/public-shell.style";
 import { ViewportOverlayContext } from "./_components/layout/viewport-overlay.component";
 import { usePublicNavigation } from "./_components/page-transition/page-transition.component";
 import { NavRecord } from "./_components/record-player/nav-record.component";
+import { Ambient } from "./_components/weather/ambient.component";
+import { AppearancePanel } from "./_components/weather/appearance-panel.component";
+import { useWeatherAppearance } from "./_components/weather/weather.hook";
 import { foundation } from "./_design/foundation.style";
+import { publicInk } from "./_design/materials.stylex";
 
 export function PublicShell({
   author,
@@ -22,6 +24,7 @@ export function PublicShell({
   const { pathname, entryDuration, content, active } = usePublicNavigation();
   const home = pathname === "/";
   const menu = useMenu(pathname);
+  const appearance = useWeatherAppearance();
   const [overlayRoot, setOverlayRoot] = useState<HTMLDivElement | null>(null);
   const scroll = usePageScroll(active, home);
   return (
@@ -57,19 +60,24 @@ export function PublicShell({
                 shell.headerSurface,
                 home && shell.homeHeader,
                 scroll.scrolled && shell.headerScrolled,
-                (menu.open || menu.musicOpen) && shell.headerMenu,
+                menu.expanded && shell.headerMenu,
               )}
             >
               <HomeSignature author={author} current={home} />
               <NavRecord home={home} menu={menu} />
               <Nav pathname={pathname} menu={menu} />
-              <ThemeToggle xstyle={shell.themeToggle} />
+              <AppearancePanel menu={menu} scene={appearance.scene} />
             </div>
           </header>
+          <Ambient
+            theme={appearance.scene}
+            reading={!home}
+            settings={appearance.settings}
+          />
           <motion.main
             id="public-main"
             tabIndex={-1}
-            {...stylex.props(shell.main)}
+            {...stylex.props(shell.main, publicInk)}
             initial={false}
             animate={
               entryDuration

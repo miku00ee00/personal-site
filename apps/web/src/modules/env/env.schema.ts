@@ -25,5 +25,6 @@ export const envSchema = z.object({
 });
 
 export const browserEnvSchema = envSchema.pick({
+  NODE_ENV: true,
   NEXT_PUBLIC_APP_TIMEZONE: true,
 });

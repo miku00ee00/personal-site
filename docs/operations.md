@@ -111,6 +111,38 @@ Build [JSON-LD](<../apps/web/src/app/(site)/(public)/_components/json-ld.compone
 The [RSS feed](<../apps/web/src/app/(site)/(public)/rss.xml/route.ts>) and
 [sitemap](<../apps/web/src/app/(site)/(public)/sitemap.ts>) share the `posts` tag. RSS and llms.txt also depend on `config:site`.
 
+### Public weather and appearance
+
+The [public layout](<../apps/web/src/app/(site)/(public)/layout.client.tsx>) shares one
+weather scene across pages.
+Hover over the theme button, tap it on touchscreens or press Down Arrow to
+adjust the color scheme, scene, intensity and speed. A mouse click cycles
+System, Light and Dark. Weather effects use the active color scheme and leave
+the site palette unchanged. The palette icon shows the scene and light or dark mode.
+The browser remembers these preferences. Select Off to hide effects.
+Drag a slider to preview changes. Double-click it or press Delete while
+focused to restore its default.
+Set Speed to Still to pause the scene.
+
+On Vercel, the [getWeather action](<../apps/web/src/app/(site)/(public)/_actions/weather.actions.ts>)
+rounds [platform coordinates](https://vercel.com/docs/headers/request-headers#x-vercel-ip-latitude)
+to a 0.25° grid before querying [Open-Meteo](https://open-meteo.com/en/docs).
+Keep `VERCEL` unset on other hosts. No visitor IP, cookies or city go to the provider.
+The [free API](https://open-meteo.com/en/terms) is rate-limited and for non-commercial use.
+Keep the [attribution](https://open-meteo.com/en/licence) in the appearance panel
+when Auto uses live data.
+
+The action accepts no coordinates from the client. Server cache entries
+revalidate after 15 minutes per grid cell or one minute for failed lookups.
+Missing location, provider errors and readings 45 minutes old
+disable automatic effects. Manual scenes stay available.
+Proxies can shift the estimated area.
+
+In `just dev`, each full page load picks a random local sample. To preview
+a specific condition, open [snow](http://localhost:3000/?weather=snow) or replace
+`snow` with `rain`, `storm`, `cloudy`, `fog`, `clear`, `night` or `fallback`.
+These samples skip location and weather requests. Production ignores the parameter.
+
 ## Wasm builds
 
 Web development and deployment use the prebuilt [wc](../packages/wc-wasm/pkg/)
@@ -191,7 +223,7 @@ database. Both ask for confirmation.
 
 ## Publishing and privacy
 
-- Server caches have no time-based revalidation or expiry. Writes invalidate
+- Site content caches have no time-based revalidation or expiry. Writes invalidate
   [cache tags](../apps/web/src/modules/cache.ts). Out-of-band
   database changes need a matching cache purge. Rendered documents use their content as the cache key.
 - **Show** publishes immediately, even with a future date.

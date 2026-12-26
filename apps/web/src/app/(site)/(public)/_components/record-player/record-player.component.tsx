@@ -2,6 +2,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { usePlayback } from "#hooks/audio/playback.hook";
+import { color } from "#site/design/tokens/color.stylex";
 import { shape } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -20,7 +21,7 @@ const styles = stylex.create({
   },
   empty: {
     marginTop: "24px",
-    color: recordMaterial.text,
+    color: `light-dark(${color.secondary}, ${recordMaterial.text})`,
     fontFamily: font.mono,
     fontSize: font.small,
   },

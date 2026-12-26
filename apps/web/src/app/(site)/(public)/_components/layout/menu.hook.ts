@@ -12,12 +12,13 @@ import { phoneQuery } from "#site/design/index";
 
 import { deskWideQuery } from "../../_design/layout.stylex";
 
-type Panel = "navigation" | "music";
+type Panel = "navigation" | "music" | "appearance";
 
 export function useMenu(pathname: string) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const open = panel === "navigation";
   const musicTrigger = useRef<HTMLButtonElement>(null);
+  const appearanceTrigger = useRef<HTMLButtonElement>(null);
   const [phone, setPhone] = useState(false);
   const focusFirst = useRef<Panel | null>(null);
   const openedByHover = useRef<Panel | null>(null);
@@ -56,10 +57,11 @@ export function useMenu(pathname: string) {
     return () => wide.removeEventListener("change", closeOnWide);
   }, [pathname]);
   const focusControl = (target: Panel) => {
-    const selector =
-      target === "navigation"
-        ? "#public-navigation a"
-        : "#nav-record-panel button";
+    const selector = {
+      navigation: "#public-navigation a",
+      music: "#nav-record-panel button",
+      appearance: "#appearance-panel button[aria-pressed=true]",
+    }[target];
     root.current?.querySelector<HTMLElement>(selector)?.focus();
   };
   useEffect(() => {
@@ -71,13 +73,24 @@ export function useMenu(pathname: string) {
   useEffect(() => {
     if (!panel) return;
     const outside = (event: globalThis.PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target))
+      if (
+        event.target instanceof Node &&
+        !root.current?.contains(event.target)
+      ) {
+        clearTimeout(timer.current);
         setPanel(null);
+      }
     };
     const escape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      clearTimeout(timer.current);
+      const triggers = {
+        navigation: trigger,
+        music: musicTrigger,
+        appearance: appearanceTrigger,
+      };
+      triggers[panel].current?.focus();
       setPanel(null);
-      (panel === "music" ? musicTrigger : trigger).current?.focus();
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
@@ -91,25 +104,39 @@ export function useMenu(pathname: string) {
     cancelClose();
     if (event.pointerType !== "mouse" || !matchMedia("(hover: hover)").matches)
       return;
-    if (target === "navigation" && !phone) {
-      setPanel(null);
-      return;
-    }
-    if (target !== panel) {
-      openedByHover.current = target;
-      setPanel(target);
-    }
+    if (target === panel) return;
+    const next = target === "navigation" && !phone ? null : target;
+    const reveal = () => {
+      openedByHover.current = next;
+      setPanel(next);
+    };
+    // A diagonal path from the theme button to its controls crosses the links.
+    if (panel === "appearance") timer.current = setTimeout(reveal, 400);
+    else reveal();
   };
-  const leave = () => {
+  const leave = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse") return;
     cancelClose();
-    if (panel && !root.current?.querySelector(":focus-visible"))
-      timer.current = setTimeout(() => setPanel(null), 160);
+    if (!panel || root.current?.querySelector(":focus-visible")) return;
+    // Theme snapshots temporarily redirect pointer events to the document root.
+    const snapshot =
+      event.nativeEvent.relatedTarget ===
+      event.currentTarget.ownerDocument.documentElement;
+    timer.current = setTimeout(close, snapshot ? 550 : 160);
   };
   const blur = (event: FocusEvent<HTMLElement>) => {
-    if (!event.currentTarget.contains(event.relatedTarget)) close();
+    const next = event.relatedTarget;
+    if (
+      !event.currentTarget.contains(next) ||
+      (panel === "appearance" &&
+        next !== appearanceTrigger.current &&
+        !next?.closest("#appearance-panel"))
+    )
+      close();
   };
   const keyDown = (target: Panel, event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "ArrowDown") return;
+    cancelClose();
     event.preventDefault();
     if (panel === target) focusControl(target);
     else {
@@ -131,6 +158,12 @@ export function useMenu(pathname: string) {
   };
   return {
     open,
+    expanded: panel !== null,
+    appearanceOpen: panel === "appearance",
+    appearanceTrigger,
+    focusAppearance: (event: FocusEvent<HTMLButtonElement>) => {
+      if (event.currentTarget.matches(":focus-visible")) setPanel("appearance");
+    },
     musicOpen: panel === "music",
     musicTrigger,
     toggle,

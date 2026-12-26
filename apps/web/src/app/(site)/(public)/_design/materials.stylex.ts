@@ -1,5 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 
+import { color } from "#site/design/tokens/color.stylex";
+
+// Muted captions sit directly over the lamp glow and tinted backgrounds.
+export const publicInk = stylex.createTheme(color, {
+  muted: "light-dark(#52525b, #a1a1aa)",
+});
+
 export const deskMaterial = stylex.defineVars({
   book: "light-dark(#6e775b, #536044)",
   bookSpine: "light-dark(#884b39, #663b32)",

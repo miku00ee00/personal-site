@@ -6,13 +6,13 @@ import { usePlayback } from "#hooks/audio/playback.hook";
 import { formatPlaybackTime } from "#modules/audio/playback.helper";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
-import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
 import type { useMenu } from "../layout/menu.hook";
+import { shell } from "../layout/public-shell.style";
 import { RecordMode } from "./record-mode.component";
 import { RecordSpectrum } from "./record-spectrum.component";
 
@@ -32,28 +32,6 @@ const styles = stylex.create({
     color: { default: color.text, ":hover": color.accent },
     padding: 0,
   },
-  panel: {
-    gridRow: "2",
-    gridColumnEnd: "-1",
-    gridColumnStart: "1",
-    justifySelf: "stretch",
-    alignSelf: "stretch",
-    minWidth: 0,
-    minHeight: 0,
-    maxHeight: `calc(100dvh - ${shape.header})`,
-    overflowY: "auto",
-    overscrollBehavior: "contain",
-    fontFamily: font.mono,
-    fontSize: font.small,
-    overflowWrap: "anywhere",
-    visibility: "hidden",
-    opacity: 0,
-    transform: "translateY(-6px)",
-    transitionProperty: "opacity, transform, visibility",
-    transitionDuration: motionToken.normal,
-    transitionTimingFunction: motionToken.ease,
-  },
-  panelOpen: { visibility: "visible", opacity: 1, transform: "none" },
   panelBody: {
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr) auto",
@@ -138,11 +116,11 @@ export function NavRecord({
       <section
         id="nav-record-panel"
         aria-label="Music player controls"
-        hidden={menu.open}
+        hidden={menu.open || menu.appearanceOpen}
         aria-hidden={!menu.musicOpen}
         inert={!menu.musicOpen}
         data-lenis-prevent
-        {...stylex.props(styles.panel, menu.musicOpen && styles.panelOpen)}
+        {...stylex.props(shell.panel, menu.musicOpen && shell.panelOpen)}
       >
         <div {...stylex.props(styles.panelBody)}>
           {player ? (

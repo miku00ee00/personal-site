@@ -64,7 +64,7 @@ const styles = stylex.create({
     transitionDelay: `0s, 0s, ${motionToken.normal}`,
     transitionTimingFunction: motionToken.ease,
   },
-  musicOpen: { display: { default: "flex", [media.phone]: "none" } },
+  panelOpen: { display: { default: "flex", [media.phone]: "none" } },
   open: {
     visibility: "visible",
     opacity: 1,
@@ -101,7 +101,7 @@ export function Nav({
         inert={menu.hidden}
         {...stylex.props(
           styles.links,
-          menu.musicOpen && styles.musicOpen,
+          (menu.musicOpen || menu.appearanceOpen) && styles.panelOpen,
           menu.open && styles.open,
         )}
         aria-label="Main navigation"
