@@ -22,6 +22,11 @@ const styles = stylex.create({
     top: `calc(0px - ${shape.header})`,
     width: "4px",
     height: `calc(${shape.header} + 40px)`,
+    maskImage: {
+      default: "none",
+      "@media (max-width: 389px)":
+        "linear-gradient(transparent 48%, black 66%)",
+    },
     backgroundColor: color.text,
     pointerEvents: "none",
   },
@@ -75,7 +80,7 @@ const styles = stylex.create({
       // The signature and music control meet here on the smallest screens.
       maskImage: {
         default: "none",
-        "@media (max-width: 359px)":
+        "@media (max-width: 389px)":
           "linear-gradient(transparent 65%, black 82%)",
       },
     },
@@ -166,8 +171,11 @@ export function DeskLamp({
   const action = on ? "Turn desk lamp off" : "Turn desk lamp on";
   return (
     <>
-      {!compact && <span {...stylex.props(styles.cord)} aria-hidden="true" />}
+      {!compact && (
+        <span data-bite="" {...stylex.props(styles.cord)} aria-hidden="true" />
+      )}
       <button
+        data-bite={compact ? undefined : ""}
         type="button"
         aria-label={compact ? "Reading light" : action}
         aria-pressed={on}

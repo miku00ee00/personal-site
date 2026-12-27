@@ -1,8 +1,8 @@
 import type { Direction, Snake } from "#wasm/snake";
 
-import { defaults, nextSpeed, validSpeed } from "./options.helper";
+import { nextSpeed, validSpeed } from "./options.helper";
 
-export type SnakeStatus = {
+export type BirdStatus = {
   auto: boolean;
   paused: boolean;
   speed: number;
@@ -18,18 +18,17 @@ export const createPlayer = (
   game: Snake,
   directions: typeof Direction,
   initialSpeed: number,
-  onChange: (status: SnakeStatus) => void,
+  onChange: (status: BirdStatus) => void,
+  onWin?: () => void,
 ) => {
-  let manualSpeed = game.auto ? defaults.speed : initialSpeed;
-  let autoSpeed = game.auto ? initialSpeed : defaults.speed;
+  let speed = initialSpeed;
   let paused = false;
   let elapsed = 0;
-  const speed = () => (game.auto ? autoSpeed : manualSpeed);
   const stopped = () => paused || game.over;
-  const status = (): SnakeStatus => ({
+  const status = (): BirdStatus => ({
     auto: game.auto,
     paused,
-    speed: speed(),
+    speed,
     score: game.score,
     over: game.over,
     won: game.won,
@@ -38,24 +37,13 @@ export const createPlayer = (
   const setAuto = (auto: boolean) => {
     if (game.auto === auto) return;
     game.auto = auto;
-    elapsed = 0;
     changed();
   };
   const setSpeed = (value: number) => {
-    if (!validSpeed(value, game.auto))
-      throw new RangeError("Invalid snake speed");
-    if (value === speed()) return;
-    if (game.auto) autoSpeed = value;
-    else manualSpeed = value;
+    if (!validSpeed(value)) throw new RangeError("Invalid Hungry Bird speed");
+    if (value === speed) return;
+    speed = value;
     changed();
-  };
-  const turn = (direction: keyof typeof Direction) => {
-    const takingOver = game.auto;
-    game.turn(directions[direction]);
-    if (takingOver) {
-      elapsed = 0;
-      changed();
-    }
   };
   const setPaused = (value: boolean) => {
     if (game.over || paused === value) return;
@@ -71,14 +59,18 @@ export const createPlayer = (
   // Simulation time is independent of the display's refresh rate.
   const advance = (ms: number) => {
     if (stopped()) return false;
-    elapsed += ms * speed();
+    elapsed += ms * speed;
     if (elapsed < stepMs) return false;
     const score = game.score;
     while (elapsed >= stepMs && !game.over) {
       game.step(random());
       elapsed -= stepMs;
     }
-    if (game.over || score !== game.score) changed();
+    if (game.over || score !== game.score) {
+      const won = game.won;
+      changed();
+      if (won) onWin?.();
+    }
     return true;
   };
   return {
@@ -87,11 +79,11 @@ export const createPlayer = (
       get status() {
         return status();
       },
-      turn,
+      turn: (direction: keyof typeof Direction) =>
+        game.turn(directions[direction]),
       setSpeed,
       setAuto,
-      changeSpeed: (delta: -1 | 1) =>
-        setSpeed(nextSpeed(speed(), game.auto, delta)),
+      changeSpeed: (delta: -1 | 1) => setSpeed(nextSpeed(speed, delta)),
       pause: () => setPaused(true),
       resume: () => setPaused(false),
       reset,

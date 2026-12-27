@@ -13,6 +13,7 @@ export const snake_new: (a: number, b: number, c: number) => [number, number, nu
 export const snake_reset: (a: number, b: number) => void;
 export const snake_score: (a: number) => number;
 export const snake_step: (a: number, b: number) => void;
+export const snake_trail: (a: number) => number;
 export const snake_turn: (a: number, b: number) => void;
 export const snake_won: (a: number) => number;
 export const __wbindgen_externrefs: WebAssembly.Table;

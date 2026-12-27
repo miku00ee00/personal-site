@@ -113,6 +113,14 @@ export class Snake {
         wasm.snake_step(this.__wbg_ptr, random);
     }
     /**
+     * Head-first cell indices. Read score + 3 entries before mutating the game.
+     * @returns {number}
+     */
+    trail() {
+        const ret = wasm.snake_trail(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
      * @param {Direction} direction
      */
     turn(direction) {

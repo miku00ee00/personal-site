@@ -1,16 +1,12 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
-import { useState } from "react";
 
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
 import type { SiteConfig } from "#modules/config";
 
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
-import {
-  CompactTerminalButton,
-  RetroComputer,
-} from "../display/retro-computer.component";
+import { RetroComputer } from "../display/retro-computer.component";
 import { RecordPlayer } from "../record-player/record-player.component";
 import { BookStack } from "./book-stack.component";
 import { Coffee } from "./coffee.component";
@@ -26,19 +22,12 @@ import { desk } from "./reading-desk.style";
 export function ReadingDesk({ site }: Readonly<{ site: SiteConfig }>) {
   const [lampOn, setLampOn] = useAtom(lampOnAtom);
   const wide = useWideDesk();
-  const [powered, setPowered] = useState(false);
-  const powerOn = () => setPowered(true);
 
   return (
     <div {...stylex.props(desk.scene, !lampOn && lampOff)}>
-      <div {...stylex.props(desk.glow)} aria-hidden="true" />
+      <div data-desk-glow="" {...stylex.props(desk.glow)} aria-hidden="true" />
       <div {...stylex.props(desk.grid)} data-desk-scene>
-        {wide !== true && (
-          <CompactHome
-            site={site}
-            terminalAction={<CompactTerminalButton powerOn={powerOn} />}
-          />
-        )}
+        {wide !== true && <CompactHome site={site} />}
         {wide !== false && (
           <>
             <DeskItemFrame type="intro">
@@ -53,11 +42,7 @@ export function ReadingDesk({ site }: Readonly<{ site: SiteConfig }>) {
           </>
         )}
         <DeskItemFrame type="display">
-          <RetroComputer
-            powered={powered}
-            powerOn={powerOn}
-            powerOff={() => setPowered(false)}
-          />
+          <RetroComputer onDesk />
         </DeskItemFrame>
         {wide !== false && (
           <DeskItemFrame type="record">

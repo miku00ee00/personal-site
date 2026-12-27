@@ -126,8 +126,8 @@ export function BookStack() {
         aria-label="Browse posts"
         {...stylex.props(foundation.objectLink)}
       >
-        <span {...stylex.props(styles.bookBack)} />
-        <span {...stylex.props(styles.book)}>
+        <span data-bite="" {...stylex.props(styles.bookBack)} />
+        <span data-bite="" {...stylex.props(styles.book)}>
           <span {...stylex.props(styles.bookIssue)}>NOTES & OBSERVATIONS</span>
           <span {...stylex.props(styles.bookTitle)}>
             {"Between\nthe lines."}

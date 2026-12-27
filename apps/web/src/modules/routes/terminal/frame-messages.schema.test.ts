@@ -43,6 +43,9 @@ test("frame messages validate direction and command arguments", () => {
   const shutdown = { type: "terminal:shutdown" };
   expect(terminalMessage.safeParse(shutdown).success).toBe(true);
   expect(deskMessage.safeParse(shutdown).success).toBe(false);
+  const win = { type: "terminal:bird-won" };
+  expect(terminalMessage.safeParse(win).success).toBe(true);
+  expect(deskMessage.safeParse(win).success).toBe(false);
   expect(
     terminalMessage.safeParse({ type: "terminal:lamp", on: "false" }).success,
   ).toBe(false);

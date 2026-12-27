@@ -1,7 +1,7 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { SiteConfig } from "#modules/config";
 import { color } from "#site/design/tokens/color.stylex";
@@ -42,7 +42,7 @@ const styles = stylex.create({
   withLamp: {
     paddingTop: { default: "120px", [deskMedia.narrowShort]: "64px" },
   },
-  preview: { position: "relative", minHeight: 0, overflow: "clip" },
+  preview: { position: "relative", minHeight: 0 },
   concealed: { visibility: "hidden" },
   fallbackTitle: {
     position: "absolute",
@@ -53,12 +53,13 @@ const styles = stylex.create({
     textOverflow: "ellipsis",
     overflow: "hidden",
   },
-  actions: { flexShrink: 0 },
   summary: {
     maxHeight: "round(down, clamp(0px, calc(100dvh - 480px), 11em), 1lh)",
     overflow: "hidden",
   },
   action: {
+    alignSelf: "center",
+    flexShrink: 0,
     minHeight: shape.touch,
     paddingInline: space.sm,
     fontFamily: font.mono,
@@ -108,13 +109,7 @@ const styles = stylex.create({
   },
   prose: { lineHeight: 1.7, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 });
-export function CompactHome({
-  site,
-  terminalAction,
-}: Readonly<{
-  site: SiteConfig;
-  terminalAction: ReactNode;
-}>) {
+export function CompactHome({ site }: Readonly<{ site: SiteConfig }>) {
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const introduction = useRef<HTMLDivElement>(null);
@@ -146,7 +141,7 @@ export function CompactHome({
   }, [aboutOpen]);
   return (
     <div {...stylex.props(styles.root, styles.withLamp)}>
-      <div {...stylex.props(styles.card)}>
+      <div data-desk-item="intro" {...stylex.props(styles.card)}>
         <div ref={preview} {...stylex.props(styles.preview)}>
           {condensed && (
             <h1
@@ -171,18 +166,15 @@ export function CompactHome({
             />
           </div>
         </div>
-        <div {...stylex.props(styles.actions)}>
-          {(truncated || condensed) && (
-            <button
-              type="button"
-              {...stylex.props(styles.action, foundation.focus)}
-              onClick={() => setAboutOpen(true)}
-            >
-              About
-            </button>
-          )}
-          {terminalAction}
-        </div>
+        {(truncated || condensed) && (
+          <button
+            type="button"
+            {...stylex.props(styles.action, foundation.focus)}
+            onClick={() => setAboutOpen(true)}
+          >
+            About
+          </button>
+        )}
       </div>
       {aboutOpen && (
         <dialog

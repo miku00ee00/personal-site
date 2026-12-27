@@ -10,10 +10,10 @@ import {
   useState,
 } from "react";
 
-import { defaults, type SnakeOptions } from "./options.helper";
-import { defaultPalette, type SnakePalette } from "./palette";
-import type { SnakeStatus } from "./player.helper";
-import { createSnake, type SnakeGame } from "./snake.browser";
+import { createBirdGame, type BirdController } from "./bird-game.browser";
+import { defaults, type BirdOptions } from "./options.helper";
+import { defaultPalette, type BirdPalette } from "./palette.const";
+import type { BirdStatus } from "./player.helper";
 
 const styles = stylex.create({
   panel: {
@@ -28,13 +28,14 @@ const styles = stylex.create({
     gap: "1ch",
     paddingInline: "0.75ch",
     lineHeight: 1.9,
-    fontSize: "min(1em, 6cqw)",
+    fontSize: "min(1em, 5cqw)",
     whiteSpace: "nowrap",
   },
-  mode: { fontWeight: 700, marginInlineEnd: "auto" },
+  title: { fontWeight: 700, marginInlineEnd: "auto" },
   board: {
     display: "block",
     width: "100%",
+    imageRendering: "pixelated",
     marginInline: "auto",
     outlineWidth: "1px",
     outlineStyle: "solid",
@@ -70,45 +71,29 @@ type Control = {
   run: () => void;
 };
 
-type Props = SnakeOptions & {
-  palette?: SnakePalette;
+type Props = BirdOptions & {
+  palette?: BirdPalette;
   controls?: boolean | ((buttons: Control[]) => void);
   focusOnMount?: boolean;
   maxBoardHeight?: string;
+  onWin?: () => void;
   onError?: (error: unknown) => void;
 };
 
+const directions = [
+  ["Left", "←", "a"],
+  ["Up", "↑", "w"],
+  ["Down", "↓", "s"],
+  ["Right", "→", "d"],
+] as const;
+
 const buttonsFor = (
-  game: SnakeGame,
+  game: BirdController,
   auto: boolean,
   paused: boolean,
   over: boolean,
 ): Control[] => {
   const controls: Control[] = [
-    {
-      label: "←",
-      description: "Left",
-      keys: ["ArrowLeft", "a"],
-      run: () => game.turn("Left"),
-    },
-    {
-      label: "↑",
-      description: "Up",
-      keys: ["ArrowUp", "w"],
-      run: () => game.turn("Up"),
-    },
-    {
-      label: "↓",
-      description: "Down",
-      keys: ["ArrowDown", "s"],
-      run: () => game.turn("Down"),
-    },
-    {
-      label: "→",
-      description: "Right",
-      keys: ["ArrowRight", "d"],
-      run: () => game.turn("Right"),
-    },
     {
       label: "-",
       description: "Slower",
@@ -133,35 +118,57 @@ const buttonsFor = (
     },
   ];
   return [
+    ...directions.map(([direction, label, key]) => ({
+      label,
+      description: direction,
+      keys: [`Arrow${direction}`, key],
+      disabled: auto || over,
+      run: () => game.turn(direction),
+    })),
     ...controls.map((button) => ({ ...button, disabled: over })),
     { label: "Reset", keys: ["r"], run: game.reset },
   ];
 };
 
-const statusLabel = ({ paused, over, auto, won }: SnakeStatus) => {
+const statusLabel = ({ paused, over, won }: BirdStatus) => {
   if (over) return won ? "You win" : "Game over";
   if (paused) return "Paused";
-  return auto ? "Auto" : "Snake";
+  return "Hungry Bird";
 };
 
-export const Snake = ({
-  width = defaults.width,
-  height = defaults.height,
+// Only a change in board dimensions needs a fresh Wasm game.
+export const BirdGame = (props: Props) => {
+  const { width = defaults.width, height = defaults.height } = props;
+  return (
+    <BirdSession
+      key={`${width}x${height}`}
+      {...props}
+      width={width}
+      height={height}
+    />
+  );
+};
+
+const BirdSession = ({
+  width,
+  height,
   auto = defaults.auto,
   speed = defaults.speed,
   palette,
   controls = true,
   focusOnMount = false,
   maxBoardHeight,
+  onWin,
   onError,
-}: Props) => {
+}: Props & { width: number; height: number }) => {
   const colors = { ...defaultPalette, ...palette };
-  const currentPalette = useEffectEvent(() => palette);
+  const initialOptions = useEffectEvent(() => ({ auto, speed, palette }));
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [game, setGame] = useState<SnakeGame>();
-  const [status, setStatus] = useState<SnakeStatus>();
+  const [game, setGame] = useState<BirdController>();
+  const [status, setStatus] = useState<BirdStatus>();
   const [failed, setFailed] = useState(false);
   const reportError = useEffectEvent((error: unknown) => onError?.(error));
+  const reportWin = useEffectEvent(() => onWin?.());
 
   useEffect(() => {
     if (focusOnMount) canvas.current?.focus({ preventScroll: true });
@@ -171,17 +178,13 @@ export const Snake = ({
     if (!canvas.current) return;
     const abort = new AbortController();
     const { signal } = abort;
-    setFailed(false);
-    setGame(undefined);
-    setStatus(undefined);
-    void createSnake(canvas.current, {
+    void createBirdGame(canvas.current, {
       width,
       height,
-      auto,
-      speed,
-      palette: currentPalette(),
+      ...initialOptions(),
       signal,
       onChange: setStatus,
+      onWin: reportWin,
     })
       .then((instance) => {
         if (signal.aborted) return;
@@ -194,19 +197,27 @@ export const Snake = ({
         reportError(error);
       });
     return () => abort.abort();
-  }, [width, height, auto, speed]);
+  }, [width, height]);
+
+  useEffect(() => {
+    game?.setAuto(auto);
+  }, [game, auto]);
+
+  useEffect(() => {
+    game?.setSpeed(speed);
+  }, [game, speed]);
 
   useEffect(() => {
     game?.setPalette(palette);
   }, [game, palette]);
 
-  const { auto: playing, paused, over } = status ?? {};
+  const { auto: isAuto, paused, over } = status ?? {};
   const buttons = useMemo(
     () =>
       game
-        ? buttonsFor(game, Boolean(playing), Boolean(paused), Boolean(over))
+        ? buttonsFor(game, Boolean(isAuto), Boolean(paused), Boolean(over))
         : [],
-    [game, playing, paused, over],
+    [game, isAuto, paused, over],
   );
   useLayoutEffect(() => {
     if (typeof controls === "function") controls(buttons);
@@ -239,12 +250,15 @@ export const Snake = ({
       }}
     >
       <div {...stylex.props(styles.status)}>
-        <span {...stylex.props(styles.mode)}>
-          {failed ? "Could not start Snake" : label}
+        <span {...stylex.props(styles.title)}>
+          {failed ? "Could not start Hungry Bird" : label}
         </span>
         {status && (
           <>
-            <span>{status.speed}×</span>
+            <span>
+              {status.auto && "Auto "}
+              {status.speed}×
+            </span>
             <span style={{ color: colors.text }}>Score {status.score}</span>
           </>
         )}
@@ -252,7 +266,7 @@ export const Snake = ({
       <canvas
         ref={canvas}
         role={controls === true ? "application" : undefined}
-        aria-label={`Snake, ${width} by ${height}`}
+        aria-label={`Hungry Bird, ${width} by ${height}`}
         tabIndex={controls === true ? 0 : undefined}
         {...stylex.props(styles.board)}
         style={{
@@ -270,6 +284,9 @@ export const Snake = ({
               disabled={disabled}
               aria-label={description}
               title={keys.join(" / ")}
+              onPointerDown={(event) => {
+                if (disabled) event.preventDefault();
+              }}
               onClick={() => {
                 run();
                 canvas.current?.focus({ preventScroll: true });

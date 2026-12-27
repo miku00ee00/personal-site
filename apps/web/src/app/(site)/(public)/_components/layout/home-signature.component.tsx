@@ -45,6 +45,9 @@ const styles = stylex.create({
     textDecorationColor: color.muted,
     textUnderlineOffset: "0.25em",
   },
+  credit: {
+    display: { default: "inline-flex", "@media (max-width: 359px)": "none" },
+  },
   copyright: {
     display: "inline-block",
     fontSize: "20px",
@@ -150,6 +153,7 @@ export function HomeSignature({
             aria-hidden="true"
             {...stylex.props(
               styles.words,
+              styles.credit,
               styles.wordWidth(size.width.code, size.width.design),
             )}
           >
@@ -163,7 +167,10 @@ export function HomeSignature({
               design
             </span>
           </span>
-          <span aria-hidden="true" {...stylex.props(styles.byline)}>
+          <span
+            aria-hidden="true"
+            {...stylex.props(styles.byline, styles.credit)}
+          >
             by
           </span>
         </Magnetic>

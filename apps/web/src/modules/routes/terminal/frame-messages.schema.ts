@@ -12,6 +12,7 @@ export const terminalMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("terminal:ready") }),
   z.object({ type: z.literal("terminal:toggle") }),
   z.object({ type: z.literal("terminal:shutdown") }),
+  z.object({ type: z.literal("terminal:bird-won") }),
   z.object({
     type: z.literal("terminal:navigate"),
     hash,

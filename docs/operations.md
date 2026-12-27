@@ -198,23 +198,34 @@ and [snake](../packages/snake-wasm/pkg/) packages.
 Turbopack emits the binary as a hashed asset with a one-year production cache.
 In a fresh terminal, `wc`, `wc --help` and `man wc` show the same manual without
 loading Wasm. Run `wc -l help.txt` twice and check for a single successful
-`.wasm` request. Running `snake` should load a separate binary.
+`.wasm` request. Run `bird` to load Hungry Bird from a separate binary.
+The `snake` alias still works.
 
-The default board is 16×12. Use `snake 24x16` or `snake 24 16` to set the
-width (8–32) and height (6–20). Edges wrap. Press M to toggle autoplay.
-Arrow keys or WASD take over. Space pauses, R restarts and Ctrl+C exits.
-In Tree, select `snake` to play and press Esc to return.
+The default board is 16×12. Use `bird 24x16` or `bird 24 16` to set the
+width (8–32) and height (6–20). Each cookie adds one square to the scarf.
+Avoid the scarf. Edges wrap. Press M to toggle autoplay without interrupting
+the current game. Arrow keys and WASD steer only in manual mode.
+Space pauses, R restarts and Ctrl+C exits.
+In Tree, select `bird` to play and press Esc to return.
 
-Both modes start at 1×. Set the starting mode's speed with `--speed N`, e.g.
-`snake --auto --speed 16 24x16`. Use `+` or `-` to adjust speed. Manual
-(0.5–4×) and auto (0.5–128×) remember their speeds separately within a session.
+On the homepage, try `bird --auto --speed 128 8x6` for a quick win.
+The terminal clears and types “I'm still hungry...” before the bird
+[breaks out](<../apps/web/src/app/(site)/(public)/_components/bird-ending/ending.browser.ts>),
+eats the desk and settles into its nest on `/404`. Press Esc or tap to cancel.
+On phones, the ending continues when the browser toolbar changes height.
+Screensaver wins also trigger the ending. Reading pages and standalone
+terminals stay in the game.
 
-To embed the game, render [`<Snake auto controls={false} />`](../apps/web/src/components/snake/snake.component.tsx).
-For a plain canvas, call [`await createSnake(canvas, { auto: true })`](../apps/web/src/components/snake/snake.browser.ts)
+Speed starts at 1× and ranges from 0.5× to 128×. Set it with `--speed N`
+or adjust it with `+` and `-`. Switching modes preserves speed and pause state.
+
+To embed the game, render [`<BirdGame auto controls={false} />`](../apps/web/src/components/bird/bird-game.component.tsx).
+For a plain canvas, call [`await createBirdGame(canvas, { auto: true })`](../apps/web/src/components/bird/bird-game.browser.ts)
 and call `game.destroy()` on removal. Each board suspends while hidden or offscreen.
-Both accept a partial [palette](../apps/web/src/components/snake/palette.ts),
-e.g. `palette: { background: "#141414", body: "#8ae234" }`. Change the prop
+Both accept a partial [palette](../apps/web/src/components/bird/palette.const.ts),
+e.g. `palette: { background: "#141414", scarf: "#8ae234" }`. Change the prop
 or call `game.setPalette(palette)` to recolor a running game.
+The optional `onWin` callback fires once per completed board.
 
 The image includes the Wasm target. The [Cargo alias](../.cargo/config.toml)
 runs the [xtask](../packages/xtask/src/main.rs) with the bindings library in
@@ -277,7 +288,9 @@ database. Both ask for confirmation.
   database changes need a matching cache purge. Rendered documents use their content as the cache key.
 - **Show** publishes immediately, even with a future date.
 - Visit counts skip requests with `Sec-Fetch-Dest: iframe` or `frame`.
-  The homepage mounts the [terminal](../apps/web/src/app/terminal/layout.tsx) on first interaction.
+  The header’s Terminal button opens the [terminal](../apps/web/src/app/terminal/layout.tsx)
+  over the current page. On phones it sits beside Menu. Starting a session
+  from the header keeps program changes out of the page URL.
   In desk mode (`?embed=1`), the parent handles visits, playback and
   [URL fragments](../apps/web/src/modules/routes/terminal/location.helper.ts).
   Standalone links use program paths such as `/terminal/tree?open=posts,thoughts`
@@ -291,7 +304,7 @@ database. Both ask for confirmation.
   the route data. Clicking before the shell loads can cause duplicate requests.
   Expect new requests during development, which skips prefetching.
 - After 60 idle seconds in Tree or at a Bash prompt, the small desk terminal
-  shows Snake. The first interaction wakes it without changing the session.
+  shows Hungry Bird. The first interaction wakes it without changing the session.
   The desk power button closes the terminal and clears its URL fragment.
   Start it again to open a fresh Tree.
 - Press `:` for the shell and Tab to complete names. Use `help` or `?` to list

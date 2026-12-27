@@ -1,6 +1,6 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
-import { SquareTerminal } from "lucide-react";
+import { useAtom } from "jotai";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import {
@@ -8,13 +8,13 @@ import {
   terminalHash,
 } from "#modules/routes/terminal/location.helper";
 import { lockScrolling } from "#site/browser/scroll-lock.browser";
-import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import { displayMaterial, objectShadow } from "../../_design/materials.stylex";
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
 import { navigateTerminal } from "./terminal-location.browser";
 import { useTerminalLocation } from "./terminal-location.hook";
+import { terminalPanelOpenAtom } from "./terminal-panel.atom";
 import { TerminalScreen } from "./terminal-screen.component";
 
 const inset = 13;
@@ -73,45 +73,7 @@ const styles = stylex.create({
     overflow: "clip",
     backgroundColor: displayMaterial.screen,
   },
-  action: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: 6,
-    color: color.secondary,
-    minHeight: 44,
-    paddingInline: 12,
-    fontSize: font.small,
-    fontFamily: font.mono,
-    textDecorationLine: "underline",
-    textUnderlineOffset: 4,
-  },
 });
-
-export type ComputerProps = Readonly<{
-  powered: boolean;
-  powerOn: () => void;
-  powerOff: () => void;
-}>;
-
-export const CompactTerminalButton = ({
-  powerOn,
-}: Pick<ComputerProps, "powerOn">) => {
-  return (
-    <button
-      type="button"
-      aria-haspopup="dialog"
-      aria-label="Open terminal"
-      onClick={() => {
-        powerOn();
-        navigateTerminal({ zoom: true });
-      }}
-      {...stylex.props(styles.action)}
-    >
-      <SquareTerminal size={15} />
-      Terminal
-    </button>
-  );
-};
 
 const geometry = (shell: HTMLElement) => {
   const style = getComputedStyle(shell);
@@ -126,16 +88,16 @@ const geometry = (shell: HTMLElement) => {
   };
 };
 
-export const RetroComputer = ({
-  powered,
-  powerOn,
-  powerOff,
-}: ComputerProps) => {
-  const wide = useWideDesk();
-  const current = useTerminalLocation();
+export const RetroComputer = ({ onDesk = false }: { onDesk?: boolean }) => {
+  const [powered, setPowered] = useState(false);
+  const [panelOpen, setPanelOpen] = useAtom(terminalPanelOpenAtom);
+  const wideDesk = useWideDesk();
+  const wide = onDesk && wideDesk;
+  const location = useTerminalLocation();
+  const current = onDesk ? location : rootLocation;
   const { zoom, program } = current;
-  const enlarged = zoom || (wide === false && Boolean(program));
-  const running = enlarged || Boolean(program) || (wide !== false && powered);
+  const linked = zoom || Boolean(program) || (wide !== false && powered);
+  const enlarged = panelOpen || zoom || (wide === false && Boolean(program));
   const [present, setPresent] = useState(false);
   const lifted = enlarged || present;
   const slot = useRef<HTMLDivElement>(null);
@@ -143,7 +105,8 @@ export const RetroComputer = ({
   const casing = useRef<HTMLDivElement>(null);
   const motion = useRef<Animation[]>([]);
   const toggle = () => {
-    if (!lifted) navigateTerminal({ zoom: true });
+    if (panelOpen) setPanelOpen(false);
+    else if (!lifted) navigateTerminal({ zoom: true });
     else if (enlarged) navigateTerminal(wide ? { zoom: false } : rootLocation);
   };
 
@@ -158,7 +121,8 @@ export const RetroComputer = ({
     if (!lifted || !box) return;
     const source = slot.current;
     const screen = frame.current;
-    const unlock = lockScrolling(document.body);
+    const { activeElement: opener, body } = box.ownerDocument;
+    const unlock = lockScrolling(body);
     // Keep the iframe mounted while the dialog moves between the desk and the top layer.
     box.close();
     box.showModal();
@@ -168,7 +132,9 @@ export const RetroComputer = ({
       motion.current = [];
       box.close();
       box.open = true;
-      if (source?.offsetWidth) screen?.focus({ preventScroll: true });
+      if (opener instanceof HTMLElement && opener.isConnected)
+        opener.focus({ preventScroll: true });
+      else if (source?.offsetWidth) screen?.focus({ preventScroll: true });
       unlock();
     };
   }, [lifted]);
@@ -211,8 +177,15 @@ export const RetroComputer = ({
       backgroundColor: backdrop.backgroundColor,
       backdropFilter: backdrop.backdropFilter,
     };
+    const duration = source.offsetWidth
+      ? { open: 380, close: 300 }
+      : { open: 260, close: 180 };
     const timing: KeyframeAnimationOptions = {
-      duration: enlarged ? 380 : 300,
+      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : enlarged
+          ? duration.open
+          : duration.close,
       easing: "cubic-bezier(.22,.8,.25,1)",
       fill: enlarged ? "backwards" : "both",
     };
@@ -231,6 +204,7 @@ export const RetroComputer = ({
     if (!enlarged) travel.onfinish = () => setPresent(false);
   }, [enlarged, lifted]);
 
+  if (!onDesk && !lifted) return null;
   return (
     <div ref={slot} {...stylex.props(styles.slot, !wide && styles.compact)}>
       <dialog
@@ -251,18 +225,20 @@ export const RetroComputer = ({
       >
         <div
           ref={casing}
+          data-terminal-case=""
           {...stylex.props(styles.case, lifted && styles.expanded)}
         >
           <div {...stylex.props(styles.screen)}>
             <TerminalScreen
-              powered={running}
-              powerOn={powerOn}
+              powered={lifted || linked}
+              powerOn={() => setPowered(true)}
               powerOff={() => {
-                powerOff();
-                navigateTerminal(rootLocation, true);
+                setPanelOpen(false);
+                setPowered(false);
+                if (linked) navigateTerminal(rootLocation, true);
               }}
               frame={frame}
-              hash={terminalHash(current)}
+              hash={linked ? terminalHash(current) : undefined}
               enlarged={lifted}
               toggle={toggle}
             />

@@ -22,8 +22,8 @@ import { useShortcuts } from "#terminal/hooks/shortcuts.hook";
 import { DirectoryTree } from "./_components/directory-tree.component";
 import type { TreeProps } from "./_components/tree.type";
 
-const Snake = dynamic(
-  () => import("#terminal/components/snake/snake.component"),
+const BirdGame = dynamic(
+  () => import("#terminal/components/bird/bird-game.component"),
 );
 
 const styles = stylex.create({
@@ -51,7 +51,7 @@ const TreeGame = ({ exit }: { exit: () => void }) => {
   return (
     <div {...stylex.props(common.column)}>
       <div {...stylex.props(styles.game)}>
-        <Snake focusOnMount maxBoardHeight="calc(100cqh - 2em - 76px)" />
+        <BirdGame focusOnMount maxBoardHeight="calc(100cqh - 2em - 76px)" />
       </div>
       <button
         type="button"
@@ -85,7 +85,7 @@ const Tree = (props: TreeProps) => {
   if (playing)
     return (
       <>
-        <Header authenticated={props.authenticated} home title="snake" />
+        <Header authenticated={props.authenticated} home title="bird" />
         <TreeGame exit={() => setPlaying(false)} />
       </>
     );

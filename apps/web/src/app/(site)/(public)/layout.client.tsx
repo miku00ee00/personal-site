@@ -1,9 +1,12 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import * as motion from "framer-motion/m";
-import { useState, type ReactNode } from "react";
+import { useAtom } from "jotai";
+import { useLayoutEffect, useState, type ReactNode } from "react";
 
 import { ReadingLight } from "./_components/desk/desk-lamp.component";
+import { RetroComputer } from "./_components/display/retro-computer.component";
+import { terminalPanelOpenAtom } from "./_components/display/terminal-panel.atom";
 import { HomeSignature } from "./_components/layout/home-signature.component";
 import { useMenu } from "./_components/layout/menu.hook";
 import { Nav } from "./_components/layout/nav.component";
@@ -27,7 +30,12 @@ export function PublicShell({
   const menu = useMenu(pathname);
   const appearance = useWeatherAppearance();
   const [overlayRoot, setOverlayRoot] = useState<HTMLDivElement | null>(null);
-  const scroll = usePageScroll(active, home);
+  const [terminalOpen, setTerminalOpen] = useAtom(terminalPanelOpenAtom);
+  const scroll = usePageScroll(active || terminalOpen, home);
+  useLayoutEffect(
+    () => () => setTerminalOpen(false),
+    [pathname, setTerminalOpen],
+  );
   return (
     <ViewportOverlayContext value={overlayRoot}>
       <div {...stylex.props(shell.root, home && shell.home)}>
@@ -90,6 +98,7 @@ export function PublicShell({
           >
             {children}
           </motion.main>
+          {!home && <RetroComputer />}
           <div ref={setOverlayRoot} data-viewport-overlays />
         </div>
       </div>

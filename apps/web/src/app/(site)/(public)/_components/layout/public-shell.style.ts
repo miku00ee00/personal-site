@@ -53,11 +53,15 @@ export const shell = stylex.create({
     position: "relative",
     isolation: "isolate",
     display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr) auto auto auto",
+    gridTemplateColumns: "minmax(0, 1fr) repeat(4, auto)",
     gridTemplateRows: "max-content 0fr",
     alignItems: "center",
     justifyItems: "start",
-    columnGap: { default: space.md, [media.tablet]: space.xs },
+    columnGap: {
+      default: space.md,
+      [media.tablet]: space.xs,
+      [media.phone]: 0,
+    },
     paddingTop: space.md,
     paddingBottom: space.md,
     paddingInline: {
@@ -86,8 +90,8 @@ export const shell = stylex.create({
   },
   homeHeader: {
     gridTemplateColumns: {
-      default: "minmax(0, 1fr) auto auto auto",
-      [deskMedia.wide]: "minmax(0, 1fr) auto auto",
+      default: "minmax(0, 1fr) repeat(4, auto)",
+      [deskMedia.wide]: "minmax(0, 1fr) repeat(3, auto)",
     },
   },
   headerScrolled: { "::before": { opacity: 1 } },

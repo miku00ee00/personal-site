@@ -9,6 +9,7 @@ import { motionToken } from "#site/design/tokens/motion.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import { displayMaterial } from "../../_design/materials.stylex";
+import { BirdEnding } from "../bird-ending/bird-ending.component";
 import { useTerminalFrame } from "./terminal-frame.hook";
 
 const sweep = stylex.keyframes({
@@ -98,7 +99,7 @@ const styles = stylex.create({
 
 type SessionProps = Readonly<{
   frame: RefObject<HTMLIFrameElement | null>;
-  hash: string;
+  hash: string | undefined;
   enlarged: boolean;
   toggle: () => void;
   powerOff: () => void;
@@ -137,6 +138,9 @@ const Session = ({ frame, hash, enlarged, toggle, powerOff }: SessionProps) => {
     "starting" | "entering" | "ready" | "stopping" | "failed"
   >("starting");
   const [awake, setAwake] = useState(false);
+  const [ending, setEnding] = useState(false);
+  // Activity keeps the desk alive on Back. Do not replay a consumed victory.
+  useLayoutEffect(() => () => setEnding(false), []);
   useLayoutEffect(() => {
     const timer = setTimeout(() => setAwake(true), birdWakeMs);
     return () => clearTimeout(timer);
@@ -145,6 +149,10 @@ const Session = ({ frame, hash, enlarged, toggle, powerOff }: SessionProps) => {
   const ready = entering || status === "ready" || status === "stopping";
   useTerminalFrame(frame, hash, enlarged, ready, {
     toggle,
+    onBirdWin: () => {
+      if (status !== "stopping" && frame.current?.closest("[data-desk-scene]"))
+        setEnding(true);
+    },
     onReady: () => {
       if (!ready) setStatus("entering");
     },
@@ -181,11 +189,12 @@ const Session = ({ frame, hash, enlarged, toggle, powerOff }: SessionProps) => {
     const target = frame.current;
     if (
       ready &&
+      !ending &&
       target?.getClientRects().length &&
       (enlarged || document.activeElement === document.body)
     )
       target.focus({ preventScroll: true });
-  }, [ready, frame, enlarged]);
+  }, [ready, frame, enlarged, ending]);
 
   return (
     <>
@@ -217,6 +226,7 @@ const Session = ({ frame, hash, enlarged, toggle, powerOff }: SessionProps) => {
         />
       )}
       {entering && <span aria-hidden {...stylex.props(styles.beam)} />}
+      {ending && <BirdEnding frame={frame} cancel={() => setEnding(false)} />}
     </>
   );
 };

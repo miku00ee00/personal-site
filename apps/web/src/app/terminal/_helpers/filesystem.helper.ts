@@ -91,7 +91,7 @@ export const createDirectory = ({
   file(paths.likes),
   file(paths.views),
   link("terminal", ROUTES.TERMINAL),
-  { kind: "program", key: "snake", name: "snake" },
+  { kind: "program", key: "bird", name: "bird" },
   link(paths.auth, ROUTES.AUTH),
   link("dashboard", ROUTES.DASHBOARD_ROOT),
   ...publicFiles.map((siteHref) => file(siteHref.slice(1), { siteHref })),

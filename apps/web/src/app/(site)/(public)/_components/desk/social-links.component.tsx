@@ -40,7 +40,11 @@ export function SocialLinks({
   links,
 }: Readonly<{ links: SiteConfig["links"] }>) {
   return (
-    <div {...stylex.props(styles.root)} aria-label="Elsewhere">
+    <div
+      data-social-links=""
+      {...stylex.props(styles.root)}
+      aria-label="Elsewhere"
+    >
       {(["github", "email", "x", "bilibili"] as const).map((kind) => {
         const href = links[kind];
         const label = {

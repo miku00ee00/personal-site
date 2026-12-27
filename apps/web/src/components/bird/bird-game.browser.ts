@@ -1,17 +1,19 @@
 import { loadWasm } from "#modules/wasm/loader.browser";
 
 import { createBoard } from "./board.browser";
-import { defaults, type SnakeOptions, validOptions } from "./options.helper";
-import type { SnakePalette } from "./palette";
-import { createPlayer, random, type SnakeStatus } from "./player.helper";
+import { defaults, type BirdOptions, validOptions } from "./options.helper";
+import type { BirdPalette } from "./palette.const";
+import { createPlayer, random, type BirdStatus } from "./player.helper";
+import { loadBirdSprites } from "./sprites.browser";
 
-type Options = SnakeOptions & {
-  palette?: SnakePalette;
+type Options = BirdOptions & {
+  palette?: BirdPalette;
   signal?: AbortSignal;
-  onChange?: (status: SnakeStatus) => void;
+  onChange?: (status: BirdStatus) => void;
+  onWin?: () => void;
 };
 
-export const createSnake = async (
+export const createBirdGame = async (
   canvas: HTMLCanvasElement,
   options: Options = {},
 ) => {
@@ -20,16 +22,19 @@ export const createSnake = async (
     ...options,
   };
   if (!validOptions({ width, height, auto, speed }))
-    throw new RangeError("Invalid snake options");
+    throw new RangeError("Invalid Hungry Bird options");
   signal?.throwIfAborted();
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D unavailable");
-  const wasm = await loadWasm(import("#wasm/snake"));
+  const [wasm, drawBird] = await Promise.all([
+    loadWasm(import("#wasm/snake")),
+    loadBirdSprites(),
+  ]);
   signal?.throwIfAborted();
   const game = new wasm.Snake(width, height, random());
   game.auto = auto;
   let palette = options.palette;
-  const board = createBoard(ctx, game, wasm, palette);
+  const board = createBoard(ctx, game, wasm, drawBird, palette);
   const page = canvas.ownerDocument;
   let visible = true;
   let running = true;
@@ -56,14 +61,16 @@ export const createSnake = async (
       }
       onChange?.(status);
     },
+    options.onWin,
   );
   const tick = (now: number) => {
     frame = undefined;
     // Bound catch-up work after a long main-thread stall.
-    const moved = advance(Math.min(250, Math.max(0, now - last)));
+    const ms = Math.min(250, Math.max(0, now - last));
+    const moved = advance(ms);
     last = now;
     if (disposed) return;
-    if (moved) board.draw();
+    board.animate(ms, moved);
     if (running) frame = requestAnimationFrame(tick);
   };
   const resize = () => {
@@ -95,7 +102,7 @@ export const createSnake = async (
   sync();
   return {
     ...controller,
-    setPalette: (next?: SnakePalette) => {
+    setPalette: (next?: BirdPalette) => {
       if (disposed || palette === next) return;
       palette = next;
       board.setPalette(next);
@@ -105,11 +112,11 @@ export const createSnake = async (
     },
     reset: () => {
       controller.reset();
-      board.draw();
+      board.reset();
       sync();
     },
     destroy,
   };
 };
 
-export type SnakeGame = Awaited<ReturnType<typeof createSnake>>;
+export type BirdController = Awaited<ReturnType<typeof createBirdGame>>;

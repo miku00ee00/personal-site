@@ -1,5 +1,10 @@
 import { useSetAtom } from "jotai";
-import { useEffectEvent, useLayoutEffect, type RefObject } from "react";
+import {
+  useEffectEvent,
+  useLayoutEffect,
+  useState,
+  type RefObject,
+} from "react";
 
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
 import { usePlayback } from "#hooks/audio/playback.hook";
@@ -13,19 +18,24 @@ import { navigateTerminal } from "./terminal-location.browser";
 
 export const useTerminalFrame = (
   frame: RefObject<HTMLIFrameElement | null>,
-  hash: string,
+  deskHash: string | undefined,
   enlarged: boolean,
   ready: boolean,
   {
     toggle,
     onReady,
     shutdown,
+    onBirdWin,
   }: {
     toggle: () => void;
     onReady: () => void;
     shutdown: () => void;
+    onBirdWin: () => void;
   },
 ) => {
+  // Panel sessions keep program changes local, including the initial boot into Tree.
+  const [panelHash, setPanelHash] = useState("");
+  const hash = deskHash ?? panelHash;
   const setLamp = useSetAtom(lampOnAtom);
   const player = usePlayback();
   const title = player?.track.title;
@@ -64,7 +74,14 @@ export const useTerminalFrame = (
       case "terminal:shutdown":
         shutdown();
         break;
+      case "terminal:bird-won":
+        if (ready) onBirdWin();
+        break;
       case "terminal:navigate": {
+        if (deskHash === undefined) {
+          setPanelHash(action.hash);
+          break;
+        }
         const { program, file, expanded, cwd } = parseTerminalHash(action.hash);
         navigateTerminal({ program, file, expanded, cwd }, true);
         break;

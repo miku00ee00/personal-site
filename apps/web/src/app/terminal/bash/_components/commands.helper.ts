@@ -10,10 +10,12 @@ import { noInput } from "./commands/input.helper";
 
 export const createRegistry = (definitions: readonly Command[]) => {
   const commands = new Map<string, Command>();
-  const lookup = (name: string) => commands.get(name === "?" ? "help" : name);
+  const completeNames = (typed: string) =>
+    typed ? [...commands.keys()] : names;
 
   const help = defineCommand({
     name: "help",
+    aliases: ["?"],
     description: "List commands and shortcuts",
     input: noInput(),
     run: () =>
@@ -24,28 +26,28 @@ export const createRegistry = (definitions: readonly Command[]) => {
     description: "Show usage",
     input: {
       usage: "<command>",
-      complete: ({ args }) => (args.length ? [] : names),
+      complete: ({ args, typed }) => (args.length ? [] : completeNames(typed)),
       resolve: ({ args, usage }) =>
         args.length ? success(args.join(" ")) : failure(usage),
     },
-    run: (name) => lookup(name)?.manual ?? `No manual entry for ${name}`,
+    run: (name) => commands.get(name)?.manual ?? `No manual entry for ${name}`,
   });
 
-  for (const command of [...definitions, help, man]) {
-    if (command.name === "?" || commands.has(command.name))
-      throw new Error(`Duplicate command or alias: ${command.name}`);
-    commands.set(command.name, command);
+  const registered: Command[] = [...definitions, help, man];
+  for (const command of registered) {
+    for (const name of [command.name, ...command.aliases]) {
+      if (commands.has(name))
+        throw new Error(`Duplicate command or alias: ${name}`);
+      commands.set(name, command);
+    }
   }
-  const names = [...commands.keys()];
-  const listing = Array.from(
-    commands.values(),
-    (command) => command.summary,
-  ).join("\n");
+  const names = registered.map((command) => command.name);
+  const listing = registered.map((command) => command.summary).join("\n");
 
   const parse = (line: string) => {
     const [name, ...args] = line.trim().split(/\s+/u);
     const wantsHelp = args.length === 1 && args[0] === "--help";
-    return { name, args, command: lookup(name), wantsHelp };
+    return { name, args, command: commands.get(name), wantsHelp };
   };
 
   const safeCommand = (line: string) => {
@@ -69,7 +71,7 @@ export const createRegistry = (definitions: readonly Command[]) => {
     const { name, args, command } = parse(before);
     const choices = name
       ? (command?.complete?.({ ...context, typed, args }) ?? [])
-      : names;
+      : completeNames(typed);
     const matches = choices.filter((choice) => choice.startsWith(typed));
     if (
       command &&

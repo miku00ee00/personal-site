@@ -96,6 +96,7 @@ test.each([
   ["login --p", "login --passkey "],
   ["music pl", "music play "],
   ["lamp of", "lamp off "],
+  ["bird --a", "bird --auto "],
   ["snake --a", "snake --auto "],
 ])("Tab completes options for %s", (line, expected) => {
   expect(tab(line).value).toBe(expected);
@@ -135,7 +136,8 @@ test("help, man, --help and completion expose the same commands", async () => {
   expect(await run("? --help")).toBe(await run("man help"));
   expect(await run("man ?")).toBe(await run("man help"));
   const names = tab("").matches;
-  expect(names).toContain("snake");
+  expect(names).toContain("bird");
+  expect(names).not.toContain("snake");
   expect(names).not.toContain("?");
   expect(tab("man ").matches).toEqual(names);
   const listing = String(help).split("\n\n")[0].split("\n");
@@ -149,9 +151,10 @@ test("help, man, --help and completion expose the same commands", async () => {
 });
 
 test("registration rejects duplicate names and reserved aliases", () => {
-  const command = (name: string) =>
+  const command = (name: string, aliases?: readonly string[]) =>
     defineCommand({
       name,
+      aliases,
       description: "Test",
       input: noInput(),
       run: () => "",
@@ -159,6 +162,12 @@ test("registration rejects duplicate names and reserved aliases", () => {
   expect(() => createRegistry([command("a"), command("a")])).toThrow(
     "Duplicate",
   );
+  expect(() => createRegistry([command("a", ["b"]), command("b")])).toThrow(
+    "Duplicate",
+  );
+  expect(() =>
+    createRegistry([command("a", ["c"]), command("b", ["c"])]),
+  ).toThrow("Duplicate");
   for (const name of ["help", "man", "?"])
     expect(() => createRegistry([command(name)])).toThrow("Duplicate");
 });
@@ -246,21 +255,31 @@ test("wc passes flags and resolved text to the checked-in Wasm", async () => {
   }
 });
 
-test("snake rejects invalid options before starting", async () => {
-  const ctx = context();
+test("snake remains an alias for Hungry Bird", async () => {
+  const manual = await run("man bird");
+  expect(manual).toContain("Play Hungry Bird");
+  expect(await run("man snake")).toBe(manual);
+  expect(await run("snake --help")).toBe(manual);
   expect(tab("sn").value).toBe("snake ");
-  const manual = await run("man snake");
+  expect(tab("man sn").value).toBe("man snake ");
+  expect(tab("snake --s").value).toBe("snake --speed ");
+});
+
+test("bird rejects invalid options before starting", async () => {
+  const ctx = context();
+  expect(tab("bi").value).toBe("bird ");
+  const manual = await run("man bird");
   expect(manual).toContain("Width 8–32, height 6–20");
   expect(manual).toContain("M to toggle autoplay");
-  expect(manual).toContain("auto 0.5–128×");
-  expect(tab("snake --auto -").matches).toEqual(["--speed"]);
-  expect(tab("snake --s").value).toBe("snake --speed ");
+  expect(manual).toContain("Both modes support 0.5–128×");
+  expect(tab("bird --auto -").matches).toEqual(["--speed"]);
+  expect(tab("bird --s").value).toBe("bird --speed ");
   for (const args of [
     "--auto --auto",
     "--speed",
     "--speed dog",
     "--speed 0.4",
-    "--speed 5",
+    "--speed 129",
     "--speed 2 --speed 3",
     "--auto --speed 129",
     "--speed 1e1 --auto",
@@ -275,25 +294,28 @@ test("snake rejects invalid options before starting", async () => {
     "8.5x7",
     "8x6 extra",
   ]) {
-    expect(await execute(ctx, `snake ${args}`)).toBe(manual);
+    expect(await execute(ctx, `bird ${args}`)).toBe(manual);
   }
   expect(ctx.display).not.toHaveBeenCalled();
 });
 
 test.each([
-  ["snake", 16, 12, 1],
-  ["snake 8x6", 8, 6, 1],
-  ["snake 13×9", 13, 9, 1],
-  ["snake 18 x 10", 18, 10, 1],
-  ["snake 24 16", 24, 16, 1],
-  ["snake 32X20", 32, 20, 1],
-  ["snake --auto", 16, 12, 1],
-  ["snake --auto 13x9", 13, 9, 1],
-  ["snake 8 6 --auto", 8, 6, 1],
-  ["snake --auto --speed 64 32x20", 32, 20, 64],
+  ["bird", 16, 12, 1],
+  ["bird 8x6", 8, 6, 1],
+  ["bird 13×9", 13, 9, 1],
+  ["bird 18 x 10", 18, 10, 1],
+  ["bird 24 16", 24, 16, 1],
+  ["bird 32X20", 32, 20, 1],
+  ["bird --auto", 16, 12, 1],
+  ["bird --auto 13x9", 13, 9, 1],
+  ["bird 8 6 --auto", 8, 6, 1],
+  ["bird --auto --speed 64 32x20", 32, 20, 64],
+  ["bird --auto --speed 128 8x6", 8, 6, 128],
   ["snake --auto --speed 128 8x6", 8, 6, 128],
-  ["snake --speed 2.25 8x6", 8, 6, 2.25],
-  ["snake --speed 16 --auto", 16, 12, 16],
+  ["bird --speed 2.25 8x6", 8, 6, 2.25],
+  ["bird --speed 5", 16, 12, 5],
+  ["bird --speed 128 8x6", 8, 6, 128],
+  ["bird --speed 16 --auto", 16, 12, 16],
 ] as const)(
   "%s mounts one live game until cancelled",
   async (command, width, height, speed) => {

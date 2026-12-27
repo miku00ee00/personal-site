@@ -1,5 +1,6 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
+import { useSetAtom } from "jotai";
 import { SquareTerminal } from "lucide-react";
 
 import { ROUTES } from "#modules/routes/routes.const";
@@ -12,6 +13,7 @@ import { font } from "#site/design/tokens/typography.stylex";
 import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
 import { objectMarker } from "../../_design/object-feedback.stylex";
+import { terminalPanelOpenAtom } from "../display/terminal-panel.atom";
 import type { useMenu } from "./menu.hook";
 import { navigation } from "./navigation.const";
 import { PublicLink } from "./public-link.component";
@@ -19,8 +21,17 @@ import { shell } from "./public-shell.style";
 
 const styles = stylex.create({
   root: { display: "contents" },
+  terminal: {
+    gridColumn: "-3",
+    gridRow: "1",
+    borderWidth: 0,
+    padding: 0,
+    backgroundColor: "transparent",
+    width: shape.touch,
+    justifyContent: "center",
+  },
   trigger: {
-    gridColumn: "3",
+    gridColumn: "-4",
     gridRow: "1",
     justifySelf: "end",
     display: { default: "none", [media.tablet]: "inline-flex" },
@@ -47,7 +58,7 @@ const styles = stylex.create({
   },
   links: {
     display: "flex",
-    gridColumn: { default: "-3", [media.tablet]: "1 / -2" },
+    gridColumn: { default: "-4", [media.tablet]: "1 / -3" },
     gridRow: { default: "1", [media.tablet]: "2" },
     justifySelf: "end",
     alignSelf: "stretch",
@@ -84,72 +95,82 @@ export function Nav({
   pathname,
   menu,
 }: Readonly<{ pathname: string; menu: ReturnType<typeof useMenu> }>) {
+  const setTerminalOpen = useSetAtom(terminalPanelOpenAtom);
   return (
-    <div
-      {...stylex.props(styles.root)}
-      onPointerEnter={(event) => menu.enter("navigation", event)}
-    >
-      <button
-        ref={menu.trigger}
-        type="button"
-        {...stylex.props(styles.trigger, foundation.focus)}
-        aria-expanded={menu.open}
-        aria-controls="public-navigation"
-        onClick={(event) => menu.toggle("navigation", event)}
-        onKeyDown={(event) => menu.keyDown("navigation", event)}
+    <>
+      <div
+        {...stylex.props(styles.root)}
+        onPointerEnter={(event) => menu.enter("navigation", event)}
       >
-        <Magnetic>
-          <span {...stylex.props(styles.marker)} aria-hidden="true" />
-          Menu
+        <button
+          ref={menu.trigger}
+          type="button"
+          {...stylex.props(styles.trigger, foundation.focus)}
+          aria-expanded={menu.open}
+          aria-controls="public-navigation"
+          onClick={(event) => menu.toggle("navigation", event)}
+          onKeyDown={(event) => menu.keyDown("navigation", event)}
+        >
+          <Magnetic compact>
+            <span {...stylex.props(styles.marker)} aria-hidden="true" />
+            Menu
+          </Magnetic>
+        </button>
+        <nav
+          id="public-navigation"
+          inert={menu.hidden}
+          {...stylex.props(
+            styles.links,
+            (menu.musicOpen || menu.appearanceOpen) && styles.panelOpen,
+            menu.open && styles.open,
+          )}
+          aria-label="Main navigation"
+        >
+          {navigation
+            .filter((item) => item.href !== ROUTES.HOME)
+            .map(({ href, label }) => {
+              const current =
+                pathname === href || pathname.startsWith(`${href}/`);
+              return (
+                <PublicLink
+                  key={href}
+                  href={href}
+                  onClick={menu.close}
+                  {...stylex.props(
+                    shell.link,
+                    objectMarker,
+                    foundation.focus,
+                    current && shell.current,
+                  )}
+                  aria-current={current ? "page" : undefined}
+                >
+                  <Magnetic>
+                    {label}
+                    <span
+                      aria-hidden="true"
+                      {...stylex.props(shell.dot, current && shell.currentDot)}
+                    />
+                  </Magnetic>
+                </PublicLink>
+              );
+            })}
+        </nav>
+      </div>
+      <button
+        type="button"
+        aria-label="Terminal"
+        title="Terminal"
+        aria-haspopup="dialog"
+        onClick={() => {
+          menu.close();
+          setTerminalOpen(true);
+        }}
+        {...stylex.props(shell.link, styles.terminal, foundation.focus)}
+      >
+        <Magnetic compact>
+          <SquareTerminal size={22} strokeWidth={1.75} aria-hidden />
         </Magnetic>
       </button>
-      <nav
-        id="public-navigation"
-        inert={menu.hidden}
-        {...stylex.props(
-          styles.links,
-          (menu.musicOpen || menu.appearanceOpen) && styles.panelOpen,
-          menu.open && styles.open,
-        )}
-        aria-label="Main navigation"
-      >
-        {navigation
-          .filter((item) => item.href !== ROUTES.HOME)
-          .map(({ href, label }) => {
-            const current =
-              pathname === href || pathname.startsWith(`${href}/`);
-            const terminal = href === ROUTES.TERMINAL;
-            const Link = terminal ? "a" : PublicLink;
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-label={terminal ? label : undefined}
-                title={terminal ? label : undefined}
-                onClick={menu.close}
-                {...stylex.props(
-                  shell.link,
-                  objectMarker,
-                  foundation.focus,
-                  current && shell.current,
-                )}
-                aria-current={current ? "page" : undefined}
-              >
-                <Magnetic>
-                  {terminal ? (
-                    <SquareTerminal size={22} strokeWidth={1.75} aria-hidden />
-                  ) : (
-                    label
-                  )}
-                  <span
-                    aria-hidden="true"
-                    {...stylex.props(shell.dot, current && shell.currentDot)}
-                  />
-                </Magnetic>
-              </Link>
-            );
-          })}
-      </nav>
-    </div>
+    </>
   );
 }

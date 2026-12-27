@@ -93,7 +93,8 @@ Define `name`, `description`, `input` and `run` with
 [defineCommand](../apps/web/src/app/terminal/bash/_components/commands/command.helper.ts).
 Register commands in [useCommands](../apps/web/src/app/terminal/bash/_components/commands/commands.hook.ts).
 The [registry](../apps/web/src/app/terminal/bash/_components/commands.helper.ts) lists every command
-in help and completion. Bind UI state in hooks. [Inputs](../apps/web/src/app/terminal/bash/_components/commands/input.helper.ts)
+in help and completion. Define aliases on the command to share its handler and manual.
+Bind UI state in hooks. [Inputs](../apps/web/src/app/terminal/bash/_components/commands/input.helper.ts)
 parse arguments before `run`. For example, [cat and wc](../apps/web/src/app/terminal/bash/_components/commands/files.command.ts)
 share `textFile()`. The latter adds `withFlags()` and uses
 [readOutput](../apps/web/src/app/terminal/bash/_components/wasm.browser.ts) to read and free the result.
@@ -101,9 +102,9 @@ share `textFile()`. The latter adds `withFlags()` and uses
 [withWasm](../apps/web/src/modules/wasm/loader.browser.ts) passes typed exports and
 memory to a handler. For interactive commands, `display({ content, controls })`
 mounts a React node until the command finishes or is cancelled. The
-[Snake command](../apps/web/src/app/terminal/bash/_components/commands/snake.command.tsx)
-forwards controls to the shell. The [shared component](../apps/web/src/components/snake/snake.component.tsx)
-owns the [Canvas game](../apps/web/src/components/snake/snake.browser.ts) and frees
+[Hungry Bird command](../apps/web/src/app/terminal/bash/_components/commands/bird.command.tsx)
+forwards controls to the shell. The [shared component](../apps/web/src/components/bird/bird-game.component.tsx)
+owns the [Canvas game](../apps/web/src/components/bird/bird-game.browser.ts) and frees
 its Wasm instance on unmount. Keep frame updates out of the command registry.
 
 Default to one Wasm package per Rust-backed command. Related commands can

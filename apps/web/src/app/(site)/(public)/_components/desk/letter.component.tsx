@@ -110,9 +110,10 @@ const styles = stylex.create({
 export function Letter() {
   return (
     <div {...stylex.props(styles.letter, objectMarker)}>
-      <span {...stylex.props(styles.letterUnder)} />
+      <span data-bite="" {...stylex.props(styles.letterUnder)} />
       <div {...stylex.props(styles.letterFront)}>
         <PublicLink
+          data-bite=""
           href="/thoughts"
           aria-label="Read thoughts"
           {...stylex.props(foundation.objectLink, styles.letterSheet)}
@@ -125,7 +126,7 @@ export function Letter() {
           </span>
           <span {...stylex.props(styles.signature)}>— notes from my day</span>
         </PublicLink>
-        <span {...stylex.props(styles.clip)} aria-hidden="true" />
+        <span data-bite="" {...stylex.props(styles.clip)} aria-hidden="true" />
       </div>
       <ObjectFeedback label="Thoughts" xstyle={styles.letterFrame} />
     </div>

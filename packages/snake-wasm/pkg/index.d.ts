@@ -22,6 +22,10 @@ export class Snake {
     constructor(width: number, height: number, random: number);
     reset(random: number): void;
     step(random: number): void;
+    /**
+     * Head-first cell indices. Read score + 3 entries before mutating the game.
+     */
+    trail(): number;
     turn(direction: Direction): void;
     auto: boolean;
     readonly direction: Direction;
@@ -48,6 +52,7 @@ export interface InitOutput {
     readonly snake_reset: (a: number, b: number) => void;
     readonly snake_score: (a: number) => number;
     readonly snake_step: (a: number, b: number) => void;
+    readonly snake_trail: (a: number) => number;
     readonly snake_turn: (a: number, b: number) => void;
     readonly snake_won: (a: number) => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;

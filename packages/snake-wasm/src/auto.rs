@@ -107,13 +107,17 @@ mod tests {
     }
 
     #[test]
-    fn auto_survives_reset_and_steering_takes_over() {
+    fn auto_survives_reset_and_ignores_steering_until_disabled() {
         let mut snake = Snake::new(16, 12, 0).unwrap();
         assert!(!snake.auto);
         snake.auto = true;
         snake.reset(0);
         assert!(snake.auto);
         let above = snake.next(Direction::Up);
+        snake.turn(Direction::Up);
+        assert!(snake.auto);
+        assert!(matches!(snake.direction, Direction::Right));
+        snake.auto = false;
         snake.turn(Direction::Up);
         snake.step(0);
         assert!(!snake.auto);

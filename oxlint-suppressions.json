@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "apps/web/src/app/(site)/(public)/_components/display/retro-computer.component.tsx": {
-    "no-restricted-globals": {
-      "count": 1
-    }
-  },
   "apps/web/src/app/(site)/(public)/_components/display/terminal-frame.hook.ts": {
     "no-restricted-globals": {
       "count": 2

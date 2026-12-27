@@ -102,7 +102,7 @@ export function RecordDeck({
 }: Readonly<{ playing: boolean; children?: ReactNode }>) {
   return (
     <div {...stylex.props(styles.deck)}>
-      <div {...stylex.props(styles.platter)}>
+      <div data-bite="" {...stylex.props(styles.platter)}>
         <span
           aria-hidden="true"
           {...stylex.props(styles.disc, playing && styles.spinning)}
@@ -113,6 +113,7 @@ export function RecordDeck({
         {children}
       </div>
       <span
+        data-bite=""
         aria-hidden="true"
         {...stylex.props(styles.arm, playing && styles.armPlaying)}
       >

@@ -2,10 +2,10 @@ import dynamic from "next/dynamic";
 
 import {
   defaults,
-  maxAutoSpeed,
-  type SnakeOptions,
+  maxSpeed,
+  type BirdOptions,
   validOptions,
-} from "#components/snake/options.helper";
+} from "#components/bird/options.helper";
 
 import {
   defineCommand,
@@ -15,20 +15,20 @@ import {
   type LiveOutput,
 } from "./command.helper";
 
-const Snake = dynamic(
-  () => import("#terminal/components/snake/snake.component"),
+const BirdGame = dynamic(
+  () => import("#terminal/components/bird/bird-game.component"),
   { loading: () => <>Loading…</> },
 );
 const flags = ["--auto", "--speed"];
-const options: Input<Required<SnakeOptions>> = {
+const options: Input<Required<BirdOptions>> = {
   usage: "[--auto] [--speed N] [WIDTHxHEIGHT]",
   details: [
     "Default 16x12. Width 8–32, height 6–20.",
-    "Try snake 24x16 or snake 24 16.",
-    "Start with snake --auto or press M to toggle autoplay.",
-    "Arrows or WASD take control. Eat apples and avoid your body.",
-    "Both modes start at 1×. Use + or - to adjust each mode.",
-    `Manual 0.5–4×, auto 0.5–${maxAutoSpeed}×. Try snake --auto --speed 16.`,
+    "Try bird 24x16 or bird 24 16.",
+    "Start with bird --auto or press M to toggle autoplay.",
+    "Steer with arrows or WASD in manual mode. Eat cookies and avoid your scarf.",
+    "Use + or - to adjust speed. Switching modes keeps your speed.",
+    `Both modes support 0.5–${maxSpeed}×. Try bird --speed 16.`,
     "The edges wrap. Space pauses, R restarts, Ctrl+C exits.",
   ].join("\n"),
   complete: ({ args }) =>
@@ -59,16 +59,17 @@ const options: Input<Required<SnakeOptions>> = {
   },
 };
 
-export const snake = defineCommand({
-  name: "snake",
-  description: "Play Snake in the terminal",
+export const bird = defineCommand({
+  name: "bird",
+  aliases: ["snake"],
+  description: "Play Hungry Bird",
   input: options,
   run: async (settings, { display, signal }) => {
     const done = Promise.withResolvers<void>();
     const show = (controls: LiveOutput["controls"]) =>
       display({ content, controls });
     const content = (
-      <Snake
+      <BirdGame
         {...settings}
         controls={show}
         maxBoardHeight="calc(100cqh - 5.5em)"

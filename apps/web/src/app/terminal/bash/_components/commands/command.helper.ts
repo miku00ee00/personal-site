@@ -65,6 +65,7 @@ type Handler<T> = (
 
 type CommandDefinition<T> = {
   name: string;
+  aliases?: readonly string[];
   description: string;
   input: Input<T>;
   run: Handler<T>;
@@ -72,6 +73,7 @@ type CommandDefinition<T> = {
 
 export type Command = {
   name: string;
+  aliases: readonly string[];
   summary: string;
   manual: string;
   redact?: (line: string) => string;
@@ -84,6 +86,7 @@ export type Command = {
 
 export const defineCommand = <T>({
   name,
+  aliases = [],
   description,
   input,
   run,
@@ -96,6 +99,7 @@ export const defineCommand = <T>({
 
   return {
     name,
+    aliases,
     summary,
     manual,
     redact: input.redact,

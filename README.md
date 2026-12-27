@@ -75,7 +75,7 @@ the updated file. Keep new violations out of the baseline.
 
 ### Rust commands
 
-Try `wc -l help.txt` or `snake` at `/terminal/bash` on the running site.
+Try `wc -l help.txt` or `bird` at `/terminal/bash` on the running site.
 Web builds use [checked-in Wasm](./docs/operations.md#wasm-builds).
 After Rust changes, run `just wasm wc` or `just wasm snake` to refresh the package.
 Run [native commands](./packages/commands/src/lib.rs) in the same container.

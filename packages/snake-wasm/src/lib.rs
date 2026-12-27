@@ -83,8 +83,15 @@ impl Snake {
         self.cells.as_ptr().cast()
     }
 
+    /// Head-first cell indices. Read score + 3 entries before mutating the game.
+    pub fn trail(&mut self) -> *const usize {
+        self.body.make_contiguous().as_ptr()
+    }
+
     pub fn turn(&mut self, direction: Direction) {
-        self.auto = false;
+        if self.auto {
+            return;
+        }
         // Check the actual neck, even if several keys arrive between ticks.
         if self.next(direction) != self.body[1] {
             self.direction = direction;
@@ -213,6 +220,22 @@ mod tests {
         assert!(snake.cells[START + 1] == Cell::Head);
         assert!(snake.cells[START - 2] == Cell::Body);
         assert!(snake.cells[0] == Cell::Food);
+    }
+
+    #[test]
+    fn trail_is_contiguous_and_head_first_across_a_wrapped_turn() {
+        let mut snake = Snake::new(8, 6, 26).unwrap();
+        // Grow on the first step, wrap right, then turn up.
+        for _ in 0..4 {
+            snake.step(0);
+        }
+        snake.turn(Direction::Up);
+        snake.step(0);
+        let trail = snake.trail();
+        let (body, rest) = snake.body.as_slices();
+        assert_eq!(trail, body.as_ptr());
+        assert_eq!(body, [16, 24, 31, 30]);
+        assert!(rest.is_empty());
     }
 
     #[test]

@@ -248,6 +248,9 @@ export const CommandLine = ({
                 aria-label={description}
                 aria-keyshortcuts={shortcuts.join(" ")}
                 title={description ?? shortcuts.join(" / ")}
+                onPointerDown={(event) => {
+                  if (disabled) event.preventDefault();
+                }}
                 onClick={() => {
                   run();
                   field.current?.focus({ preventScroll: true });
