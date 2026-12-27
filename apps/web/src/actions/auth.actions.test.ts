@@ -1,17 +1,8 @@
-import {
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  mock,
-  setSystemTime,
-  spyOn,
-  test,
-} from "bun:test";
 import { ok, rejects } from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 import { decodeJwt, SignJWT } from "jose";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 
 describe("dashboard authentication", () => {
   const token = "test-auth-token";
@@ -20,7 +11,7 @@ describe("dashboard authentication", () => {
 
   afterEach(() => {
     cookies.clear();
-    setSystemTime();
+    vi.useRealTimers();
   });
 
   const sessionCookie = () => {
@@ -30,11 +21,11 @@ describe("dashboard authentication", () => {
   };
 
   beforeAll(async () => {
-    await mock.module("server-only", () => ({}));
-    await mock.module("#env/env.service", () => ({
+    vi.doMock("server-only", () => ({}));
+    vi.doMock("#env/env.service", () => ({
       ENV: { AUTH_TOKEN: token },
     }));
-    await mock.module("next/headers", () => ({
+    vi.doMock("next/headers", () => ({
       headers: async () => requestHeaders,
       cookies: async () => ({
         get: (name: string) => cookies.get(name),
@@ -90,7 +81,7 @@ describe("dashboard authentication", () => {
     const passkey = await import("#/services/auth/passkey.service");
     const { authenticatePasskey } = await import("./auth.actions");
     const { isValidSession } = await import("#/services/auth/session.service");
-    const verify = spyOn(passkey, "verifyPasskey").mockResolvedValue(true);
+    const verify = vi.spyOn(passkey, "verifyPasskey").mockResolvedValue(true);
     try {
       expect(await authenticatePasskey("YWJj", passkeyResponse)).toBe(true);
       expect(await isValidSession()).toBe(true);
@@ -123,11 +114,11 @@ describe("dashboard authentication", () => {
   test("sessions expire exactly seven days after sign-in", async () => {
     const { startSession, isValidSession } =
       await import("#/services/auth/session.service");
-    setSystemTime(new Date("2026-01-01T00:00:00Z"));
+    vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
     await startSession();
-    setSystemTime(new Date("2026-01-07T23:59:59Z"));
+    vi.setSystemTime(new Date("2026-01-07T23:59:59Z"));
     expect(await isValidSession()).toBe(true);
-    setSystemTime(new Date("2026-01-08T00:00:00Z"));
+    vi.setSystemTime(new Date("2026-01-08T00:00:00Z"));
     expect(await isValidSession()).toBe(false);
   });
 
@@ -237,7 +228,7 @@ describe("dashboard authentication", () => {
   });
 
   test("the guestbook page redirects visitors before reading entries", async () => {
-    await mock.module("#app/(site)/dashboard/guestbook/page.client", () => ({
+    vi.doMock("#app/(site)/dashboard/guestbook/page.client", () => ({
       default: () => null,
     }));
     const { default: GuestbookPage } =

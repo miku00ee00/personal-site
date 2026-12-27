@@ -1,16 +1,17 @@
 # Project structure
 
-| Location                  | Contents                                                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Repository root           | Workspace manifests and lockfiles, [local tasks](../Justfile), Compose and repository-wide checks            |
-| [just/](../just/)         | Task definitions for the repository, Web, Rust and data services                                             |
-| [apps/web/](../apps/web/) | Next.js routes, public assets, built-in audio, app dependencies and Next.js, Babel and Drizzle configuration |
-| [packages/](../packages/) | Internal libraries, command implementations and tools, each with its own manifest and tests                  |
-| [scripts/](../scripts/)   | Repository tasks such as code generation, seeding and audio sync                                             |
-| [docs/](./)               | Development conventions, operations and review decisions                                                     |
+| Location                  | Contents                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Repository root           | Workspace manifests and lockfiles, [local tasks](../Justfile), Compose and repository-wide checks                     |
+| [just/](../just/)         | Task definitions for the repository, Web, Rust and data services                                                      |
+| [apps/web/](../apps/web/) | Next.js routes, public assets, built-in audio, app dependencies and Next.js, StyleX, Vitest and Drizzle configuration |
+| [packages/](../packages/) | Internal libraries, command implementations and tools, each with its own manifest and tests                           |
+| [scripts/](../scripts/)   | Repository tasks such as code generation, seeding and audio sync                                                      |
+| [docs/](./)               | Development conventions, operations and review decisions                                                              |
 
-Declare dependencies in the package that uses them. [Bun](../package.json)
-discovers JavaScript workspaces by their `package.json`. List Rust packages in
+Declare dependencies in the package that uses them. Keep JavaScript workspaces
+and dependency versions in [pnpm-workspace.yaml](../pnpm-workspace.yaml).
+Use `catalog:` in package manifests. List Rust packages in
 [Cargo.toml](../Cargo.toml) so Cargo skips JavaScript-only directories.
 Keep intermediate files in the owning build directory, such as `apps/web/.next/`
 or Cargo's shared `target/`. Track the [browser bindings](./operations.md#wasm-builds)

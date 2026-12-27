@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 
 import { draftText, parseDraft } from "./draft.helper";
 import { emptyGuestbookDraft } from "./draft.schema";

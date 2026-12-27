@@ -7,11 +7,11 @@
     "#rules/*": "./rules/*.mts"
   },
   "dependencies": {
-    "mdast-util-from-markdown": "^2.1.0"
+    "mdast-util-from-markdown": "catalog:"
   },
   "devDependencies": {
-    "@types/mdast": "^4.0.4",
-    "@types/node": "^26.6.12",
-    "oxlint": "1.99.0"
+    "@types/mdast": "catalog:",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:"
   }
 }

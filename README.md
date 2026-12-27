@@ -42,6 +42,7 @@ The preview reuses the last build for this ID. After edits, run `just build && j
 to refresh it. Both commands and `just db-push` work with the server stopped.
 Checks and other data tasks use the running [web container](./Dockerfile).
 
+The [image](./Dockerfile) provides Node.js 24 and pnpm 12. Web tests use Vitest.
 The [Justfile](./Justfile) runs repository tasks and delegates Web commands
 to [apps/web](./apps/web/package.json). Use `just analyze`
 for Turbopack bundles and `just lighthouse [URL]` for a

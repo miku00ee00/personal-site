@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, test } from "vitest";
 
 import { documentText, documentTitle } from "./document.helper";
 import { documentSchema, type BlockDocument } from "./document.schema";

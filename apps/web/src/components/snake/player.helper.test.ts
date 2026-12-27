@@ -1,4 +1,6 @@
-import { beforeAll, expect, mock, test } from "bun:test";
+import { readFile } from "node:fs/promises";
+
+import { beforeAll, expect, test, vi } from "vitest";
 
 import { Direction, initSync, Snake } from "#wasm/snake";
 
@@ -6,14 +8,14 @@ import { defaults } from "./options.helper";
 import { createPlayer } from "./player.helper";
 
 beforeAll(async () => {
-  const path = new URL("index_bg.wasm", import.meta.resolve("#wasm/snake"));
-  initSync({ module: await Bun.file(path).bytes() });
+  const binary = await readFile("../../packages/snake-wasm/pkg/index_bg.wasm");
+  initSync({ module: binary });
 });
 
 test.each([false, true])("both modes default to 1×, auto = %s", (auto) => {
   using game = new Snake(16, 12, 0);
   game.auto = auto;
-  const { controller } = createPlayer(game, Direction, defaults.speed, mock());
+  const { controller } = createPlayer(game, Direction, defaults.speed, vi.fn());
   expect(controller.status.speed).toBe(1);
   controller.setAuto(!auto);
   expect(controller.status.speed).toBe(1);
@@ -21,7 +23,7 @@ test.each([false, true])("both modes default to 1×, auto = %s", (auto) => {
 
 test("the two speed settings survive manual takeover, pause and reset", () => {
   using game = new Snake(13, 9, 0);
-  const { controller, advance } = createPlayer(game, Direction, 2.25, mock());
+  const { controller, advance } = createPlayer(game, Direction, 2.25, vi.fn());
   controller.changeSpeed(1);
   expect(controller.status.speed).toBe(3);
   controller.setSpeed(4);
@@ -62,7 +64,7 @@ test("the two speed settings survive manual takeover, pause and reset", () => {
 
 test("only changed frames draw and only score or control changes notify the UI", () => {
   using game = new Snake(16, 12, 0);
-  const notify = mock();
+  const notify = vi.fn();
   const { controller, advance } = createPlayer(game, Direction, 1, notify);
   expect(advance(219)).toBe(false);
   expect(advance(1)).toBe(true);
@@ -78,7 +80,7 @@ test("only changed frames draw and only score or control changes notify the UI",
 test("128× takes multiple steps per frame and stops immediately on victory", () => {
   using game = new Snake(8, 6, 0);
   game.auto = true;
-  const notify = mock();
+  const notify = vi.fn();
   const { controller, advance } = createPlayer(game, Direction, 128, notify);
   expect(advance((220 * 48) / 128)).toBe(true);
   expect(controller.status.score).toBeGreaterThan(0);

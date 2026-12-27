@@ -1,4 +1,6 @@
-import { beforeAll, expect, mock, test } from "bun:test";
+import { readFile } from "node:fs/promises";
+
+import { beforeAll, expect, test, vi } from "vitest";
 
 import { withWasm } from "#modules/wasm/loader.browser";
 import { initSync } from "#wasm/wc";
@@ -6,9 +8,8 @@ import { initSync } from "#wasm/wc";
 import { readOutput } from "./wasm.browser";
 
 beforeAll(async () => {
-  // Bun cannot fetch the generated module's file URL like a browser.
-  const binary = new URL("index_bg.wasm", import.meta.resolve("#wasm/wc"));
-  initSync({ module: await Bun.file(binary).bytes() });
+  const binary = await readFile("../../packages/wc-wasm/pkg/index_bg.wasm");
+  initSync({ module: binary });
 });
 
 test("handlers can share a package with different input and output types", async () => {
@@ -29,8 +30,8 @@ test("handlers can share a package with different input and output types", async
 
 test("Wasm loads lazily and cancelling during initialization skips execution", async () => {
   const controller = new AbortController();
-  const load = mock(() => import("#wasm/wc"));
-  const execute = mock(
+  const load = vi.fn(() => import("#wasm/wc"));
+  const execute = vi.fn(
     (_wasm: unknown, _input: void, _context: { signal: AbortSignal }) => 42,
   );
   const run = withWasm(load, execute);
@@ -42,7 +43,7 @@ test("Wasm loads lazily and cancelling during initialization skips execution", a
 });
 
 test("readOutput frees the result even if reading it fails", () => {
-  const free = mock(() => {});
+  const free = vi.fn(() => {});
   expect(() =>
     readOutput({
       get stdout(): string {

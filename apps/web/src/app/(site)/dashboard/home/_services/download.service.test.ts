@@ -1,30 +1,31 @@
-import { expect, mock, test, vi } from "bun:test";
-import { rejects } from "node:assert/strict";
+import { ok, rejects } from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
+
+import { expect, test, vi } from "vitest";
 
 test.each([undefined, "https://worktree.s3.localhost:8443"])(
   "downloads only trusted bucket URLs with presign endpoint %s",
   async (presignEndpoint) => {
     const requests: string[] = [];
-    const server = Bun.serve({
-      hostname: "127.0.0.1",
-      port: 0,
-      fetch: (request) => {
-        const { pathname } = new URL(request.url);
-        requests.push(pathname);
-        if (pathname === "/bucket/redirect")
-          return new Response(null, {
-            status: 302,
-            headers: { Location: "/bucket/other" },
-          });
-        if (pathname === "/bucket/empty") return new Response("");
-        return new Response("sample");
-      },
+    await using server = createServer((request, response) => {
+      const { pathname } = new URL(request.url ?? "/", "http://127.0.0.1");
+      requests.push(pathname);
+      if (pathname === "/bucket/redirect") {
+        response.writeHead(302, { Location: "/bucket/other" });
+      }
+      response.end(pathname === "/bucket/empty" ? "" : "sample");
     });
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address();
+    ok(address && typeof address === "object");
+    const origin = `http://127.0.0.1:${address.port}`;
+    vi.resetModules();
     try {
-      const origin = server.url.origin;
       const bucket = `${presignEndpoint ?? origin}/bucket`;
-      await mock.module("server-only", () => ({}));
-      await mock.module("#env/env.service", () => ({
+      vi.doMock("server-only", () => ({}));
+      vi.doMock("#env/env.service", () => ({
         ENV: {
           S3_PUBLIC_URL: bucket,
           S3_BUCKET: "bucket",
@@ -60,7 +61,6 @@ test.each([undefined, "https://worktree.s3.localhost:8443"])(
     } finally {
       vi.doUnmock("#env/env.service");
       vi.doUnmock("server-only");
-      await server.stop(true);
     }
   },
 );

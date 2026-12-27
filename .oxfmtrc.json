@@ -2,7 +2,7 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 80,
   "ignorePatterns": [
-    "bun.lock",
+    "pnpm-lock.yaml",
     "oxlint-suppressions.json",
     "packages/*-wasm/pkg/**"
   ],

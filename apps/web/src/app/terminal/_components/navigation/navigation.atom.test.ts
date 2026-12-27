@@ -1,6 +1,5 @@
-import { expect, test } from "bun:test";
-
 import { createStore } from "jotai/vanilla";
+import { expect, test } from "vitest";
 
 import {
   parseTerminalHash,

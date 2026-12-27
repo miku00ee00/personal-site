@@ -23,8 +23,8 @@ the volumes or `just uninstall` to delete them.
 - `just up`, `just build`, `just start` and `just db-push` copy [.env.example](../.env.example)
   only if `.env.development` is missing. Compose supplies the local database and storage settings,
   overriding old endpoints.
-- The [image](../Dockerfile) includes Node.js,
-  the Bun version from [package.json](../package.json), Rust and browser tools.
+- The [image](../Dockerfile) includes Node.js 24,
+  the pnpm version from [package.json](../package.json), Rust and browser tools.
 - Source edits trigger Fast Refresh. `just up` installs locked dependencies
   and generates editor languages. Run `just install`
   after changing dependencies in a running checkout.
@@ -236,8 +236,9 @@ runs the [xtask](../packages/xtask/src/main.rs) with the bindings library in
   The shared [public services](../apps/web/src/components/public-services.component.tsx)
   handle visit counting and audio playback without rendering controls.
 - The Web build generates the [Shiki language list](../scripts/generate-code-languages.mts)
-  so deployments can use a plain Bun install without just.
-- Keep [Babel](../apps/web/babel.config.js) in CommonJS `.js` for Next.js.
+  so deployments can use a plain pnpm install without just.
+- Turbopack uses the experimental Rust React Compiler. Its StyleX loader and
+  the PostCSS plugins share [compiler options](../apps/web/next.config.mts).
   Keep the [site](<../apps/web/src/app/(site)/postcss.config.mts>) and
   [terminal](../apps/web/src/app/terminal/postcss.config.mts) PostCSS configs in their
   route roots so Turbopack extracts only that root's StyleX rules.
@@ -248,7 +249,7 @@ runs the [xtask](../packages/xtask/src/main.rs) with the bindings library in
   Node.js transport registration during production builds.
 - Upgrade BlockNote packages together and run the [rendering tests](<../apps/web/src/app/(site)/_services/content/document-render.service.test.ts>).
   Keep `@blocknote/server-util` external for React context. The `jsdom` override
-  supports hosts without `require(esm)`. The [Bun patch](../patches) enables DOM storage.
+  supports hosts without `require(esm)`. The [pnpm patch](../patches) enables DOM storage.
 
 ## Database
 
@@ -339,11 +340,11 @@ database. Both ask for confirmation.
 
 1. Allow public S3 reads. Restrict listing and writes. Allow the site origin,
    PUT, GET, HEAD, `Content-Type` and `If-None-Match` in CORS.
-2. Install dependencies on the target OS, [apply the schema](#database) and
-   sync [built-in tracks](../apps/web/storage/audio) using the commands below.
+2. Use Node.js 24 and pnpm 12 on the target OS. Install dependencies, [apply the schema](#database)
+   and sync [built-in tracks](../apps/web/storage/audio) using the commands below.
 3. Supply settings at build time and runtime. From the repository root, use
-   `bun run --cwd apps/web build`. With `apps/web` as the working directory,
-   use `bun run build`.
+   `pnpm --dir apps/web run build`. With `apps/web` as the working directory,
+   use `pnpm run build`.
    Serve over HTTPS and preserve the public host and protocol.
 4. Check article rendering, sign-in, uploads, playback and FFmpeg imports.
    Allow up to 300 seconds per import.
@@ -370,12 +371,12 @@ host, database name, S3 endpoint and bucket before writing. Use an empty
 database and a dedicated bucket with conditional PUT and DELETE support.
 
 ```sh
-bun install --frozen-lockfile
-bun run --cwd apps/web db:push
-bun --conditions=react-server scripts/sync-audio.ts
-bun scripts/seed.ts resetdb --if-empty
-bun run --cwd apps/web build
-bun run --cwd apps/web start
+pnpm install --frozen-lockfile
+pnpm --dir apps/web run db:push
+pnpm exec tsx --conditions=react-server scripts/sync-audio.ts
+pnpm exec tsx scripts/seed.ts resetdb --if-empty
+pnpm --dir apps/web run build
+pnpm --dir apps/web run start
 ```
 
 Check both tracks in Dashboard → Homepage and test playback. The guarded seed

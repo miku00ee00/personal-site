@@ -1,4 +1,4 @@
-web := bun + " run --cwd apps/web"
+web := pnpm + " --dir apps/web run"
 web_files := "apps/web/**"
 
 # Build a local production preview
@@ -23,8 +23,8 @@ analyze port="4000" output="" *args:
     # Next's viewer listens on container loopback. Serve its static report on the published port.
     @if [ -z "{{ output }}" ]; then \
         echo "Analyzer: http://localhost:{{ port }}"; \
-        {{ compose }} run --rm -p 127.0.0.1:{{ port }}:4000 --entrypoint node web \
-            -e 'const serve = require("next/dist/compiled/serve-handler"); require("node:http").createServer((req, res) => serve(req, res, { public: "apps/web/.next/diagnostics/analyze" })).listen(4000)'; \
+        {{ compose }} run --rm -p 127.0.0.1:{{ port }}:4000 --workdir /workspace/apps/web --entrypoint node web \
+            -e 'const serve = require("next/dist/compiled/serve-handler"); require("node:http").createServer((req, res) => serve(req, res, { public: ".next/diagnostics/analyze" })).listen(4000)'; \
     fi
 
 # Save a page audit to apps/web/lighthouse.html
@@ -35,7 +35,7 @@ lighthouse url="http://localhost:3000" *args:
     @{{ web }} lighthouse "$@" --no-view --chrome-flags='--headless --no-sandbox --disable-dev-shm-usage'
 
 _check-web: (fmt "apps/web") (lint "apps/web")
-    {{ bun }} run --cwd apps/web typecheck
+    {{ web }} typecheck
 
 _test-web *args:
-    {{ bun }} test --cwd apps/web "$@"
+    {{ web }} test "$@"

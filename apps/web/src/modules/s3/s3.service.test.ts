@@ -1,9 +1,9 @@
-import { expect, mock, test, vi } from "bun:test";
+import { expect, test, vi } from "vitest";
 
 test("signs uploads for the browser while keeping server requests internal", async () => {
   const endpoint = "https://worktree.s3.localhost";
-  await mock.module("server-only", () => ({}));
-  await mock.module("#env/env.service", () => ({
+  vi.doMock("server-only", () => ({}));
+  vi.doMock("#env/env.service", () => ({
     ENV: {
       S3_ENDPOINT: "http://storage:8333",
       S3_PRESIGN_ENDPOINT: endpoint,

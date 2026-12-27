@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 
 import { ROUTES } from "#modules/routes/routes.const";
 import {

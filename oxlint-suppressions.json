@@ -1,9 +1,4 @@
 {
-  "apps/web/babel.config.js": {
-    "no-restricted-globals": {
-      "count": 1
-    }
-  },
   "apps/web/drizzle.config.ts": {
     "no-restricted-globals": {
       "count": 1

@@ -1,11 +1,3 @@
-export default {
-  plugins: {
-    "@stylexjs/postcss-plugin": {
-      include: [
-        "src/app/[(]site[)]/**/*.{ts,tsx}",
-        "src/components/**/*.{ts,tsx}",
-      ],
-      useCSSLayers: true,
-    },
-  },
-};
+import { stylexPostCSS } from "../../../next.config.mts";
+
+export default stylexPostCSS("src/app/[(]site[)]/**/*.{ts,tsx}");

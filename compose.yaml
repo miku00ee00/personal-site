@@ -45,7 +45,9 @@ services:
     volumes:
       - .:/workspace
       - ${SITE_GIT_DIR}:${SITE_GIT_DIR}:ro
-      - modules:/workspace/node_modules
+      - pnpm_modules:/workspace/node_modules
+      - web_modules:/workspace/apps/web/node_modules
+      - lint_modules:/workspace/packages/oxlint-plugin/node_modules
       - next:/workspace/apps/web/.next
       - target:/workspace/target
     entrypoint:
@@ -53,7 +55,7 @@ services:
       - -ec
       - |
         # The preview job prepares the shared volumes before switching servers.
-        if [ "$$1" != start ]; then bun install --frozen-lockfile; fi
+        if [ "$$1" != start ]; then pnpm install --frozen-lockfile; fi
         case "$$1" in
           dev|build|preview)
             : "$${AUTH_TOKEN:?Set AUTH_TOKEN in .env.development}"
@@ -61,7 +63,7 @@ services:
               SELECT FROM pg_namespace WHERE nspname NOT IN ('public','information_schema') AND nspname !~ '^pg_'
               UNION ALL SELECT FROM pg_class WHERE relnamespace = 'public'::regnamespace
             )")
-            if [ "$$empty" = t ]; then bun run --cwd apps/web db:push; fi
+            if [ "$$empty" = t ]; then pnpm --dir apps/web run db:push; fi
             ;;
         esac
         # Prerendered pages can contain absolute URLs for this worktree's bucket.
@@ -72,14 +74,14 @@ services:
           set -- build
         fi
         case "$$1" in
-          dev) bun scripts/generate-code-languages.mts ;;
+          dev) node scripts/generate-code-languages.mts ;;
           build)
-            bun run --cwd apps/web "$$@"
+            pnpm --dir apps/web run "$$@"
             echo "$$S3_PUBLIC_URL" > "$$next/s3-url"
             exit 0
             ;;
         esac
-        exec bun run --cwd apps/web "$$@"
+        exec pnpm --dir apps/web run "$$@"
       - --
     command: ["${SITE_WEB_COMMAND:-dev}"]
     healthcheck:
@@ -151,7 +153,9 @@ networks:
 
 volumes:
   certificates:
-  modules:
+  pnpm_modules:
+  web_modules:
+  lint_modules:
   next:
   target:
   postgres:

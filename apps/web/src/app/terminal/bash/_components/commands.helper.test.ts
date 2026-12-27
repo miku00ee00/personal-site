@@ -1,7 +1,8 @@
-import { beforeAll, expect, mock, spyOn, test } from "bun:test";
+import { readFile } from "node:fs/promises";
 
 import { createElement, isValidElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { beforeAll, expect, test, vi } from "vitest";
 
 import * as navigation from "#terminal/components/navigation/navigation.hook";
 import * as preferences from "#terminal/components/workspace/preferences.hook";
@@ -22,9 +23,8 @@ import { textFile } from "./commands/path.input";
 import { fileSystem } from "./filesystem.helper";
 
 beforeAll(async () => {
-  // Bun cannot fetch the generated module's file URL like a browser.
-  const binary = new URL("index_bg.wasm", import.meta.resolve("#wasm/wc"));
-  initSync({ module: await Bun.file(binary).bytes() });
+  const binary = await readFile("../../packages/wc-wasm/pkg/index_bg.wasm");
+  initSync({ module: binary });
 });
 
 const posts = [
@@ -35,24 +35,24 @@ const posts = [
 ];
 const fs = fileSystem(createDirectory({ posts, thoughts: [], guestbook: [] }));
 const terminal = {
-  bash: mock(() => {}),
-  less: mock(() => {}),
-  vim: mock(() => {}),
-  tree: mock(() => {}),
-  auth: mock(() => {}),
-  reboot: mock(() => {}),
+  bash: vi.fn(() => {}),
+  less: vi.fn(() => {}),
+  vim: vi.fn(() => {}),
+  tree: vi.fn(() => {}),
+  auth: vi.fn(() => {}),
+  reboot: vi.fn(() => {}),
   close: () => {},
   restartSession: () => {},
 };
-const lamp = mock(() => {});
-const music = mock(() => "Playing");
+const lamp = vi.fn(() => {});
+const music = vi.fn(() => "Playing");
 
 const renderCommands = () => {
-  const nav = spyOn(navigation, "useTerminalNavigation").mockReturnValue(
-    terminal,
-  );
-  const light = spyOn(preferences, "useSwitchLamp").mockReturnValue(lamp);
-  const audio = spyOn(player, "useMusic").mockReturnValue({
+  const nav = vi
+    .spyOn(navigation, "useTerminalNavigation")
+    .mockReturnValue(terminal);
+  const light = vi.spyOn(preferences, "useSwitchLamp").mockReturnValue(lamp);
+  const audio = vi.spyOn(player, "useMusic").mockReturnValue({
     music,
     playback: undefined,
   });
@@ -81,10 +81,10 @@ const context = (cwd = "", authenticated = false) =>
     env: publicEnvironment("", authenticated),
     history: [],
     signal: new AbortController().signal,
-    readFile: mock((key: string) => key),
-    clear: mock(() => {}),
-    reset: mock(() => {}),
-    display: mock((_output: LiveOutput) => {}),
+    readFile: vi.fn((key: string) => key),
+    clear: vi.fn(() => {}),
+    reset: vi.fn(() => {}),
+    display: vi.fn((_output: LiveOutput) => {}),
   }) satisfies Omit<CommandContext, "line">;
 
 const tab = (line: string, cwd = "") =>
@@ -142,7 +142,7 @@ test("help, man, --help and completion expose the same commands", async () => {
   expect(listing.map((line) => line.split(" ")[0])).toEqual(names);
   for (const name of names) {
     const manual = await run(`man ${name}`);
-    expect(manual).toStartWith(`Usage: ${name}`);
+    expect(String(manual).startsWith(`Usage: ${name}`)).toBe(true);
     expect(await run(`${name} --help`)).toBe(manual);
     expect(tab(`${name} --h`).value).toBe(`${name} --help `);
   }
@@ -165,8 +165,8 @@ test("registration rejects duplicate names and reserved aliases", () => {
 
 test("--help bypasses parsing and execution only as a sole argument", async () => {
   const input = noInput();
-  const resolve = mock(input.resolve);
-  const handler = mock(() => "ok");
+  const resolve = vi.fn(input.resolve);
+  const handler = vi.fn(() => "ok");
   const command = defineCommand({
     name: "probe",
     description: "Exercise help",
@@ -320,7 +320,7 @@ test.each([
 test("invalid flags, paths and help never read a file", async () => {
   const ctx = context();
   for (const command of ["wc", "wc -l", "wc -x README.md", "wc - README.md"])
-    expect(await execute(ctx, command)).toStartWith("Usage: wc");
+    expect(await execute(ctx, command)).toMatch(/^Usage: wc/);
   expect(await execute(ctx, "wc --help")).toContain("Newlines");
   for (const key of ["missing", "posts/", "auth", "dashboard"]) {
     const cat = await execute(ctx, `cat ${key}`);
@@ -334,7 +334,7 @@ test("invalid flags, paths and help never read a file", async () => {
 test("stale files and cancelled reads skip the command body", async () => {
   const ctx = context();
   const controller = new AbortController();
-  const body = mock(() => "done");
+  const body = vi.fn(() => "done");
   const command = defineCommand({
     name: "test",
     description: "Test file reading",
@@ -353,7 +353,7 @@ test("stale files and cancelled reads skip the command body", async () => {
     );
   expect(await call(async () => null)).toBe("File no longer available.");
   const { promise, resolve } = Promise.withResolvers<string>();
-  const read = mock(() => promise);
+  const read = vi.fn(() => promise);
   const pending = call(read);
   await Promise.resolve();
   expect(read).toHaveBeenCalledTimes(1);
@@ -414,19 +414,19 @@ test("guest commands respect the dashboard boundary", async () => {
   expect(terminal.auth).toHaveBeenCalledWith(true);
   expect(safeCommand("login --passkey")).toBe("login --passkey");
   expect(safeCommand("  login  private-value")).toBe("login");
-  expect(await execute(ctx, "login private-value")).toStartWith("Usage: login");
+  expect(await execute(ctx, "login private-value")).toMatch(/^Usage: login/);
   expect(terminal.auth).toHaveBeenCalledTimes(1);
 });
 
 test("dotfiles and variables are virtual, discoverable and completable", async () => {
   const all = await run("ls");
   expect(all).toContain(".env  .nestrc");
-  expect(await run("ls -a")).toStartWith("Usage: ls [path]");
+  expect(await run("ls -a")).toMatch(/^Usage: ls \[path\]/);
   expect(tab("ls -").matches).toEqual(["--help"]);
   const ctx = context();
   await execute(ctx, "tree");
-  expect(await execute(ctx, "tree -aF /")).toStartWith("Usage: tree");
-  expect(await execute(ctx, "tree -x")).toStartWith("Usage: tree");
+  expect(await execute(ctx, "tree -aF /")).toMatch(/^Usage: tree/);
+  expect(await execute(ctx, "tree -x")).toMatch(/^Usage: tree/);
   expect(terminal.tree).toHaveBeenCalledTimes(1);
   expect(tab("vim .n").value).toBe("vim .nestrc ");
   expect(tab("cat ").matches).toContain(".env");
@@ -462,9 +462,9 @@ test("site commands validate input before invoking shell actions", async () => {
   expect(lamp).toHaveBeenCalledWith(true);
   expect(await execute(ctx, "music play")).toBe("Playing");
   expect(music).toHaveBeenCalledWith(true);
-  expect(await execute(ctx, "music play extra")).toStartWith("Usage: music");
+  expect(await execute(ctx, "music play extra")).toMatch(/^Usage: music/);
   expect(music).toHaveBeenCalledTimes(1);
-  expect(await execute(ctx, "clear extra")).toStartWith("Usage: clear");
+  expect(await execute(ctx, "clear extra")).toMatch(/^Usage: clear/);
   expect(ctx.clear).not.toHaveBeenCalled();
   await execute(ctx, "clear");
   expect(ctx.clear).toHaveBeenCalledTimes(1);

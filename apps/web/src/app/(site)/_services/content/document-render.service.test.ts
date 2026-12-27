@@ -1,19 +1,20 @@
-import { describe, expect, mock, test } from "bun:test";
 import { rejects } from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 
 import { ServerBlockNoteEditor } from "@blocknote/server-util";
-import { $ } from "bun";
+import { describe, expect, test, vi } from "vitest";
 
-await mock.module("server-only", () => ({}));
+vi.doMock("server-only", () => ({}));
 // Next compiles StyleX. Stub its classes for HTML rendering tests.
-await mock.module("#site/components/blocknote/link-card.style", () => ({
+vi.doMock("#site/components/blocknote/link-card.style", () => ({
   cardStyles: Object.fromEntries(
     ["card", "copy", "title", "description", "source", "image", "logo"].map(
       (name) => [name, {}],
     ),
   ),
 }));
-await mock.module("#site/components/blocknote/code-block.style", () => ({
+vi.doMock("#site/components/blocknote/code-block.style", () => ({
   codeStyles: Object.fromEntries(
     ["root", "toolbar", "language", "button", "diagram", "image", "notice"].map(
       (name) => [name, {}],
@@ -48,8 +49,12 @@ test("loads the document renderer with Lambda's native Node module restrictions"
       }
     ]));
   `;
-  const html =
-    await $`node --no-experimental-require-module --input-type=module -e ${program}`.text();
+  const { stdout: html } = await promisify(execFile)("node", [
+    "--no-experimental-require-module",
+    "--input-type=module",
+    "-e",
+    program,
+  ]);
   expect(html).toContain("Native Node rendering");
   expect(html).toContain("Toggle heading");
   expect(html).toContain("Heading child");

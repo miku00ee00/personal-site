@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 
 import type { Weather } from "../../_helpers/weather.schema";
 import { ambientSettings, ambientTheme, defaults } from "./ambient.helper";

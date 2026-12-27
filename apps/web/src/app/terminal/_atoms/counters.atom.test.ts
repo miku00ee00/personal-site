@@ -1,21 +1,20 @@
-import { expect, jest, mock, test } from "bun:test";
-
 import { createStore } from "jotai/vanilla";
+import { expect, test, vi } from "vitest";
 
-const syncCounters = mock(async () => ({ likes: 5, visits: 12 }));
-await mock.module("#terminal/actions/counters.actions", () => ({
+const syncCounters = vi.fn(async () => ({ likes: 5, visits: 12 }));
+vi.doMock("#terminal/actions/counters.actions", () => ({
   syncCounters,
 }));
 const { countersAtom, counterStateAtom } = await import("./counters.atom");
 
 const advanceTime = (ms: number) => {
-  jest.advanceTimersByTime(ms);
+  vi.advanceTimersByTime(ms);
   // Let the mocked counter read update the store before assertions.
   return new Promise<void>(queueMicrotask);
 };
 
 test("Tree and Bash share the refresh deadline across reader visits", async () => {
-  jest.useFakeTimers();
+  vi.useFakeTimers();
   try {
     const store = createStore();
     const subscribe = () => store.sub(countersAtom, () => {});
@@ -50,6 +49,6 @@ test("Tree and Bash share the refresh deadline across reader visits", async () =
     expect(syncCounters).toHaveBeenCalledTimes(3);
     tree();
   } finally {
-    jest.useRealTimers();
+    vi.useRealTimers();
   }
 });

@@ -2,7 +2,7 @@ set positional-arguments
 
 # CI provisions its own toolchain.
 runner := if env("GITHUB_ACTIONS", "") == "true" { "" } else { compose + " exec -T web " }
-bun := runner + "bun"
+pnpm := runner + "pnpm"
 cargo := runner + "cargo"
 scopes := "all|web|rust"
 

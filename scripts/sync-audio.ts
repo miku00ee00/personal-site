@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 
 import {
@@ -15,7 +16,7 @@ const uploadMissing = async (key: string, contentType: string) => {
     return;
   }
   const source = new URL(`../apps/web/storage/${key}`, import.meta.url);
-  await putObject(key, await Bun.file(source).bytes(), {
+  await putObject(key, await readFile(source), {
     contentType,
     createOnly: true,
   });

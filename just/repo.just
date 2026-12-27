@@ -1,8 +1,8 @@
 # Install dependencies and generate editor languages
 [group('development')]
 install:
-    {{ bun }} install --frozen-lockfile
-    {{ bun }} scripts/generate-code-languages.mts
+    {{ pnpm }} install --frozen-lockfile
+    {{ pnpm }} exec node scripts/generate-code-languages.mts
 
 # Remove build outputs, caches and reports on the host
 [arg('all', long, value='--interactive', help="""
@@ -26,37 +26,36 @@ clean preview="" all="":
         git clean -dx {{ if preview == "" { "--force" } else { preview } }} \
             -e '.env*' -e '*.pem' -e /target/tools/ -- \
             .next apps/web/.next apps/web/out apps/web/lighthouse.html \
-            apps/web/next-env.d.ts apps/web/tsconfig.tsbuildinfo tsconfig.tsbuildinfo \
-            coverage build target; \
+            apps/web/next-env.d.ts coverage build target; \
     fi
 
 _check-repo: (fmt "." ("!" + web_files)) (lint ("--ignore-pattern=" + web_files))
-    {{ bun }} run tsc --noEmit
+    {{ pnpm }} exec tsc --noEmit
     for file in Justfile just/*.just; do just --justfile "$file" --fmt --check; done
 
 # Check formatting
 [arg('paths', help='Files or directories. Omit to check the whole repository.')]
 [group('verification')]
 fmt *paths:
-    {{ bun }} run oxfmt --check "$@"
+    {{ pnpm }} exec oxfmt --check "$@"
 
 # Format selected files
 [arg('paths', help='One or more files or directories, e.g. just fmt-fix README.md.')]
 [group('verification')]
 fmt-fix +paths:
-    {{ bun }} run oxfmt "$@"
+    {{ pnpm }} exec oxfmt "$@"
 
 # Lint code and check docs on full runs
 [arg('paths', help='Paths or Oxlint flags. Try just lint apps/web or just lint oxlint.config.mts for docs.')]
 [group('verification')]
 lint *paths:
-    {{ bun }} run oxlint "$@"
+    {{ pnpm }} exec oxlint "$@"
 
 # Apply lint fixes to selected files
 [arg('paths', help='One or more files or directories, e.g. just lint-fix scripts.')]
 [group('verification')]
 lint-fix +paths:
-    {{ bun }} run oxlint --fix "$@"
+    {{ pnpm }} exec oxlint --fix "$@"
 
 # Apply the database schema
 [group('data')]
@@ -68,15 +67,15 @@ db-push: _dependencies
 [confirm('Erase site data in DATABASE_URL and restore welcome entries?')]
 [group('data')]
 db-reset *args:
-    {{ bun }} scripts/seed.ts resetdb "$@"
+    {{ pnpm }} exec tsx scripts/seed.ts resetdb "$@"
 
 # Erase site data and load sample content
 [confirm('Erase site data in DATABASE_URL and load sample content?')]
 [group('data')]
 db-seed:
-    {{ bun }} scripts/seed.ts test
+    {{ pnpm }} exec tsx scripts/seed.ts test
 
 # Upload missing built-in tracks
 [group('data')]
 storage-audio:
-    {{ bun }} --conditions=react-server scripts/sync-audio.ts
+    {{ pnpm }} exec tsx --conditions=react-server scripts/sync-audio.ts

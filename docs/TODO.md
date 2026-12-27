@@ -46,5 +46,5 @@
 - [ ] Profile the article table of contents while scrolling long posts.
       Check for forced layout and dropped frames before changing how heading
       positions are measured.
-- [ ] Compare the [StyleX Rust plugin](https://stylexjs.com/docs/api/configuration/rust-plugin)
-      with [stylex-swc-plugin](https://github.com/Dwlad90/stylex-swc-plugin) on Turbopack before removing [Babel](../apps/web/babel.config.js).
+- [ ] Revisit [StyleX’s Next.js integration](https://github.com/meta/stylex/pull/2126)
+      once the published PostCSS package exports the Next.js loader.

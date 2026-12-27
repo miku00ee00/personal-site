@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Use Bun and follow the [README checks](./README.md#development). Read
+Use pnpm 12 and follow the [README checks](./README.md#development). Read
 [review decisions](./docs/REVIEW.md) before reporting or fixing findings.
 Update [operations](./docs/operations.md) as needed. Keep every Markdown file
 reachable from [README.md](./README.md).

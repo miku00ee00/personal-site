@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 
 import {
   displayFileName,
@@ -12,7 +12,7 @@ test("isolates duplicate names and removes path separators", () => {
   const a = makeFilePath("a", "../my file.pdf");
   expect(a).not.toContain("/");
   expect(a).not.toBe(makeFilePath("b", "../my file.pdf"));
-  expect(a).toEndWith(".pdf");
+  expect(a).toMatch(/\.pdf$/);
 });
 
 test("keeps root uploads distinct from nested folders", () => {
