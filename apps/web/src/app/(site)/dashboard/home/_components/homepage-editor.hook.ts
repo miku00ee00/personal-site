@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { useNavigation } from "#dashboard/hooks/navigation.hook";
+import { getWindow, getDocument, onWindowEvent } from "#modules/browser";
 import { siteSchema, type SiteConfig } from "#modules/config";
 
 import { saveConfigs } from "../_actions/config.actions";
@@ -24,7 +25,7 @@ export const useHomepageEditor = (initial: SiteConfig) => {
       registerGuard(() => {
         if (busy) return false;
         const allowed =
-          !dirty || window.confirm("Discard unsaved homepage changes?");
+          !dirty || getWindow().confirm("Discard unsaved homepage changes?");
         acceptedNavigation.current = allowed;
         return allowed;
       }),
@@ -39,8 +40,7 @@ export const useHomepageEditor = (initial: SiteConfig) => {
       }
       event.preventDefault();
     };
-    window.addEventListener("beforeunload", prevent);
-    return () => window.removeEventListener("beforeunload", prevent);
+    return onWindowEvent("beforeunload", prevent);
   }, [busy, dirty]);
 
   const update = (value: SiteConfig) => {
@@ -50,7 +50,11 @@ export const useHomepageEditor = (initial: SiteConfig) => {
     setErrors({});
   };
   const discard = () => {
-    if (busy || !dirty || !window.confirm("Discard unsaved homepage changes?"))
+    if (
+      busy ||
+      !dirty ||
+      !getWindow().confirm("Discard unsaved homepage changes?")
+    )
       return;
     setDraft(snapshot);
     setErrors({});
@@ -68,7 +72,7 @@ export const useHomepageEditor = (initial: SiteConfig) => {
         ),
       );
       requestAnimationFrame(() =>
-        document
+        getDocument()
           .querySelector<HTMLElement>('#homepage-editor [aria-invalid="true"]')
           ?.focus(),
       );

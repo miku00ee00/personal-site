@@ -1,6 +1,6 @@
 import { S3Client } from "@aws-sdk/client-s3";
 
-import type { ENV } from "#env/env.service";
+import type { ENV } from "#env/env.node";
 
 export const createS3Client = (env: typeof ENV, endpoint = env.S3_ENDPOINT) =>
   new S3Client({

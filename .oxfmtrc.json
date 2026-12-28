@@ -1,11 +1,7 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 80,
-  "ignorePatterns": [
-    "pnpm-lock.yaml",
-    "oxlint-suppressions.json",
-    "packages/*-wasm/pkg/**"
-  ],
+  "ignorePatterns": ["pnpm-lock.yaml", "packages/*-wasm/pkg/**"],
   "sortImports": {
     "internalPattern": ["#"]
   },

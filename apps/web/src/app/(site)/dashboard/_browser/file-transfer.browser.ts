@@ -1,5 +1,6 @@
 import { signObjectUpload } from "#dashboard/actions/s3.actions";
 import type { StoredFile } from "#dashboard/helpers/file.schema";
+import { getDocument } from "#modules/browser";
 
 import { compressImage } from "./image-compression.browser";
 
@@ -53,7 +54,7 @@ const uploadPreparedFile = async (file: File, folder?: string) => {
 export const downloadFile = async ({ url, name }: StoredFile) => {
   const response = await fetch(url, { credentials: "omit" });
   if (!response.ok) throw new Error("Download failed.");
-  const link = document.createElement("a");
+  const link = getDocument().createElement("a");
   link.href = URL.createObjectURL(await response.blob());
   link.download = name;
   try {

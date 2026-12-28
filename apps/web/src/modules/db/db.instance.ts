@@ -1,5 +1,5 @@
 import "server-only";
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 
 import { createDb } from "./db.factory";
 

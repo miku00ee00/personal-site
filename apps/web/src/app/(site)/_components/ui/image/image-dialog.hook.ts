@@ -18,9 +18,11 @@ export function useImageDialog() {
     setScale(clamp(nextScale, MIN_SCALE, MAX_SCALE));
   };
   const fitImageToViewport = (imageElement: HTMLImageElement) => {
-    const availableWidth = window.innerWidth - VIEWPORT_PADDING;
+    const view = imageElement.ownerDocument.defaultView;
+    if (!view) return;
+    const availableWidth = view.innerWidth - VIEWPORT_PADDING;
     const availableHeight =
-      window.innerHeight - VIEWPORT_PADDING - CONTROLS_SPACE;
+      view.innerHeight - VIEWPORT_PADDING - CONTROLS_SPACE;
     const widthScale = availableWidth / imageElement.naturalWidth;
     const heightScale = availableHeight / imageElement.naturalHeight;
     const fittedScale = Math.min(widthScale, heightScale, 1) * 100;
@@ -32,7 +34,7 @@ export function useImageDialog() {
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    const unlock = lockScrolling(document.body);
+    const unlock = lockScrolling(dialog.ownerDocument.body);
     dialog.showModal();
     return () => {
       dialog.close();

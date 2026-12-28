@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 
+import { getWindow, getDocument, onWindowEvent } from "#modules/browser";
 import { ROUTES } from "#modules/routes/routes.const";
 
 import { greetingDuration } from "./greeting.component";
@@ -58,13 +59,12 @@ export const usePageTransition = (
 
   useLayoutEffect(() => {
     const cancel = () => setTransition(null);
-    const root = document.documentElement;
+    const root = getDocument().documentElement;
     if (root.hasAttribute("data-history-restore")) {
       root.removeAttribute("data-history-restore");
       cancel();
     }
-    window.addEventListener("popstate", cancel);
-    return () => window.removeEventListener("popstate", cancel);
+    return onWindowEvent("popstate", cancel);
   }, []);
 
   useLayoutEffect(() => {
@@ -80,7 +80,7 @@ export const usePageTransition = (
     if (phase === "waiting") {
       if (pathname !== href || !content.current) return;
       return waitForPage(content.current, () =>
-        setTransition(revealPage(transition, window.scrollY)),
+        setTransition(revealPage(transition, getWindow().scrollY)),
       );
     }
 

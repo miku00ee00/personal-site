@@ -9,7 +9,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 
 import { bucket, s3, uploadSigner } from "./s3.instance";
 

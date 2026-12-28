@@ -12,13 +12,14 @@ export function createCodeSurface(
   source: string,
   showSource = !source,
 ) {
-  const root = document.createElement("div");
+  const page = pre.ownerDocument;
+  const root = page.createElement("div");
   root.setAttribute("data-code-surface", "");
   root.className = stylex.props(styles.root).className ?? "";
-  const toolbar = document.createElement("div");
+  const toolbar = page.createElement("div");
   toolbar.contentEditable = "false";
   toolbar.className = stylex.props(styles.toolbar).className ?? "";
-  const label = document.createElement("span");
+  const label = page.createElement("span");
   label.textContent = language || "text";
   label.className = stylex.props(styles.language).className ?? "";
   toolbar.append(label);
@@ -28,11 +29,11 @@ export function createCodeSurface(
     title: string,
     text?: string,
   ) => {
-    const node = document.createElement("button");
+    const node = page.createElement("button");
     node.type = "button";
     node.dataset.codeAction = action;
-    node.append(createCodeIcon(icon));
-    if (text) node.append(document.createTextNode(text));
+    node.append(createCodeIcon(page, icon));
+    if (text) node.append(text);
     node.title = title;
     node.setAttribute("aria-label", title);
     node.className = stylex.props(styles.button).className ?? "";
@@ -40,7 +41,7 @@ export function createCodeSurface(
     return node;
   };
   button("copy", "copy", copy.copyLabel, copy.copy);
-  const sourceView = document.createElement("div");
+  const sourceView = page.createElement("div");
   sourceView.setAttribute("data-code-source", "");
   sourceView.append(pre);
   root.append(toolbar, sourceView);
@@ -51,7 +52,7 @@ export function createCodeSurface(
       showSource ? copy.showDiagram : copy.showCode,
     );
     toggle.setAttribute("aria-pressed", String(showSource));
-    const diagram = document.createElement("button");
+    const diagram = page.createElement("button");
     diagram.type = "button";
     diagram.contentEditable = "false";
     diagram.setAttribute("data-code-diagram", "");
@@ -61,13 +62,13 @@ export function createCodeSurface(
     diagram.setAttribute("data-alt", copy.diagram);
     diagram.setAttribute("aria-label", copy.preview);
     diagram.className = stylex.props(styles.diagram).className ?? "";
-    const image = document.createElement("img");
+    const image = page.createElement("img");
     image.src = url;
     image.alt = copy.diagram;
     image.setAttribute("loading", "lazy");
     image.className = stylex.props(styles.image).className ?? "";
     diagram.append(image);
-    const notice = document.createElement("p");
+    const notice = page.createElement("p");
     notice.setAttribute("data-code-error", "");
     notice.textContent = copy.failed;
     notice.className = stylex.props(styles.notice).className ?? "";

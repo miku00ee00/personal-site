@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Power, RotateCcw } from "lucide-react";
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
 
+import { getWindow } from "#modules/browser";
 import { ROUTES } from "#modules/routes/routes.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { birdWakeMs, NestBird } from "#site/components/ui/nest-bird.component";
@@ -159,7 +160,7 @@ const Session = ({ frame, hash, enlarged, toggle, powerOff }: SessionProps) => {
     shutdown: () => {
       const screen = frame.current;
       if (!screen || status === "stopping") return;
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+      if (getWindow().matchMedia("(prefers-reduced-motion: reduce)").matches)
         return powerOff();
       setStatus("stopping");
       const collapse = screen.animate(
@@ -191,7 +192,8 @@ const Session = ({ frame, hash, enlarged, toggle, powerOff }: SessionProps) => {
       ready &&
       !ending &&
       target?.getClientRects().length &&
-      (enlarged || document.activeElement === document.body)
+      (enlarged ||
+        target.ownerDocument.activeElement === target.ownerDocument.body)
     )
       target.focus({ preventScroll: true });
   }, [ready, frame, enlarged, ending]);

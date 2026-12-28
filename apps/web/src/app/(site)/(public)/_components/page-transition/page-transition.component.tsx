@@ -47,7 +47,7 @@ export const PageTransition = ({
     }
     node.inert = true;
     // Lock the viewport so the sticky header keeps its scroll container when Lenis stops.
-    const unlock = lockScrolling(document.documentElement);
+    const unlock = lockScrolling(node.ownerDocument.documentElement);
     curtain.current?.focus({ preventScroll: true });
     return () => {
       unlock();

@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 import { useLayoutEffect, useRef, useState } from "react";
 
+import { getWindow } from "#modules/browser";
 import {
   rootLocation,
   terminalHash,
@@ -181,7 +182,8 @@ export const RetroComputer = ({ onDesk = false }: { onDesk?: boolean }) => {
       ? { open: 380, close: 300 }
       : { open: 260, close: 180 };
     const timing: KeyframeAnimationOptions = {
-      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+      duration: getWindow().matchMedia("(prefers-reduced-motion: reduce)")
+        .matches
         ? 0
         : enlarged
           ? duration.open

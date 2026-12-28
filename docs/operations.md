@@ -9,7 +9,7 @@ Keep secrets out of Git and replace local credentials in production.
   Development logs can include the sign-in token. Use a local token and redact logs.
 - Rebuild after changing `NEXT_PUBLIC_APP_TIMEZONE`.
 - `db:push` needs a direct `DATABASE_MIGRATION_URL` to the same database as `DATABASE_URL`.
-- [Audio sync](../scripts/sync-audio.ts) loads all [server settings](../apps/web/src/modules/env/env.service.ts).
+- [Audio sync](../scripts/sync-audio.ts) loads all [server settings](../apps/web/src/modules/env/env.node.ts).
   In production, both server and browser must reach `S3_PUBLIC_URL`.
 
 ## Host development

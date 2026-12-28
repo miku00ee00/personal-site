@@ -6,6 +6,7 @@ import { createFolder, deleteObject } from "#dashboard/actions/s3.actions";
 import { uploadFile } from "#dashboard/browser/file-transfer.browser";
 import { folderPrefix } from "#dashboard/helpers/file.helper";
 import type { StoredFile } from "#dashboard/helpers/file.schema";
+import { getWindow } from "#modules/browser";
 import { ROUTES } from "#modules/routes/routes.const";
 
 export const useFiles = (path: string, items: readonly StoredFile[]) => {
@@ -47,7 +48,7 @@ export const useFiles = (path: string, items: readonly StoredFile[]) => {
   };
   const remove = (file: StoredFile) => {
     if (
-      !confirm(
+      !getWindow().confirm(
         `Delete "${file.name}"? Content that uses this file will lose access to it.`,
       )
     )

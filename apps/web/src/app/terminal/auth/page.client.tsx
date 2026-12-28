@@ -23,6 +23,7 @@ import {
   beginPasskeyLogin,
   logout,
 } from "#/actions/auth.actions";
+import { onWindowEvent } from "#modules/browser";
 import { Header } from "#terminal/components/header/header.component";
 import { passkeyLoginAtom } from "#terminal/components/navigation/navigation.atom";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
@@ -121,15 +122,13 @@ const LoginForm = ({ authenticated }: Props) => {
   useEffect(() => {
     active.current = true;
     const key = (event: KeyboardEvent) => escape(event);
-    window.addEventListener("keydown", key);
+    const offKeydown = onWindowEvent("keydown", key);
     const timer =
-      passkey && !authenticated
-        ? window.setTimeout(startPasskey, 0)
-        : undefined;
+      passkey && !authenticated ? setTimeout(startPasskey, 0) : undefined;
     return () => {
       active.current = false;
       clearTimeout(timer);
-      window.removeEventListener("keydown", key);
+      offKeydown();
     };
   }, [passkey, authenticated]);
   useLayoutEffect(() => {

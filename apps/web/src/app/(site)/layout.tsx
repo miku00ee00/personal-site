@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Suspense, type ReactNode } from "react";
 
 import { VercelAnalytics } from "#components/vercel-analytics.component";
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 import { birdIcons } from "#modules/routes/site-metadata.helper";
 import { ThemeScript } from "#site/components/theme/theme-script.component";
 import { ImageViewer } from "#site/components/ui/image/image-viewer.component";

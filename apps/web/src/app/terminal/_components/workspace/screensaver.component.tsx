@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 
+import { getWindow } from "#modules/browser";
 import { reportBirdWin } from "#terminal/browser/desk.browser";
 import { birdPalette } from "#terminal/components/bird/palette.const";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
@@ -32,7 +33,7 @@ const styles = stylex.create({
 const IdleScreen = () => {
   const [session, setSession] = useState<IdleSession>();
   const canvas = useRef<HTMLCanvasElement>(null);
-  useEffect(() => watchIdle(globalThis, setSession), []);
+  useEffect(() => watchIdle(getWindow(), setSession), []);
   useEffect(() => {
     const screen = canvas.current;
     if (!session || !screen) return;

@@ -1,3 +1,5 @@
+import { getWindow } from "#modules/browser";
+
 import { defineCommand } from "./command.helper";
 import { argument, noInput } from "./input.helper";
 
@@ -29,7 +31,7 @@ export const logout = defineCommand({
     if (!authenticated) return "Already signed in as guest.";
     const { logout } = await import("#/actions/auth.actions");
     await logout();
-    location.reload();
+    getWindow().location.reload();
   },
 });
 

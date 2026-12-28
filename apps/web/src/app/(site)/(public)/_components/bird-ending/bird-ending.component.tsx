@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 
+import { getWindow, onWindowEvent } from "#modules/browser";
 import { NotFoundArt } from "#site/components/ui/not-found.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
@@ -125,14 +126,17 @@ export const BirdEnding = ({
     const abort = new AbortController();
     const { signal } = abort;
     const dismiss = () => stop();
-    globalThis.addEventListener("popstate", dismiss, { signal });
+    onWindowEvent("popstate", dismiss, { signal });
     // Mobile browser chrome and the keyboard can resize the viewport on focus.
-    const width = globalThis.innerWidth;
+    const width = getWindow().innerWidth;
     const resize = () => {
-      if (globalThis.innerWidth !== width || matchMedia(deskWideQuery).matches)
+      if (
+        getWindow().innerWidth !== width ||
+        getWindow().matchMedia(deskWideQuery).matches
+      )
         dismiss();
     };
-    globalThis.addEventListener("resize", resize, { signal });
+    onWindowEvent("resize", resize, { signal });
     const play = async () => {
       const { playEnding } = await import("./ending.browser");
       signal.throwIfAborted();

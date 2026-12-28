@@ -48,7 +48,8 @@ export const useTreeKeys = <T extends TreeNode<T>>(
     };
   }, [store]);
   useLayoutEffect(() => {
-    if (document.activeElement !== document.body) return;
+    const page = nav.current?.ownerDocument;
+    if (!page || page.activeElement !== page.body) return;
     const key = store.get(selectedRowAtom);
     focus(controls.current.has(key) ? key : initialKey);
   }, [store, rows, initialKey]);

@@ -1,6 +1,8 @@
 "use client";
 import { atom } from "jotai";
 
+import { getWindow, getDocument, isBrowser, storage } from "#modules/browser";
+
 import { applyThemeChange } from "./theme-transition.browser";
 import {
   Theme,
@@ -44,39 +46,35 @@ export const themeStateAtom = atom(
           : { ...current, preference: update.preference };
 
     set(desiredTheme, next);
-    if (typeof window === "undefined") {
+    if (!isBrowser()) {
       set(displayedTheme, next);
       return;
     }
     const resolved = resolveTheme(next.preference, next.systemDark);
-    const root = document.documentElement;
+    const page = getDocument();
+    const root = page.documentElement;
     const animate =
       update.type !== "initialize" &&
       root.getAttribute(THEME_ATTRIBUTE) !== resolved;
-    applyThemeChange(() => {
-      set(displayedTheme, next);
-      root.setAttribute(THEME_ATTRIBUTE, resolved);
-      root.setAttribute(THEME_PREFERENCE_ATTRIBUTE, next.preference);
-    }, animate);
+    applyThemeChange(
+      page,
+      () => {
+        set(displayedTheme, next);
+        root.setAttribute(THEME_ATTRIBUTE, resolved);
+        root.setAttribute(THEME_PREFERENCE_ATTRIBUTE, next.preference);
+      },
+      animate,
+    );
 
-    if (update.type === "preference" && update.persist) {
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, next.preference);
-      } catch {
-        // Theme changes still work when browser storage is unavailable.
-      }
-    }
+    if (update.type === "preference" && update.persist)
+      storage.setItem(THEME_STORAGE_KEY, next.preference);
   },
 );
 
 themeStateAtom.onMount = (update) => {
-  const media = matchMedia(THEME_MEDIA_QUERY);
-  let preference: ThemePreference = Theme.SYSTEM;
-  try {
-    preference = parseTheme(localStorage.getItem(THEME_STORAGE_KEY));
-  } catch {
-    // Use the system preference when storage cannot be read.
-  }
+  if (!isBrowser()) return;
+  const media = getWindow().matchMedia(THEME_MEDIA_QUERY);
+  const preference = parseTheme(storage.getItem(THEME_STORAGE_KEY));
   update({
     type: "initialize",
     state: { preference, systemDark: media.matches },
@@ -84,24 +82,17 @@ themeStateAtom.onMount = (update) => {
 
   const onSystemChange = (event: MediaQueryListEvent) =>
     update({ type: "system", systemDark: event.matches });
-  const onStorage = (event: StorageEvent) => {
-    try {
-      if (event.storageArea !== window.localStorage) return;
-    } catch {
-      return;
-    }
-    if (event.key !== THEME_STORAGE_KEY && event.key !== null) return;
+  const unsubscribe = storage.subscribe(THEME_STORAGE_KEY, (value) =>
     update({
       type: "preference",
-      preference: parseTheme(event.newValue),
+      preference: parseTheme(value),
       persist: false,
-    });
-  };
+    }),
+  );
   media.addEventListener("change", onSystemChange);
-  window.addEventListener("storage", onStorage);
   return () => {
     media.removeEventListener("change", onSystemChange);
-    window.removeEventListener("storage", onStorage);
+    unsubscribe();
   };
 };
 

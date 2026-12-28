@@ -1,6 +1,7 @@
 import { ServerBlockNoteEditor } from "@blocknote/server-util";
 import { expect, test, vi } from "vitest";
 
+import { getDocument } from "#modules/browser";
 import type { BlockDocument } from "#modules/content/document.schema";
 
 import { withImageSizes } from "./image-sizes.browser";
@@ -16,10 +17,10 @@ const content: BlockDocument = [
 
 test("save waits for embeds, updates reused URLs and preserves editor state", async () => {
   await ServerBlockNoteEditor.create()._withJSDOM(async () => {
-    const root = globalThis.document.createElement("div");
-    const block = globalThis.document.createElement("div");
+    const root = getDocument().createElement("div");
+    const block = getDocument().createElement("div");
     block.dataset.contentType = "image";
-    const image = globalThis.document.createElement("img");
+    const image = getDocument().createElement("img");
     image.src = url;
     image.decode = async () => {
       Object.defineProperties(image, {
@@ -48,7 +49,7 @@ test("save waits for embeds, updates reused URLs and preserves editor state", as
 
 test("a stalled host cannot hold the save open or erase known dimensions", async () => {
   await ServerBlockNoteEditor.create()._withJSDOM(async () => {
-    const root = globalThis.document.createElement("div");
+    const root = getDocument().createElement("div");
     root.innerHTML = `<div data-content-type="image"><img src="${url}"></div>`;
     const image = root.querySelector("img")!;
     image.decode = () => new Promise(() => {});

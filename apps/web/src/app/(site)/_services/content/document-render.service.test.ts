@@ -5,6 +5,8 @@ import { promisify } from "node:util";
 import { ServerBlockNoteEditor } from "@blocknote/server-util";
 import { describe, expect, test, vi } from "vitest";
 
+import { getDocument } from "#modules/browser";
+
 vi.doMock("server-only", () => ({}));
 // Next compiles StyleX. Stub its classes for HTML rendering tests.
 vi.doMock("#site/components/blocknote/link-card.style", () => ({
@@ -125,7 +127,7 @@ describe("dashboard static documents", () => {
       { type: "image", props: { url: "https://example.com/unknown.webp" } },
     ]);
     await ServerBlockNoteEditor.create()._withJSDOM(async () => {
-      const container = globalThis.document.createElement("div");
+      const container = getDocument().createElement("div");
       container.innerHTML = html;
       const [portrait, small, unknown] = container.querySelectorAll(
         "[data-viewer-trigger] img",
@@ -170,7 +172,7 @@ describe("dashboard static documents", () => {
     expect(source[0].props.name).toBe('Photo " onclick="alert(1)');
   });
   test("keeps concurrent documents separate and restores DOM globals", async () => {
-    const previousDocument = globalThis.document;
+    expect(getDocument).toThrow();
     const html = await Promise.all(
       ["First", "Second"].map((content) =>
         renderDocument([{ type: "paragraph", content }]),
@@ -179,7 +181,7 @@ describe("dashboard static documents", () => {
     expect(html[0]).toContain("First");
     expect(html[0]).not.toContain("Second");
     expect(html[1]).toContain("Second");
-    expect(globalThis.document).toBe(previousDocument);
+    expect(getDocument).toThrow();
   });
 });
 
@@ -369,7 +371,7 @@ test("highlights code, preserves copy text and exports switchable PlantUML", asy
   expect(html).toContain('data-code-action="toggle"');
   expect(html).toContain("https://www.plantuml.com/plantuml/svg/");
   await ServerBlockNoteEditor.create()._withJSDOM(async () => {
-    const container = document.createElement("div");
+    const container = getDocument().createElement("div");
     container.innerHTML = html;
     const blocks = container.querySelectorAll("[data-code-surface]");
     expect(blocks).toHaveLength(3);

@@ -2,7 +2,7 @@ import { setTimeout as delay } from "node:timers/promises";
 
 import { NextResponse } from "next/server";
 
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 
 export const proxy = async () => {
   if (!ENV.NEXT_DELAY_MS) return;

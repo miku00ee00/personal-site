@@ -54,9 +54,10 @@ export function RecordSpectrum({
     if (!path) return;
     path.setAttribute("d", "");
     if (!playing || !data) return;
+    const page = path.ownerDocument;
     let frame = 0;
     const draw = () => {
-      if (document.hidden) {
+      if (page.hidden) {
         path.setAttribute("d", "");
         return;
       }
@@ -92,11 +93,11 @@ export function RecordSpectrum({
       draw();
     };
     restart();
-    document.addEventListener("visibilitychange", restart);
+    page.addEventListener("visibilitychange", restart);
     return () => {
       cancelAnimationFrame(frame);
       path.setAttribute("d", "");
-      document.removeEventListener("visibilitychange", restart);
+      page.removeEventListener("visibilitychange", restart);
     };
   }, [audioRef, playing, data, compact]);
   return (

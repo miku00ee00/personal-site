@@ -1,5 +1,7 @@
 import { useEffectEvent, useLayoutEffect } from "react";
 
+import { onWindowEvent } from "#modules/browser";
+
 type Shortcuts = Readonly<
   Partial<Record<string, (event: KeyboardEvent) => void | false>>
 >;
@@ -19,7 +21,6 @@ export const useShortcuts = (shortcuts: Shortcuts) => {
   });
   useLayoutEffect(() => {
     const listener = (event: KeyboardEvent) => handle(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
+    return onWindowEvent("keydown", listener);
   }, []);
 };

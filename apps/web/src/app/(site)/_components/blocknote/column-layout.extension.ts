@@ -1,6 +1,7 @@
 import { createBlockSpecFromTiptapNode } from "@blocknote/core";
 import { ColumnListBlock } from "@blocknote/xl-multi-column";
 
+import { getDocument } from "#modules/browser";
 import {
   columnLayoutProps,
   columnLayoutSchema,
@@ -84,7 +85,7 @@ const renderColumnList = (
   attributes: Record<string, unknown>,
 ) => {
   const props = columnLayoutSchema.parse(current.attrs);
-  const dom = document.createElement("div");
+  const dom = getDocument().createElement("div");
   for (const [key, value] of Object.entries(attributes))
     dom.setAttribute(key, String(value));
   dom.classList.add("bn-block-column-list");

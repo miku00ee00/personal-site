@@ -3,7 +3,7 @@ import { expect, test, vi } from "vitest";
 test("signs uploads for the browser while keeping server requests internal", async () => {
   const endpoint = "https://worktree.s3.localhost";
   vi.doMock("server-only", () => ({}));
-  vi.doMock("#env/env.service", () => ({
+  vi.doMock("#env/env.node", () => ({
     ENV: {
       S3_ENDPOINT: "http://storage:8333",
       S3_PRESIGN_ENDPOINT: endpoint,
@@ -25,7 +25,7 @@ test("signs uploads for the browser while keeping server requests internal", asy
     );
     expect((await s3.config.endpoint?.())?.hostname).toBe("storage");
   } finally {
-    vi.doUnmock("#env/env.service");
+    vi.doUnmock("#env/env.node");
     vi.doUnmock("server-only");
   }
 });

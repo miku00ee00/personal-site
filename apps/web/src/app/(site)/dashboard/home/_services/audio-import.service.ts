@@ -12,7 +12,7 @@ import { parseFile } from "music-metadata";
 import { putManifest } from "#/services/audio/manifest.service";
 import { downloadBytes, DownloadError } from "#/services/download.service";
 import { displayFileName } from "#dashboard/helpers/file.helper";
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 import {
   type AudioTrack,
   MAX_AUDIO_SECONDS,

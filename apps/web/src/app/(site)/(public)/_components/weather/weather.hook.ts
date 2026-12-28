@@ -3,6 +3,7 @@ import { useAtomValue, useStore } from "jotai";
 import { useEffect, useState } from "react";
 
 import { ENV } from "#env/env.browser";
+import { getWindow, getDocument, onDocumentEvent } from "#modules/browser";
 
 import { getWeather } from "../../_actions/weather.actions";
 import {
@@ -28,7 +29,7 @@ const previewWeather = once((): Weather | null => {
     ["storm", "Storm"],
   ]);
   const name =
-    new URLSearchParams(globalThis.location.search).get("weather") ??
+    new URLSearchParams(getWindow().location.search).get("weather") ??
     sample([...samples.keys()]);
   const condition = samples.get(name);
   return condition
@@ -44,7 +45,7 @@ const useWeather = () => {
       setWeather(previewWeather());
       return;
     }
-    const page = globalThis.document;
+    const page = getDocument();
     let timer: ReturnType<typeof setTimeout>;
     let disposed = false;
     let pending = false;
@@ -78,12 +79,12 @@ const useWeather = () => {
     // Mount the stored preferences before deciding whether to fetch.
     const unsubscribe = store.sub(automaticWeatherAtom, update);
     update();
-    page.addEventListener("visibilitychange", update);
+    const unlisten = onDocumentEvent("visibilitychange", update);
     return () => {
       unsubscribe();
       disposed = true;
       clearTimeout(timer);
-      page.removeEventListener("visibilitychange", update);
+      unlisten();
     };
   }, [store]);
   return weather;

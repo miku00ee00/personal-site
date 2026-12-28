@@ -3,6 +3,7 @@ import { clamp } from "es-toolkit";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { onWindowEvent } from "#modules/browser";
 import { shutdown } from "#terminal/browser/desk.browser";
 import { Dialog } from "#terminal/components/dialog.component";
 import { Header } from "#terminal/components/header/header.component";
@@ -214,7 +215,7 @@ export const Editor = ({ authenticated, file, exit }: Props) => {
       event.altKey ||
       event.metaKey ||
       event.ctrlKey ||
-      (event.target !== el && document.querySelector("dialog[open]"))
+      (event.target !== el && el.ownerDocument.querySelector("dialog[open]"))
     )
       return;
     if (event.key === "Escape") {
@@ -318,8 +319,7 @@ export const Editor = ({ authenticated, file, exit }: Props) => {
   useLayoutEffect(() => {
     // Escape must still reach Vim after focus moves to the header or toolbar.
     const handle = (event: KeyboardEvent) => keys(event);
-    window.addEventListener("keydown", handle);
-    return () => window.removeEventListener("keydown", handle);
+    return onWindowEvent("keydown", handle);
   }, []);
   const editor = (
     <div {...stylex.props(common.column)}>

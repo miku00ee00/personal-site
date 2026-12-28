@@ -6,6 +6,7 @@ import {
   loadSpriteSheet,
   poses,
 } from "#components/bird/sprites.browser";
+import { getWindow } from "#modules/browser";
 
 import {
   arc,
@@ -120,7 +121,7 @@ export const playEnding = async (
   if (!line || !glass) throw new Error("Missing terminal prompt");
   const message = line.textContent;
   const words = message.trimEnd().replace(/\.+$/u, "").length;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (getWindow().matchMedia("(prefers-reduced-motion: reduce)").matches) {
     line.style.width = "auto";
     if (hint) animate(hint, fadeOut, 200, 820);
     await animate(art, fadeIn, 360, 1100).finished;

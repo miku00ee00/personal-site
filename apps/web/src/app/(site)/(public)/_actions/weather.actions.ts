@@ -4,7 +4,7 @@ import { cacheLife } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 
 import {
   isCurrent,

@@ -1,6 +1,7 @@
 import "server-only";
 import { ServerBlockNoteEditor } from "@blocknote/server-util";
 
+import { getDocument } from "#modules/browser";
 import {
   type BlockDocument,
   documentSchema,
@@ -26,7 +27,8 @@ const renderBlocks = async (blocks: BlockDocument): Promise<string> => {
     const html = await renderer.blocksToFullHTML(blocks);
     // Use the exporter's DOM context so media attributes are escaped by the serializer.
     return renderer._withJSDOM(async () => {
-      const container = globalThis.document.createElement("div");
+      const page = getDocument();
+      const container = page.createElement("div");
       container.innerHTML = html;
       for (const pre of container.querySelectorAll("pre")) {
         const code = pre.querySelector("code");
@@ -38,7 +40,7 @@ const renderBlocks = async (blocks: BlockDocument): Promise<string> => {
             ?.getAttribute("data-language") ??
           code.className.match(/language-([^ ]+)/)?.[1] ??
           "text";
-        const highlighted = globalThis.document.createElement("div");
+        const highlighted = page.createElement("div");
         highlighted.innerHTML = await highlightCode(source, language);
         const next = highlighted.querySelector("pre");
         if (next)
@@ -56,7 +58,7 @@ const renderBlocks = async (blocks: BlockDocument): Promise<string> => {
             .closest('[data-content-type="image"]')
             ?.querySelector(".bn-file-caption")?.textContent ||
           "";
-        const trigger = globalThis.document.createElement("button");
+        const trigger = page.createElement("button");
         trigger.type = "button";
         trigger.setAttribute("data-viewer-trigger", "");
         trigger.setAttribute("data-src", src);

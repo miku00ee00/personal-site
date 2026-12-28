@@ -1,6 +1,5 @@
 import "server-only";
 import { readFile as readText } from "node:fs/promises";
-import { join } from "node:path";
 
 import {
   resolveRobots,
@@ -87,10 +86,7 @@ export const readPublishedFile = async (
       case ROUTES.SITEMAP:
         return textFile(path, resolveSitemap(await querySitemap()));
       case ROUTES.FAVICON:
-        return textFile(
-          path,
-          await readText(join(process.cwd(), "public/favicon.svg"), "utf8"),
-        );
+        return textFile(path, await readText("public/favicon.svg", "utf8"));
     }
   }
   return resource && "id" in resource ? queryTerminalDocument(resource) : null;

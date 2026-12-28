@@ -37,6 +37,8 @@ export function useColumnSettings(editor: CmsEditor) {
 
   useEffect(() => {
     if (!activeId) return;
+    const page = editor.domElement?.ownerDocument;
+    if (!page) return;
     const dismiss = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -45,8 +47,8 @@ export function useColumnSettings(editor: CmsEditor) {
       sideMenu.unfreezeMenu();
       editor.focus();
     };
-    document.addEventListener("keydown", dismiss, true);
-    return () => document.removeEventListener("keydown", dismiss, true);
+    page.addEventListener("keydown", dismiss, true);
+    return () => page.removeEventListener("keydown", dismiss, true);
   }, [activeId, editor, sideMenu]);
 
   const setOpen = (open: boolean) => {

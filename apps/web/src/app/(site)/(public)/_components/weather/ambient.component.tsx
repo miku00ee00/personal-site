@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { getWindow } from "#modules/browser";
 import { phoneQuery } from "#site/design/index";
 import { media, shape } from "#site/design/tokens/layout.stylex";
 
@@ -330,7 +331,7 @@ export const Ambient = ({ theme, reading, settings }: Props) => {
     syncSpeed();
     // Crossing the phone breakpoint starts or removes half the particles.
     if (speed === 1) return;
-    const phone = matchMedia(phoneQuery);
+    const phone = getWindow().matchMedia(phoneQuery);
     phone.addEventListener("change", syncSpeed);
     return () => phone.removeEventListener("change", syncSpeed);
   }, [from, to, speed]);

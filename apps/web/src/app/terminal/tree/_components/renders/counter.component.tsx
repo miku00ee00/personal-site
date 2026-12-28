@@ -2,6 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { delay, noop } from "es-toolkit";
 import { useEffect, useRef, useState } from "react";
 
+import { getWindow } from "#modules/browser";
 import { common, spinner } from "#terminal/design/common.style";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
 import { useCounters } from "#terminal/hooks/counters.hook";
@@ -72,15 +73,15 @@ const useAnimatedCount = (total: number, fetching: boolean) => {
       current.current = next;
       setValue(next);
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (getWindow().matchMedia("(prefers-reduced-motion: reduce)").matches) {
       show(total);
       return;
     }
 
     const timers = counterSteps(current.current, total).map(({ value, at }) =>
-      window.setTimeout(() => show(value), at),
+      setTimeout(() => show(value), at),
     );
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+    return () => timers.forEach((timer) => clearTimeout(timer));
   }, [loading, total]);
 
   return { value, loading };
@@ -118,7 +119,7 @@ const LikeButton = ({
     previous.current = value;
     if (
       delta <= 0 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      getWindow().matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
     // A single counter tick can cover several new likes.

@@ -3,11 +3,12 @@ import {
   useRef,
   useState,
   type FocusEvent,
-  type KeyboardEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
+  type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { getWindow } from "#modules/browser";
 import { tabletQuery } from "#site/design/index";
 
 import { deskWideQuery } from "../../_design/layout.stylex";
@@ -38,7 +39,7 @@ export function useMenu(pathname: string) {
   }, [pathname]);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    const query = matchMedia(tabletQuery);
+    const query = getWindow().matchMedia(tabletQuery);
     const update = () => {
       setCollapsed(query.matches);
       setPanel(null);
@@ -49,7 +50,7 @@ export function useMenu(pathname: string) {
   }, []);
   useEffect(() => {
     if (pathname !== "/") return;
-    const wide = matchMedia(deskWideQuery);
+    const wide = getWindow().matchMedia(deskWideQuery);
     const closeOnWide = () => {
       if (wide.matches) setPanel(null);
     };
@@ -72,7 +73,9 @@ export function useMenu(pathname: string) {
   }, [panel]);
   useEffect(() => {
     if (!panel) return;
-    const outside = (event: globalThis.PointerEvent) => {
+    const page = root.current?.ownerDocument;
+    if (!page) return;
+    const outside = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
         !root.current?.contains(event.target)
@@ -81,7 +84,7 @@ export function useMenu(pathname: string) {
         setPanel(null);
       }
     };
-    const escape = (event: globalThis.KeyboardEvent) => {
+    const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       clearTimeout(timer.current);
       const triggers = {
@@ -92,17 +95,20 @@ export function useMenu(pathname: string) {
       triggers[panel].current?.focus();
       setPanel(null);
     };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
+    page.addEventListener("pointerdown", outside);
+    page.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
+      page.removeEventListener("pointerdown", outside);
+      page.removeEventListener("keydown", escape);
     };
   }, [panel]);
 
-  const enter = (target: Panel, event: PointerEvent<HTMLElement>) => {
+  const enter = (target: Panel, event: ReactPointerEvent<HTMLElement>) => {
     cancelClose();
-    if (event.pointerType !== "mouse" || !matchMedia("(hover: hover)").matches)
+    if (
+      event.pointerType !== "mouse" ||
+      !getWindow().matchMedia("(hover: hover)").matches
+    )
       return;
     if (target === panel) return;
     const next = target === "navigation" && !collapsed ? null : target;
@@ -114,7 +120,7 @@ export function useMenu(pathname: string) {
     if (panel === "appearance") timer.current = setTimeout(reveal, 400);
     else reveal();
   };
-  const leave = (event: PointerEvent<HTMLElement>) => {
+  const leave = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.pointerType !== "mouse") return;
     cancelClose();
     if (!panel || root.current?.querySelector(":focus-visible")) return;
@@ -134,7 +140,10 @@ export function useMenu(pathname: string) {
     )
       close();
   };
-  const keyDown = (target: Panel, event: KeyboardEvent<HTMLButtonElement>) => {
+  const keyDown = (
+    target: Panel,
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+  ) => {
     if (event.key !== "ArrowDown") return;
     cancelClose();
     event.preventDefault();

@@ -5,6 +5,7 @@ import { useAtomValue } from "jotai";
 import { useRouter } from "next/navigation";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
+import { onWindowEvent } from "#modules/browser";
 import { parseTerminalHash } from "#modules/routes/terminal/location.helper";
 import { Prompt } from "#terminal/components/header/prompt.component";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
@@ -67,7 +68,7 @@ const Startup = ({ authenticated }: Props) => {
       event.preventDefault();
       done();
     };
-    window.addEventListener("keydown", skip);
+    const offKeydown = onWindowEvent("keydown", skip);
     const timers = timing.map((delay, i) =>
       setTimeout(() => {
         if (i === timing.length - 1) done();
@@ -76,7 +77,7 @@ const Startup = ({ authenticated }: Props) => {
     );
     return () => {
       timers.forEach(clearTimeout);
-      window.removeEventListener("keydown", skip);
+      offKeydown();
     };
   }, []);
   useLayoutEffect(() => {

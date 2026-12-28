@@ -5,7 +5,7 @@ import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 import { defaultDictionary } from "#modules/dictionary";
 import { ROUTES } from "#modules/routes/routes.const";
 

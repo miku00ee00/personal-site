@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { playbackModeAtom } from "#atoms/audio/record-preferences.atom";
 import type { AudioTrack } from "#modules/audio/audio.schema";
 import { clampPosition, nextRecordTrack } from "#modules/audio/playback.helper";
+import { onWindowEvent } from "#modules/browser";
 
 import { useRecordSession } from "./record-session.hook";
 
@@ -115,19 +116,20 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
       if (isReady()) restore();
     });
     restore();
+    const page = audio.ownerDocument;
     const onVisibility = () => {
-      if (document.hidden) stop();
+      if (page.hidden) stop();
     };
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", stop);
+    page.addEventListener("visibilitychange", onVisibility);
+    const offPagehide = onWindowEvent("pagehide", stop);
     return () => {
       audio.pause();
       capture(audio);
       stop();
       setReady(false);
       unsubscribe();
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", stop);
+      page.removeEventListener("visibilitychange", onVisibility);
+      offPagehide();
     };
   }, [
     capture,

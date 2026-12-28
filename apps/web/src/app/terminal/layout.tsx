@@ -6,7 +6,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { PublicServices } from "#components/public-services.component";
 import { VercelAnalytics } from "#components/vercel-analytics.component";
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 import { ROUTES } from "#modules/routes/routes.const";
 import {
   birdIcons,

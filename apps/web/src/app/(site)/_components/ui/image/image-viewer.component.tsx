@@ -3,6 +3,8 @@ import dynamic from "next/dynamic";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { onDocumentEvent } from "#modules/browser";
+
 const ImageDialog = dynamic(() => import("./image-dialog.component"));
 
 export function ImageViewer() {
@@ -29,8 +31,7 @@ function ImageViewerOverlay() {
       const { src, alt } = trigger.dataset;
       setImage({ src, alt });
     };
-    document.addEventListener("click", handleClick);
-    return () => document.removeEventListener("click", handleClick);
+    return onDocumentEvent("click", handleClick);
   }, []);
   return image && <ImageDialog image={image} close={() => setImage(null)} />;
 }

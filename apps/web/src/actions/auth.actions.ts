@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import * as passkey from "#/services/auth/passkey.service";
 import * as session from "#/services/auth/session.service";
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 import { ROUTES } from "#modules/routes/routes.const";
 
 export const authenticateToken = async (token: string) => {

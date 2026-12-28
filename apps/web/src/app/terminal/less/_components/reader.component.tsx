@@ -84,19 +84,20 @@ export const Reader = ({
     element.focus({ preventScroll: true });
     if (!term) return;
     query.current = term;
+    const page = element.ownerDocument;
     const matches: Range[] = [];
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const walker = page.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     const pattern = new RegExp(RegExp.escape(term), "giu");
     while (walker.nextNode()) {
       const node = walker.currentNode;
       for (const result of (node.textContent ?? "").matchAll(pattern)) {
-        const range = document.createRange();
+        const range = page.createRange();
         range.setStart(node, result.index);
         range.setEnd(node, result.index + result[0].length);
         matches.push(range);
       }
     }
-    const selection = window.getSelection();
+    const selection = page.getSelection();
     selection?.removeAllRanges();
     if (!matches.length) {
       setStatus("Pattern not found");

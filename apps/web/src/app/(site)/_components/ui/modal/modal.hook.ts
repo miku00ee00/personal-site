@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { getDocument, onDocumentEvent } from "#modules/browser";
+
 import { MODAL_ANCHOR, MODAL_BOUNDARY } from "./modal.const";
 import type {
   Options,
@@ -41,17 +43,18 @@ export function useModalStack() {
   const [modals, setModals] = useState<ModalEntry[]>([]);
   const open = useCallback(
     (content: ReactNode, options?: Partial<Options>) => {
+      const page = getDocument();
       const resolvedOptions = {
         ...defaultOptionsRef.current,
         ...options,
       };
       if (resolvedOptions.boundary === MODAL_BOUNDARY.VIEWPORT) {
-        document
+        page
           .querySelectorAll<HTMLElement>(":popover-open")
           .forEach((popover) => popover.hidePopover());
       }
       const id = `${instanceId}-modal-${++nextModal.current}`;
-      const returnFocus = document.activeElement;
+      const returnFocus = page.activeElement;
       setModals((currentModals) => [
         ...currentModals,
         {
@@ -82,7 +85,8 @@ export function useModalStack() {
   const activeModal = modals.at(-1);
   useEffect(() => {
     if (!activeModal) return;
-    const layer = document.querySelector<HTMLElement>(
+    const page = getDocument();
+    const layer = page.querySelector<HTMLElement>(
       `[data-modal-layer="${activeModal.id}"]`,
     );
     if (!layer) return;
@@ -96,11 +100,9 @@ export function useModalStack() {
           !element.matches(":disabled") &&
           element.getClientRects().length > 0,
       );
-    if (!layer.contains(document.activeElement))
-      (controls()[0] ?? layer).focus();
+    if (!layer.contains(page.activeElement)) (controls()[0] ?? layer).focus();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || document.querySelector("dialog:modal"))
-        return;
+      if (event.defaultPrevented || page.querySelector("dialog:modal")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         close(activeModal.id);
@@ -112,23 +114,21 @@ export function useModalStack() {
       const last = elements[elements.length - 1] ?? layer;
       if (
         event.shiftKey &&
-        (document.activeElement === first ||
-          !layer.contains(document.activeElement))
+        (page.activeElement === first || !layer.contains(page.activeElement))
       ) {
         event.preventDefault();
         last.focus();
       } else if (
         !event.shiftKey &&
-        (document.activeElement === last ||
-          !layer.contains(document.activeElement))
+        (page.activeElement === last || !layer.contains(page.activeElement))
       ) {
         event.preventDefault();
         first.focus();
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
+    const unlisten = onDocumentEvent("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      unlisten();
       if (
         activeModal.returnFocus instanceof HTMLElement &&
         activeModal.returnFocus.isConnected

@@ -2,6 +2,7 @@ import { useStore, useSetAtom } from "jotai";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLayoutEffect, useMemo } from "react";
 
+import { getWindow } from "#modules/browser";
 import {
   parseTerminalPath,
   rootLocation,
@@ -37,6 +38,7 @@ export const useReplaceLocation = () => {
   const router = useRouter();
   const store = useStore();
   return (target: TerminalLocation, embedded = false) => {
+    const { location, history } = getWindow();
     const url = terminalPath(target, embedded);
     if (url === location.pathname + location.search + location.hash) return;
     // Expanding a folder or changing cwd only changes client-side state.
@@ -63,7 +65,7 @@ export const useTerminalNavigation = () => {
     if (embedded)
       sendToDesk({ type: "terminal:navigate", hash: terminalHash(next) });
     if (mode === "reload")
-      window.location.replace(terminalPath(next, embedded));
+      getWindow().location.replace(terminalPath(next, embedded));
     else if (!embedded) replace(next);
   };
   const tree = (expanded = store.get(originAtom).expanded ?? []) =>

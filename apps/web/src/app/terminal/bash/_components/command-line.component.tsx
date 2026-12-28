@@ -138,7 +138,7 @@ export const CommandLine = ({
     if (event.ctrlKey) {
       switch (key.toLowerCase()) {
         case "c":
-          if (window.getSelection()?.toString()) return;
+          if (input.ownerDocument.getSelection()?.toString()) return;
           cancel();
           input.value = "";
           break;

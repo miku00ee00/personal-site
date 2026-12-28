@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
+import { getWindow } from "#modules/browser";
 import { defaultDictionary } from "#modules/dictionary";
 import { codeStyles as styles } from "#site/components/blocknote/code-block.style";
 
@@ -13,16 +14,18 @@ const codeLanguages = [
 
 /** A searchable combobox outside the clipped code surface, without changing document content while typing. */
 export function createCodeLanguageInput(
+  page: Document,
   language: string,
   change: (language: string) => void,
 ) {
+  const view = page.defaultView ?? getWindow();
   const current = codeLanguages.find(
     (entry) => entry.id === language || entry.aliases.includes(language),
   );
   const choices = current
     ? codeLanguages
     : [{ id: language, name: language, aliases: [] }, ...codeLanguages];
-  const input = document.createElement("input");
+  const input = page.createElement("input");
   input.type = "text";
   input.value = current?.name ?? language;
   input.placeholder = copy.searchLanguage;
@@ -34,7 +37,7 @@ export function createCodeLanguageInput(
   input.setAttribute("aria-expanded", "false");
   input.className =
     stylex.props(styles.language, styles.languageInput).className ?? "";
-  const list = document.createElement("div");
+  const list = page.createElement("div");
   list.id = `code-languages-${crypto.randomUUID()}`;
   list.popover = "manual";
   list.setAttribute("role", "listbox");
@@ -48,13 +51,11 @@ export function createCodeLanguageInput(
   const position = () => {
     if (!open) return;
     const rect = input.getBoundingClientRect();
-    const availableBelow = window.innerHeight - rect.bottom - 12;
+    const availableBelow = view.innerHeight - rect.bottom - 12;
     const above = availableBelow < 180 && rect.top > availableBelow;
-    list.style.left = `${Math.min(rect.left, window.innerWidth - 252)}px`;
+    list.style.left = `${Math.min(rect.left, view.innerWidth - 252)}px`;
     list.style.top = above ? "auto" : `${rect.bottom + 6}px`;
-    list.style.bottom = above
-      ? `${window.innerHeight - rect.top + 6}px`
-      : "auto";
+    list.style.bottom = above ? `${view.innerHeight - rect.top + 6}px` : "auto";
     list.style.maxHeight = `${Math.min(280, above ? rect.top - 18 : availableBelow)}px`;
   };
   const close = () => {
@@ -103,7 +104,7 @@ export function createCodeLanguageInput(
     index = 0;
     list.replaceChildren();
     for (const entry of matches) {
-      const option = document.createElement("div");
+      const option = page.createElement("div");
       option.setAttribute("role", "option");
       option.id = `${list.id}-${entry.id}`;
       option.textContent = entry.name;
@@ -112,7 +113,7 @@ export function createCodeLanguageInput(
       list.append(option);
     }
     if (!matches.length) {
-      const empty = document.createElement("div");
+      const empty = page.createElement("div");
       empty.className = stylex.props(styles.empty).className ?? "";
       empty.textContent = copy.noLanguages;
       list.append(empty);
@@ -122,7 +123,7 @@ export function createCodeLanguageInput(
   };
   const show = () => {
     if (open) return;
-    document.body.append(list);
+    page.body.append(list);
     list.showPopover();
     open = true;
     input.setAttribute("aria-expanded", "true");
@@ -165,14 +166,14 @@ export function createCodeLanguageInput(
       highlight();
     }
   });
-  window.addEventListener("resize", position);
-  window.addEventListener("scroll", position, true);
+  view.addEventListener("resize", position);
+  view.addEventListener("scroll", position, true);
   return {
     input,
     destroy: () => {
       list.remove();
-      window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", position, true);
+      view.removeEventListener("resize", position);
+      view.removeEventListener("scroll", position, true);
     },
   };
 }

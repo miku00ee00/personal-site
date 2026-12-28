@@ -3,6 +3,7 @@ import { LogOut } from "lucide-react";
 import { useTransition } from "react";
 
 import { logout, logoutAndRedirect } from "#/actions/auth.actions";
+import { getWindow } from "#modules/browser";
 import { ROUTES } from "#modules/routes/routes.const";
 import { Button } from "#site/components/ui/button.component";
 import { color } from "#site/design/tokens/color.stylex";
@@ -28,7 +29,7 @@ export function LogoutButton({
         startTransition(async () => {
           await logout();
           // End the document lifetime so previously viewed dashboard DOM is discarded.
-          window.location.replace(ROUTES.AUTH);
+          getWindow().location.replace(ROUTES.AUTH);
         });
       }}
     >

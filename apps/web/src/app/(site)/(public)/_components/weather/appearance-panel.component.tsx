@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { ENV } from "#env/env.browser";
+import { getWindow } from "#modules/browser";
 import { defaultDictionary } from "#modules/dictionary";
 import { IconButton } from "#site/components/ui/icon-button.component";
 import { Magnetic } from "#site/components/ui/magnetic.component";
@@ -167,7 +168,7 @@ export const AppearancePanel = ({
           const touch =
             event.nativeEvent instanceof PointerEvent &&
             event.nativeEvent.pointerType === "touch";
-          if (touch || !matchMedia("(hover: hover)").matches) {
+          if (touch || !getWindow().matchMedia("(hover: hover)").matches) {
             menu.toggle("appearance", event);
           } else setTheme(getNextTheme);
         }}

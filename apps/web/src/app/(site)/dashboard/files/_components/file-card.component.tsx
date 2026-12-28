@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { downloadFile } from "#dashboard/browser/file-transfer.browser";
 import { fileKind, formatSize } from "#dashboard/helpers/file.helper";
 import type { StoredFile } from "#dashboard/helpers/file.schema";
+import { copyText } from "#modules/browser";
 import { IconButton } from "#site/components/ui/icon-button.component";
 import { Image } from "#site/components/ui/image/image.component";
 import { formatTime } from "#site/helpers/time/date.helper";
@@ -49,7 +50,7 @@ export function FileCard({
             xstyle={styles.icon}
             onClick={async () => {
               try {
-                await navigator.clipboard.writeText(file.url);
+                await copyText(file.url);
                 toast.success("Link copied.");
               } catch {
                 toast.error("Could not copy link.");

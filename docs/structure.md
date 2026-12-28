@@ -63,7 +63,7 @@ For a single interactive control, keep the client boundary on that component.
 | [src/modules/](../apps/web/src/modules/)                                                                     | Code usable by both client and server, plus infrastructure with separate runtime-specific entry points.                      |
 | [db](../apps/web/src/modules/db/), [s3](../apps/web/src/modules/s3/) and [env](../apps/web/src/modules/env/) | Database, object storage and environment configuration                                                                       |
 
-Import server settings from `#env/env.service` and public settings from `#env/env.browser`.
+Import server settings from `#env/env.node` and public settings from `#env/env.browser`.
 
 Import directly from the file that owns a symbol by default. Use an
 `index.ts` only for a deliberate public API, such as the

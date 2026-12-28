@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { usePathname } from "next/navigation";
 
+import { getWindow } from "#modules/browser";
 import { ROUTES } from "#modules/routes/routes.const";
 
 const isDashboard = (path: string) =>
@@ -12,7 +13,9 @@ const isDashboard = (path: string) =>
 
 // Scripts injected on /auth survive client-side navigation after sign-in.
 const beforeSend = <T extends { url: string }>(event: T) =>
-  isDashboard(new URL(event.url, location.origin).pathname) ? null : event;
+  isDashboard(new URL(event.url, getWindow().location.origin).pathname)
+    ? null
+    : event;
 
 export const VercelAnalytics = () => {
   const pathname = usePathname();

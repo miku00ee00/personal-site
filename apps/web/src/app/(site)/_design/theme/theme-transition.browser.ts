@@ -5,15 +5,19 @@ let transition: ViewTransition | undefined;
 let revision = 0;
 
 /** Commit one complete appearance before the new snapshot is captured. */
-export const applyThemeChange = (apply: () => void, animate: boolean) => {
+export const applyThemeChange = (
+  page: Document,
+  apply: () => void,
+  animate: boolean,
+) => {
   const current = ++revision;
   transition?.skipTransition();
   const commit = () => {
     if (current !== revision) return;
     flushSync(apply);
     // Resolve component color transitions before taking the new-theme snapshot.
-    document.documentElement.getBoundingClientRect();
-    for (const animation of document.getAnimations()) {
+    page.documentElement.getBoundingClientRect();
+    for (const animation of page.getAnimations()) {
       if (
         typeof CSSTransition !== "undefined" &&
         animation instanceof CSSTransition &&
@@ -29,17 +33,17 @@ export const applyThemeChange = (apply: () => void, animate: boolean) => {
     return;
   }
   if (
-    typeof document.startViewTransition !== "function" ||
-    document.visibilityState !== "visible"
+    typeof page.startViewTransition !== "function" ||
+    page.visibilityState !== "visible"
   ) {
     commit();
     return;
   }
-  const active = document.startViewTransition(commit);
+  const active = page.startViewTransition(commit);
   transition = active;
   void active.ready
     .then(() => {
-      for (const animation of document.getAnimations()) {
+      for (const animation of page.getAnimations()) {
         const effect = animation.effect;
         if (
           effect instanceof KeyframeEffect &&

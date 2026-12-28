@@ -9,13 +9,14 @@ const request = new Headers({
 const ENV = { VERCEL: true, NODE_ENV: "production" };
 const headers = vi.fn(async () => request);
 const cacheLife = vi.fn();
-vi.doMock("#env/env.service", () => ({ ENV }));
+const provider = vi.fn<typeof fetch>();
+vi.doMock("#env/env.node", () => ({ ENV }));
 vi.doMock("next/headers", () => ({ headers }));
 vi.doMock("next/cache", () => ({ cacheLife }));
 const { getWeather } = await import("./weather.actions");
 
 afterAll(() => {
-  vi.doUnmock("#env/env.service");
+  vi.doUnmock("#env/env.node");
   vi.doUnmock("next/headers");
   vi.doUnmock("next/cache");
 });
@@ -32,18 +33,20 @@ const snow = {
 } as const;
 
 beforeEach(() => {
+  vi.stubGlobal("fetch", provider.mockReset());
   vi.setSystemTime(snow.observedAt);
   cacheLife.mockClear();
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   ENV.VERCEL = true;
   ENV.NODE_ENV = "production";
 });
 
 test("only accepts location headers on a production deployment", async () => {
-  using provider = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error());
+  provider.mockRejectedValue(new Error());
   ENV.VERCEL = false;
   expect(await getWeather()).toBeNull();
   ENV.VERCEL = true;
@@ -53,7 +56,7 @@ test("only accepts location headers on a production deployment", async () => {
 });
 
 test("requires both valid coordinates before querying weather", async () => {
-  using provider = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error());
+  provider.mockRejectedValue(new Error());
   headers.mockResolvedValueOnce(new Headers());
   expect(await getWeather()).toBeNull();
   for (const [name, value] of [
@@ -72,11 +75,9 @@ test("requires both valid coordinates before querying weather", async () => {
 });
 
 test("only sends a quarter-degree cell and returns public conditions", async () => {
-  using provider = vi
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValue(
-      Response.json({ latitude: 37.75, longitude: -122.5, current }),
-    );
+  provider.mockResolvedValue(
+    Response.json({ latitude: 37.75, longitude: -122.5, current }),
+  );
   const weather = await getWeather();
   expect(provider).toHaveBeenCalledTimes(1);
   const outgoing = new Request(...provider.mock.calls[0]);
@@ -104,19 +105,15 @@ test.each([
   [77, "Snow"],
   [97, "Storm"],
 ] as const)("maps WMO %i to %s", async (code, condition) => {
-  using _provider = vi
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValue(
-      Response.json({ current: { ...current, weather_code: code, is_day: 1 } }),
-    );
+  provider.mockResolvedValue(
+    Response.json({ current: { ...current, weather_code: code, is_day: 1 } }),
+  );
   const weather = await getWeather();
   expect(weather).toMatchObject({ condition, day: true });
 });
 
 test("skips unavailable or unrecognized conditions", async () => {
-  using provider = vi
-    .spyOn(globalThis, "fetch")
-    .mockRejectedValue(new Error("Timeout"));
+  provider.mockRejectedValue(new Error("Timeout"));
   expect(await getWeather()).toBeNull();
   expect(cacheLife).toHaveBeenCalledWith({ revalidate: 60, expire: 120 });
   for (const response of [
@@ -136,9 +133,7 @@ test("expires stale readings and rejects large clock skew", async () => {
     [45 * 60_000 - 1, snow],
     [45 * 60_000, null],
   ] as const) {
-    using _provider = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(Response.json({ current }));
+    provider.mockResolvedValue(Response.json({ current }));
     vi.setSystemTime(snow.observedAt + age);
     expect(await getWeather()).toEqual(expected);
   }

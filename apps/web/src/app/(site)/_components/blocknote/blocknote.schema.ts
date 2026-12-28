@@ -6,6 +6,7 @@ import {
 import { ColumnBlock } from "@blocknote/xl-multi-column";
 import * as stylex from "@stylexjs/stylex";
 
+import { getDocument } from "#modules/browser";
 import {
   linkCardConfig,
   type LinkCardProps,
@@ -15,13 +16,14 @@ import { columnLayoutBlock } from "./column-layout.extension";
 import { imageBlock } from "./image.extension";
 import { cardStyles } from "./link-card.style";
 
-function styled(tag: string, className?: string) {
-  const element = document.createElement(tag);
-  if (className) element.className = className;
-  return element;
-}
 function renderLinkCard(props: LinkCardProps) {
-  const card = document.createElement("a");
+  const page = getDocument();
+  const styled = (tag: string, className?: string) => {
+    const element = page.createElement(tag);
+    if (className) element.className = className;
+    return element;
+  };
+  const card = page.createElement("a");
   card.className = stylex.props(cardStyles.card).className ?? "";
   card.setAttribute("data-cms-link-card", "");
   card.href = props.url;
@@ -31,7 +33,7 @@ function renderLinkCard(props: LinkCardProps) {
   const copy = styled("span", stylex.props(cardStyles.copy).className);
   const source = styled("span", stylex.props(cardStyles.source).className);
   if (props.icon) {
-    const icon = document.createElement("img");
+    const icon = page.createElement("img");
     icon.width = 16;
     icon.height = 16;
     icon.src = props.icon;
@@ -43,10 +45,7 @@ function renderLinkCard(props: LinkCardProps) {
   const site = styled("span", stylex.props(cardStyles.site).className);
   site.textContent = props.siteName || host;
   source.append(site);
-  const indicator = document.createElementNS(
-    "http://www.w3.org/2000/svg",
-    "svg",
-  );
+  const indicator = page.createElementNS("http://www.w3.org/2000/svg", "svg");
   indicator.setAttribute("width", "12");
   indicator.setAttribute("height", "12");
   indicator.setAttribute("viewBox", "0 0 24 24");
@@ -54,7 +53,7 @@ function renderLinkCard(props: LinkCardProps) {
   indicator.setAttribute("stroke", "currentColor");
   indicator.setAttribute("stroke-width", "2");
   indicator.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const path = page.createElementNS("http://www.w3.org/2000/svg", "path");
   path.setAttribute(
     "d",
     "M15 3h6v6M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5",
@@ -78,7 +77,7 @@ function renderLinkCard(props: LinkCardProps) {
   copy.append(domain);
   card.append(copy);
   if (props.image) {
-    const image = document.createElement("img");
+    const image = page.createElement("img");
     image.setAttribute("data-cms-card-image", "");
     image.width = 144;
     image.height = 128;

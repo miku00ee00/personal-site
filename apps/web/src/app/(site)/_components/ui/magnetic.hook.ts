@@ -2,6 +2,8 @@ import { clamp } from "es-toolkit";
 import { useMotionValue, useSpring } from "framer-motion";
 import type { PointerEvent } from "react";
 
+import { getWindow } from "#modules/browser";
+
 const spring = {
   stiffness: 180,
   damping: 18,
@@ -24,7 +26,7 @@ export function useMagnetic() {
   const move = (event: PointerEvent<HTMLSpanElement>) => {
     if (
       event.pointerType !== "mouse" ||
-      !matchMedia("(hover: hover) and (pointer: fine)").matches
+      !getWindow().matchMedia("(hover: hover) and (pointer: fine)").matches
     )
       return;
     const bounds = event.currentTarget.getBoundingClientRect();

@@ -1,5 +1,6 @@
 import { createBlockSpec, defaultBlockSpecs } from "@blocknote/core";
 
+import { getDocument } from "#modules/browser";
 import { createCodeSurface } from "#site/components/blocknote/code-block.helper";
 import {
   activateCodeControl,
@@ -28,8 +29,9 @@ export const codeBlock = createBlockSpec(
       highlight: (block) => codeHighlightLanguage(block.props.language),
     },
     render: (block, editor) => {
-      const pre = document.createElement("pre");
-      const code = document.createElement("code");
+      const page = getDocument();
+      const pre = page.createElement("pre");
+      const code = page.createElement("code");
       pre.append(code);
       const source = codeText(block.content);
       let visibleSources = sourceViews.get(editor);
@@ -45,7 +47,7 @@ export const codeBlock = createBlockSpec(
         visibleSources.has(block.id),
       );
       const languageInput = editor.isEditable
-        ? createCodeLanguageInput(block.props.language, (language) =>
+        ? createCodeLanguageInput(page, block.props.language, (language) =>
             editor.updateBlock(block.id, { props: { language } }),
           )
         : null;

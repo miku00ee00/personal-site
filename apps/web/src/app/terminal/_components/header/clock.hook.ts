@@ -1,6 +1,8 @@
 import { useAtom } from "jotai";
 import { useEffect, useState } from "react";
 
+import { getDocument, onDocumentEvent } from "#modules/browser";
+
 import { clockFormatAtom } from "./clock.atom";
 import { formatClock } from "./clock.helper";
 
@@ -8,18 +10,19 @@ export function useClock() {
   const [now, setNow] = useState<Date | null>(null);
   const [format, setFormat] = useAtom(clockFormatAtom);
   useEffect(() => {
+    const page = getDocument();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       clearTimeout(timer);
-      if (document.hidden) return;
+      if (page.hidden) return;
       setNow(new Date());
       timer = setTimeout(tick, 1000 - (Date.now() % 1000));
     };
     tick();
-    document.addEventListener("visibilitychange", tick);
+    const unlisten = onDocumentEvent("visibilitychange", tick);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener("visibilitychange", tick);
+      unlisten();
     };
   }, []);
 

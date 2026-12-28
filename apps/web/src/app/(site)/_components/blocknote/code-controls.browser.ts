@@ -1,3 +1,4 @@
+import { copyText } from "#modules/browser";
 import { defaultDictionary } from "#modules/dictionary";
 
 import { createCodeIcon } from "./code-icon.helper";
@@ -12,25 +13,17 @@ export async function activateCodeControl(
   if (!button || !root) return;
   const source = root.querySelector<HTMLElement>("[data-code-source]");
   if (!source) return;
+  const page = button.ownerDocument;
   const code = source.querySelector("code")?.textContent ?? "";
   if (button.dataset.codeAction === "copy") {
     try {
-      await navigator.clipboard.writeText(code);
-      button.replaceChildren(
-        createCodeIcon("check"),
-        document.createTextNode(copy.copied),
-      );
+      await copyText(code);
+      button.replaceChildren(createCodeIcon(page, "check"), copy.copied);
     } catch {
-      button.replaceChildren(
-        createCodeIcon("copy"),
-        document.createTextNode(copy.copyFailed),
-      );
+      button.replaceChildren(createCodeIcon(page, "copy"), copy.copyFailed);
     }
     setTimeout(() => {
-      button.replaceChildren(
-        createCodeIcon("copy"),
-        document.createTextNode(copy.copy),
-      );
+      button.replaceChildren(createCodeIcon(page, "copy"), copy.copy);
     }, 1600);
     return;
   }
@@ -39,7 +32,9 @@ export async function activateCodeControl(
   if (!diagram || !image) return;
   source.hidden = !source.hidden;
   diagram.hidden = !source.hidden;
-  button.replaceChildren(createCodeIcon(source.hidden ? "code" : "diagram"));
+  button.replaceChildren(
+    createCodeIcon(page, source.hidden ? "code" : "diagram"),
+  );
   button.title = source.hidden ? copy.showCode : copy.showDiagram;
   button.setAttribute("aria-label", button.title);
   button.setAttribute("aria-pressed", String(!source.hidden));

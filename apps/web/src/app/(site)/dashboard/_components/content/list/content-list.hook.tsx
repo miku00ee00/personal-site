@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { startTransition, useEffect, useOptimistic, useRef } from "react";
 import { toast } from "sonner";
 
+import { getWindow, onWindowEvent } from "#modules/browser";
 import type {
   ContentSummary,
   Status,
@@ -33,9 +34,9 @@ export function useContentList({
   useEffect(() => {
     const queued = timers.current;
     const flush = () => queued.forEach((finish) => finish(true));
-    window.addEventListener("pagehide", flush);
+    const offPagehide = onWindowEvent("pagehide", flush);
     return () => {
-      window.removeEventListener("pagehide", flush);
+      offPagehide();
       flush();
     };
   }, []);
@@ -44,7 +45,9 @@ export function useContentList({
   };
   const remove = ({ id }: ContentSummary) => {
     if (
-      !confirm(`Delete this ${subject}? Uploaded files will remain in Files.`)
+      !getWindow().confirm(
+        `Delete this ${subject}? Uploaded files will remain in Files.`,
+      )
     )
       return;
     startTransition(async () => {

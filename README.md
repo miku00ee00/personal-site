@@ -68,10 +68,9 @@ and enable them in [oxlint.config.mts](./oxlint.config.mts). Both `just lint`
 and `just check` run `repo/check-doc` once when linting this config.
 Use `just lint oxlint.config.mts` for a quick documentation check.
 
-[Oxlint suppressions](./oxlint-suppressions.json) track existing
-`no-restricted-globals` counts per file. After reducing a count, run
-`just lint --prune-suppressions` from the repository root and commit
-the updated file. Keep new violations out of the baseline.
+Use [the browser module](./apps/web/src/modules/browser.ts) for browser globals,
+events and local storage. Prefer `ownerDocument` for DOM work on an existing node.
+Import Node.js APIs from `node:process` in scripts.
 
 ### Rust commands
 

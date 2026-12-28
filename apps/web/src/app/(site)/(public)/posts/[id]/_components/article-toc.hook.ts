@@ -10,6 +10,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
+import { getWindow, getDocument, onWindowEvent } from "#modules/browser";
 import type { ArticleHeading } from "#site/helpers/article.helper";
 
 import { useArticleTocMotion } from "./article-toc-motion.hook";
@@ -55,7 +56,7 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
     changeOpen(false);
   };
   useEffect(() => {
-    const query = window.matchMedia(tocWideQuery);
+    const query = getWindow().matchMedia(tocWideQuery);
     const update = () => {
       setWide(query.matches);
       setOpen(false);
@@ -79,16 +80,16 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
   }, [open]);
 
   useEffect(() => {
-    const article = document.getElementById("post-article");
+    const page = getDocument();
+    const article = page.getElementById("post-article");
     if (!article) return;
     let frame = 0;
     const update = () => {
       frame = 0;
+      const { innerHeight } = getWindow();
       const header =
-        document.querySelector("header")?.getBoundingClientRect().height ?? 76;
-      const nodes = headings.map((heading) =>
-        document.getElementById(heading.id),
-      );
+        page.querySelector("header")?.getBoundingClientRect().height ?? 76;
+      const nodes = headings.map((heading) => page.getElementById(heading.id));
       const positions = nodes.map(
         (node) => node?.getBoundingClientRect().top ?? Infinity,
       );
@@ -97,11 +98,7 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
       const bottom = rect.bottom;
       const element = root.current;
       if (element) {
-        const available = clamp(
-          window.innerHeight - header - 48,
-          0,
-          rect.height,
-        );
+        const available = clamp(innerHeight - header - 48, 0, rect.height);
         element.style.setProperty("--toc-available-height", `${available}px`);
         const height = Math.min(
           element.getBoundingClientRect().height,
@@ -112,7 +109,7 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
           header + 16,
           Math.min(
             rect.top + rect.height / 2 - height / 2,
-            (window.innerHeight - height) / 2,
+            (innerHeight - height) / 2,
           ),
         );
         element.style.setProperty("--toc-top", `${top}px`);
@@ -120,7 +117,7 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
       const visible = headings
         .filter(
           (_, index) =>
-            positions[index] < window.innerHeight &&
+            positions[index] < innerHeight &&
             (positions[index + 1] ?? bottom) > header,
         )
         .map((heading) => heading.id);
@@ -140,28 +137,28 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
     const restoreHash = () => {
       let id: string;
       try {
-        id = decodeURIComponent(window.location.hash.slice(1));
+        id = decodeURIComponent(getWindow().location.hash.slice(1));
       } catch {
         return;
       }
       if (headings.some((heading) => heading.id === id))
-        document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+        page.getElementById(id)?.scrollIntoView({ behavior: "instant" });
       schedule();
     };
     const observer = new ResizeObserver(schedule);
     observer.observe(article);
     if (root.current) observer.observe(root.current);
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    window.addEventListener("popstate", restoreHash);
+    const offScroll = onWindowEvent("scroll", schedule, { passive: true });
+    const offResize = onWindowEvent("resize", schedule);
+    const offPopstate = onWindowEvent("popstate", restoreHash);
     restoreHash();
     schedule();
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("popstate", restoreHash);
+      offScroll();
+      offResize();
+      offPopstate();
     };
   }, [headings]);
   const dismiss = useEffectEvent((restoreFocus: boolean) =>
@@ -169,6 +166,8 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
   );
   useEffect(() => {
     if (!open) return;
+    const page = root.current?.ownerDocument;
+    if (!page) return;
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target))
         dismiss(false);
@@ -179,11 +178,11 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
         dismiss(true);
       }
     };
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("keydown", escape);
+    page.addEventListener("pointerdown", outside);
+    page.addEventListener("keydown", escape);
     return () => {
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("keydown", escape);
+      page.removeEventListener("pointerdown", outside);
+      page.removeEventListener("keydown", escape);
     };
   }, [open]);
   const visibleIndices = headings.flatMap((heading, index) =>

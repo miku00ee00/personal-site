@@ -6,7 +6,7 @@ import { request as httpsRequest } from "node:https";
 import ipaddr from "ipaddr.js";
 import { z } from "zod";
 
-import { ENV } from "#env/env.service";
+import { ENV } from "#env/env.node";
 import { MAX_DOWNLOAD_BYTES } from "#modules/download";
 
 export class DownloadError extends Error {}

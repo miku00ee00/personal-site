@@ -1,3 +1,5 @@
+import { argv, env } from "node:process";
+
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -98,9 +100,9 @@ const [mode, guard] = z
     z.tuple([z.literal("resetdb"), z.literal("--if-empty").optional()]),
     z.tuple([z.literal("test")]),
   ])
-  .parse(process.argv.slice(2));
+  .parse(argv.slice(2));
 
-const db = createDb(z.url().parse(process.env.DATABASE_URL), { max: 1 });
+const db = createDb(z.url().parse(env.DATABASE_URL), { max: 1 });
 try {
   const data = dataset(mode === "test");
   await db.transaction(async (tx) => {

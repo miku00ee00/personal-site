@@ -3,6 +3,8 @@ import { useMotionValue } from "framer-motion";
 import type Lenis from "lenis";
 import { useEffect, useRef, useState } from "react";
 
+import { getWindow, getDocument, onWindowEvent } from "#modules/browser";
+
 export function usePageScroll(locked: boolean, homepage: boolean) {
   const instance = useRef<Lenis | null>(null);
   const lock = useRef(locked);
@@ -44,26 +46,28 @@ export function usePageScroll(locked: boolean, homepage: boolean) {
   }, [locked]);
 
   useEffect(() => {
+    const page = getDocument();
     let frame = 0;
     const update = () => {
       frame = 0;
-      const limit = document.documentElement.scrollHeight - window.innerHeight;
+      const { scrollY, innerHeight } = getWindow();
+      const limit = page.documentElement.scrollHeight - innerHeight;
       setScrollable(limit > 1);
-      setScrolled(window.scrollY > 0);
-      progress.set(limit > 1 ? clamp(window.scrollY / limit, 0, 1) : 0);
+      setScrolled(scrollY > 0);
+      progress.set(limit > 1 ? clamp(scrollY / limit, 0, 1) : 0);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
     const observer = new ResizeObserver(schedule);
-    observer.observe(document.body);
+    observer.observe(page.body);
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    const offScroll = onWindowEvent("scroll", schedule, { passive: true });
+    const offResize = onWindowEvent("resize", schedule);
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      offScroll();
+      offResize();
       cancelAnimationFrame(frame);
     };
   }, [progress]);

@@ -8,6 +8,7 @@ import {
 
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
 import { usePlayback } from "#hooks/audio/playback.hook";
+import { getWindow, onWindowEvent } from "#modules/browser";
 import {
   type DeskState,
   terminalMessage,
@@ -51,11 +52,14 @@ export const useTerminalFrame = (
       enlarged,
       player: title === undefined ? null : { title, active, error },
     };
-    frame.current?.contentWindow?.postMessage(state, location.origin);
+    frame.current?.contentWindow?.postMessage(
+      state,
+      getWindow().location.origin,
+    );
   });
   const receive = useEffectEvent((event: MessageEvent<unknown>) => {
     if (
-      event.origin !== location.origin ||
+      event.origin !== getWindow().location.origin ||
       !frame.current ||
       event.source !== frame.current.contentWindow
     )
@@ -96,8 +100,7 @@ export const useTerminalFrame = (
   });
   useLayoutEffect(() => {
     const listener = (event: MessageEvent<unknown>) => receive(event);
-    window.addEventListener("message", listener);
-    return () => window.removeEventListener("message", listener);
+    return onWindowEvent("message", listener);
   }, []);
   useLayoutEffect(() => {
     sync();

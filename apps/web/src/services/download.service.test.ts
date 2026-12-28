@@ -25,7 +25,7 @@ test.each([undefined, "https://worktree.s3.localhost:8443"])(
     try {
       const bucket = `${presignEndpoint ?? origin}/bucket`;
       vi.doMock("server-only", () => ({}));
-      vi.doMock("#env/env.service", () => ({
+      vi.doMock("#env/env.node", () => ({
         ENV: {
           S3_PUBLIC_URL: bucket,
           S3_BUCKET: "bucket",
@@ -59,7 +59,7 @@ test.each([undefined, "https://worktree.s3.localhost:8443"])(
         "/bucket/empty",
       ]);
     } finally {
-      vi.doUnmock("#env/env.service");
+      vi.doUnmock("#env/env.node");
       vi.doUnmock("server-only");
     }
   },

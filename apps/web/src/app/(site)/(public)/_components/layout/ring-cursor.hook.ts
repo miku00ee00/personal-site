@@ -20,6 +20,9 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
     const layer = ref.current;
     const visual = layer?.querySelector<HTMLElement>("[data-ring-visual]");
     if (!layer || !visual) return;
+    const page = layer.ownerDocument;
+    const view = page.defaultView;
+    if (!view) return;
     let visible = false;
     let pressed = false;
     let mode: Mode = "idle";
@@ -55,7 +58,7 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
     const show = () => {
       if (!layer.matches(":popover-open")) layer.showPopover();
       layer.style.opacity = "1";
-      document.documentElement.setAttribute("data-ring-cursor", "");
+      page.documentElement.setAttribute("data-ring-cursor", "");
       visible = true;
     };
     const hide = () => {
@@ -74,7 +77,7 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
       )
         return true;
       hide();
-      document.documentElement.removeAttribute("data-ring-cursor");
+      page.documentElement.removeAttribute("data-ring-cursor");
       return false;
     };
     const move = (event: PointerEvent) => {
@@ -94,7 +97,7 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
       if (!mouse(event)) return;
       const released = pressed;
       pressed = false;
-      appearance(document.elementFromPoint(event.clientX, event.clientY));
+      appearance(page.elementFromPoint(event.clientX, event.clientY));
       if (released && visible) {
         rippleScale.stop();
         rippleOpacity.stop();
@@ -106,7 +109,7 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
     };
     const cancel = () => {
       pressed = false;
-      appearance(document.elementFromPoint(pointer.x, pointer.y));
+      appearance(page.elementFromPoint(pointer.x, pointer.y));
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") cancel();
@@ -119,7 +122,7 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
         hide();
     };
     const scroll = () => {
-      if (visible) appearance(document.elementFromPoint(pointer.x, pointer.y));
+      if (visible) appearance(page.elementFromPoint(pointer.x, pointer.y));
     };
     const raise = (event: Event) => {
       if (
@@ -135,46 +138,29 @@ export function useRingCursor(ref: RefObject<HTMLDivElement | null>) {
         return;
       if (event.target instanceof HTMLDialogElement && event.target.open) {
         hide();
-        document.documentElement.removeAttribute("data-ring-cursor");
+        page.documentElement.removeAttribute("data-ring-cursor");
         return;
       }
       layer.hidePopover();
       show();
     };
-    document.addEventListener("pointermove", move, {
-      passive: true,
-      capture: true,
-    });
-    document.addEventListener("pointerdown", down, {
-      passive: true,
-      capture: true,
-    });
-    document.addEventListener("pointerup", up, {
-      passive: true,
-      capture: true,
-    });
-    document.addEventListener("pointercancel", cancel, true);
-    document.addEventListener("pointerout", leave, {
-      passive: true,
-      capture: true,
-    });
-    document.addEventListener("keydown", escape);
-    document.addEventListener("toggle", raise, true);
-    window.addEventListener("scroll", scroll, { passive: true, capture: true });
-    window.addEventListener("blur", hide);
+    const controller = new AbortController();
+    const { signal } = controller;
+    const capture = { capture: true, passive: true, signal };
+    page.addEventListener("pointermove", move, capture);
+    page.addEventListener("pointerdown", down, capture);
+    page.addEventListener("pointerup", up, capture);
+    page.addEventListener("pointercancel", cancel, { capture: true, signal });
+    page.addEventListener("pointerout", leave, capture);
+    page.addEventListener("keydown", escape, { signal });
+    page.addEventListener("toggle", raise, { capture: true, signal });
+    view.addEventListener("scroll", scroll, capture);
+    view.addEventListener("blur", hide, { signal });
     return () => {
+      controller.abort();
       hide();
       scale.stop();
-      document.documentElement.removeAttribute("data-ring-cursor");
-      document.removeEventListener("pointermove", move, true);
-      document.removeEventListener("pointerdown", down, true);
-      document.removeEventListener("pointerup", up, true);
-      document.removeEventListener("pointercancel", cancel, true);
-      document.removeEventListener("pointerout", leave, true);
-      document.removeEventListener("keydown", escape);
-      document.removeEventListener("toggle", raise, true);
-      window.removeEventListener("scroll", scroll, true);
-      window.removeEventListener("blur", hide);
+      page.documentElement.removeAttribute("data-ring-cursor");
     };
   }, [ref, x, y, scale, rippleScale, rippleOpacity]);
   return { x, y, scale, rippleScale, rippleOpacity };

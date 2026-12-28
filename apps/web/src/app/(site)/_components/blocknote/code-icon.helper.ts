@@ -1,7 +1,10 @@
 /** DOM icons keep the editor node view and cached readonly HTML identical. */
-export function createCodeIcon(name: "copy" | "check" | "code" | "diagram") {
+export function createCodeIcon(
+  page: Document,
+  name: "copy" | "check" | "code" | "diagram",
+) {
   const namespace = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(namespace, "svg");
+  const svg = page.createElementNS(namespace, "svg");
   for (const [key, value] of Object.entries({
     viewBox: "0 0 24 24",
     width: "16",
@@ -24,7 +27,7 @@ export function createCodeIcon(name: "copy" | "check" | "code" | "diagram") {
     diagram: ["M3 3h6v6H3z", "M15 15h6v6h-6z", "M6 9v9h9", "M9 6h9v9"],
   };
   for (const d of paths[name]) {
-    const path = document.createElementNS(namespace, "path");
+    const path = page.createElementNS(namespace, "path");
     path.setAttribute("d", d);
     svg.append(path);
   }

@@ -22,7 +22,7 @@ describe("dashboard authentication", () => {
 
   beforeAll(async () => {
     vi.doMock("server-only", () => ({}));
-    vi.doMock("#env/env.service", () => ({
+    vi.doMock("#env/env.node", () => ({
       ENV: { AUTH_TOKEN: token },
     }));
     vi.doMock("next/headers", () => ({
