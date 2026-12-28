@@ -12,7 +12,6 @@ import { createDirectory } from "./filesystem.helper";
 const data = {
   posts: [{ id: "first", title: "随笔" }],
   thoughts: [],
-  guestbook: [],
 };
 const files = createDirectory(data);
 
@@ -71,38 +70,6 @@ test("public files are bookmarkable and site links stay out of the reader", () =
   expect(
     files.find((file) => file.siteHref === ROUTES.DASHBOARD_ROOT)?.kind,
   ).toBe("link");
-});
-
-test("the directory includes the draft and every note without their bodies", () => {
-  const guestbook = [
-    { id: "a", name: "A / B", date: "2026-01-03T00:00:00.000Z" },
-    { id: "b", name: "", date: "2026-01-02T00:00:00.000Z" },
-  ];
-  const all = createDirectory({ ...data, guestbook }).find(
-    (file) => file.key === "guestbook",
-  );
-  const draft = {
-    kind: "file",
-    key: paths.newNote,
-    name: "new.md",
-    href: "/terminal/vim/guestbook/new.md",
-  } as const;
-  const first = {
-    kind: "file",
-    key: "guestbook/a",
-    href: "/terminal/less/guestbook/a",
-    name: "2026-01-03-A-B.md",
-  } as const;
-  expect(all?.kind === "directory" && all.children).toEqual([
-    draft,
-    first,
-    {
-      kind: "file",
-      key: "guestbook/b",
-      href: "/terminal/less/guestbook/b",
-      name: "2026-01-02-anonymous.md",
-    },
-  ]);
 });
 
 test("local and virtual entries carry no content or source metadata", () => {

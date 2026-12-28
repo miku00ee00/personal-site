@@ -62,13 +62,7 @@ export const Repository = ({ node, ref }: FileProps) => (
   </a>
 );
 
-export const Directory = ({
-  node,
-  ref,
-  expanded,
-  toggle,
-  count = node.children.length,
-}: DirectoryProps & Readonly<{ count?: number }>) => (
+export const Directory = ({ node, ref, expanded, toggle }: DirectoryProps) => (
   <>
     <button
       ref={ref}
@@ -84,7 +78,9 @@ export const Directory = ({
       onClick={() => toggle(node.key)}
     >
       <span {...stylex.props(common.ellipsis)}>{node.name}/</span>
-      <span {...stylex.props(common.dim, row.count)}>({count})</span>
+      <span {...stylex.props(common.dim, row.count)}>
+        ({node.children.length})
+      </span>
     </button>
     <SiteLink href={node.siteHref} />
   </>
@@ -93,13 +89,11 @@ export const Directory = ({
 export const File = ({
   node,
   ref,
-  children,
   detail,
   action,
   busy,
 }: FileProps &
   Readonly<{
-    children?: ReactNode;
     detail?: ReactNode;
     action?: ReactNode;
     busy?: boolean;
@@ -127,7 +121,7 @@ export const File = ({
         aria-busy={busy}
       >
         <span {...stylex.props(common.ellipsis)} title={node.name}>
-          {children ?? node.name}
+          {node.name}
         </span>
         {detail}
       </Link>

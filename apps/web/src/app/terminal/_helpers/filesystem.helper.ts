@@ -1,4 +1,3 @@
-import type { GuestbookEntry } from "#modules/config";
 import { ROUTES } from "#modules/routes/routes.const";
 import {
   paths,
@@ -10,7 +9,6 @@ import {
 import type { Entry, FileEntry, LinkEntry } from "./filesystem.type";
 
 type Article = Readonly<{ id: string; title: string }>;
-type Note = Pick<GuestbookEntry, "id" | "name" | "date">;
 
 const file = (
   key: string,
@@ -38,21 +36,12 @@ const link = (key: string, siteHref: string): LinkEntry => ({
   siteHref,
 });
 
-export const noteKey = (id: string) => `guestbook/${id}`;
-
-export const noteName = ({ name, date }: Note) => {
-  const author = name.trim().replace(/[/\\\s]+/gu, "-") || "anonymous";
-  return `${date.slice(0, 10)}-${author}.md`;
-};
-
 export const createDirectory = ({
   posts,
   thoughts,
-  guestbook,
 }: Readonly<{
   posts: readonly Article[];
   thoughts: readonly Article[];
-  guestbook: readonly Note[];
 }>): readonly Entry[] => [
   file(paths.readme),
   file(paths.repository),
@@ -76,17 +65,6 @@ export const createDirectory = ({
     children: thoughts.map(({ id, title }) =>
       file(`thoughts/${id}`, { name: title }),
     ),
-  },
-  {
-    kind: "directory",
-    key: "guestbook",
-    name: "guestbook",
-    children: [
-      file(paths.newNote, { name: "new.md", program: "vim" }),
-      ...guestbook.map((note) =>
-        file(noteKey(note.id), { name: noteName(note) }),
-      ),
-    ],
   },
   file(paths.likes),
   file(paths.views),

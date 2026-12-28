@@ -1,7 +1,4 @@
-import {
-  type LocalPath,
-  paths,
-} from "#modules/routes/terminal/location.helper";
+import type { LocalPath } from "#modules/routes/terminal/location.helper";
 
 export type LocalFile = Readonly<{
   kind: "local";
@@ -32,7 +29,7 @@ export const visitsText = (visits: number) =>
 export const localFile = (key: LocalFile["key"]): LocalFile => ({
   kind: "local",
   key,
-  name: key === paths.newNote ? "new.md" : key,
+  name: key,
 });
 
 export const helpText = [
@@ -70,8 +67,4 @@ export const helpText = [
   "dd   Cut line      yy  Copy line    p   Paste",
   "Save or :w   Save locally   Exit or :q   Close",
   ":wq   Save and close   :q!   Discard unsaved changes",
-  "",
-  "GUESTBOOK",
-  "vim guestbook/new.md   Edit a local draft",
-  "Publish in Vim         Review and confirm before publishing",
 ].join("\n");

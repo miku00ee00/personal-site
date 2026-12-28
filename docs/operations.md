@@ -268,6 +268,11 @@ Keep `site` private with a dedicated table owner. Review [tables](../apps/web/sr
 and [views](../apps/web/src/modules/db/db.view.ts) and back up data before schema changes.
 Pause writes during schema changes. Public queries filter by `status = 'show'`.
 
+When the columns of `site.statistics` change, `db:push` can skip the existing
+view. Stop the app, run `DROP VIEW IF EXISTS site.statistics;` as the owner,
+then run `just db-push` to recreate it. Verify the columns and restore any custom
+grants before restarting.
+
 Use the [seed script](../scripts/seed.ts) as a reference for imports. Direct SQL
 writes bypass document and visibility validation.
 
@@ -318,17 +323,16 @@ database. Both ask for confirmation.
   The virtual environment contains only public site data.
 - In Tree, click `repository.url` or select it and press Enter to open the
   site repository in a new tab. Run `cat repository.url` to print the URL.
-- Expand `guestbook/` to see all published notes. The local draft is excluded from the count.
-  The [directory](../apps/web/src/app/terminal/_helpers/filesystem.helper.ts) links files to
+- The [directory](../apps/web/src/app/terminal/_helpers/filesystem.helper.ts) links files to
   Less or Vim. The first matching [renderer](../apps/web/src/app/terminal/tree/_components/renders/index.tsx)
   controls the row. The `->` link opens the site URL, including from the desk.
 - `wc [-lwmc] <file>` passes the same text as `cat` to Rust in the browser.
   The default counts newlines, whitespace-separated words and UTF-8 bytes.
   Use `-m` for Unicode scalar values.
 - `cat`, `wc`, `less` and `vim` share a [document cache](../apps/web/src/app/terminal/_services/document.service.ts).
-  Invalidate `post(id)`, `thoughts` or `config(GUESTBOOK)` after out-of-band edits.
+  Invalidate `post(id)` or `thoughts` after out-of-band edits.
   [Public files](../apps/web/src/app/terminal/_services/file.service.ts) load on the server.
-  Only local drafts and preferences need browser storage.
+  Use `vim .nestrc` to edit preferences stored in the browser.
 - The terminal uses internal Next.js serializers for `robots.txt` and `sitemap.xml`.
   After upgrading Next.js, compare both files with their public responses.
 - The [directory](../apps/web/src/app/terminal/_services/directory.service.ts) and
@@ -336,10 +340,6 @@ database. Both ask for confirmation.
   Tree and Bash share one [counter refresh](../apps/web/src/app/terminal/_atoms/counters.atom.ts)
   per minute while mounted. Tree animates changes. Likes save independently.
   Catch-up hearts never write likes.
-- `vim guestbook/new.md` edits a local draft. `:wq` saves and closes it.
-  Select **Publish** in Vim to review the draft. Confirming makes the
-  [entry](../apps/web/src/app/terminal/_actions/guestbook.actions.ts)
-  public immediately, including the email address.
 - [Upload signatures](../apps/web/src/modules/s3/s3.service.ts) expire after 15 minutes.
   Files remain public by URL even after discarding a draft.
   Deleting files can break posts. Use the homepage importer for recordings.
@@ -373,7 +373,7 @@ Each query tags every requested key. Writes invalidate the corresponding tags.
 [Dashboard saves](<../apps/web/src/app/(site)/dashboard/home/_actions/config.actions.ts>)
 can replace any registered keys in one statement. Only submitted keys are written
 and their `config:<key>` tags are invalidated after success.
-Keep raw configuration on the server. Authentication returns only the fields needed for each challenge. The guestbook stores a flat array of public notes without a posting limit.
+Keep raw configuration on the server. Authentication returns only the fields needed for each challenge.
 The public player uses `audio:library`. The admin library reads S3 directly.
 
 ### New installation
@@ -393,7 +393,7 @@ pnpm --dir apps/web run start
 ```
 
 Check both tracks in Dashboard → Homepage and test playback. The guarded seed
-also creates welcome entries, statistics and the guestbook. Never reset an
+also creates welcome entries and statistics. Never reset an
 existing installation to upgrade it.
 
 ### Storage maintenance

@@ -10,7 +10,7 @@ test("only canonical program URLs cross the frame boundary", () => {
     }).success;
   for (const hash of [
     "",
-    "#/vim/guestbook/new.md?zoom=1",
+    "#/vim/.nestrc?zoom=1",
     "#/less/README.md",
     "#/tree?open=posts",
     "#/bash?cwd=posts",

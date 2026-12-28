@@ -19,13 +19,13 @@ test("opening another program preserves the launcher's directory and the tree", 
     terminalPath(returnLocation(store.get(originAtom), file));
   store.set(
     rememberLocationAtom,
-    parseTerminalHash("#/tree?open=posts,guestbook"),
+    parseTerminalHash("#/tree?open=posts,thoughts"),
   );
-  expect(close("posts/first")).toBe("/terminal/tree?open=posts,guestbook");
+  expect(close("posts/first")).toBe("/terminal/tree?open=posts,thoughts");
   store.set(rememberLocationAtom, parseTerminalHash("#/bash?cwd=thoughts"));
   expect(close("posts/first")).toBe("/terminal/bash?cwd=thoughts");
   expect(close()).toBe("/terminal/bash?cwd=thoughts");
-  expect(store.get(originAtom).expanded).toEqual(["posts", "guestbook"]);
+  expect(store.get(originAtom).expanded).toEqual(["posts", "thoughts"]);
   store.set(rememberLocationAtom, parseTerminalHash("#/tree"));
   expect(close("posts/first")).toBe("/terminal/tree");
   expect(store.get(originAtom).cwd).toBe("thoughts");
@@ -51,8 +51,8 @@ test("separate terminals and reboots have no previous launcher", () => {
   session.set(rememberLocationAtom, parseTerminalHash("#/bash?cwd=posts"));
   const other = createStore();
   expect(
-    terminalPath(returnLocation(other.get(originAtom), "guestbook/new.md")),
-  ).toBe("/terminal/tree?open=guestbook");
+    terminalPath(returnLocation(other.get(originAtom), "thoughts/first")),
+  ).toBe("/terminal/tree?open=thoughts");
   session.set(rememberLocationAtom, rootLocation);
   expect(
     terminalPath(returnLocation(session.get(originAtom), "README.md")),

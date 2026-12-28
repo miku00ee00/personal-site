@@ -3,7 +3,6 @@
 import * as stylex from "@stylexjs/stylex";
 import {
   ArrowLeft,
-  BookOpen,
   FileText,
   FolderOpen,
   House,
@@ -23,7 +22,6 @@ import { PasskeyButton } from "./passkey-button.component";
 
 const navItems = [
   { name: "Homepage", path: ROUTES.DASHBOARD.HOME, icon: House },
-  { name: "Guestbook", path: ROUTES.DASHBOARD.GUESTBOOK, icon: BookOpen },
   { name: "Posts", path: ROUTES.DASHBOARD.POSTS, icon: FileText },
   { name: "Thoughts", path: ROUTES.DASHBOARD.THOUGHTS, icon: MessageCircle },
   { name: "Files", path: ROUTES.DASHBOARD.FILES, icon: FolderOpen },

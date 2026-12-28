@@ -43,13 +43,13 @@ const services = [
   "Mounted /home.",
   "Mounted /posts.",
   "Mounted /thoughts.",
-  "Started Guestbook Service.",
   "Started Audio Service.",
   "Started Desk Lamp Service.",
   "Reached target Multi-User System.",
 ];
+const bootLines = kernel.length + services.length;
 const timing = [
-  0, 48, 86, 118, 153, 200, 280, 350, 440, 566, 658, 715, 835, 1030, 1210, 1450,
+  0, 48, 86, 118, 153, 200, 280, 350, 440, 658, 715, 835, 1030, 1210, 1450,
   1740,
 ];
 
@@ -100,10 +100,10 @@ const Startup = ({ authenticated }: Props) => {
           [ <b {...stylex.props(common.green)}> OK </b> ] {line}
         </span>
       ))}
-      {step >= 14 && (
+      {step >= bootLines + 1 && (
         <b {...stylex.props(styles.log, styles.brand)}>Welcome to NestOS.</b>
       )}
-      {step >= 15 && (
+      {step >= bootLines + 2 && (
         <span {...stylex.props(styles.log)}>
           nest login:{" "}
           {authenticated
@@ -111,7 +111,7 @@ const Startup = ({ authenticated }: Props) => {
             : "guest (automatic login)"}
         </span>
       )}
-      {step >= 16 && (
+      {step >= bootLines + 3 && (
         <span {...stylex.props(styles.log)}>
           <Prompt authenticated={authenticated} />
           tree

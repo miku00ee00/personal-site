@@ -20,7 +20,6 @@ export const ROUTES = {
   DASHBOARD_ROOT: "/dashboard",
   DASHBOARD: {
     HOME: "/dashboard/home",
-    GUESTBOOK: "/dashboard/guestbook",
     FILES: "/dashboard/files",
     POSTS: "/dashboard/posts",
     THOUGHTS: "/dashboard/thoughts",

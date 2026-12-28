@@ -33,7 +33,7 @@ const posts = [
   { id: "third", title: "Hello again" },
   { id: "fourth", title: "随笔" },
 ];
-const fs = fileSystem(createDirectory({ posts, thoughts: [], guestbook: [] }));
+const fs = fileSystem(createDirectory({ posts, thoughts: [] }));
 const terminal = {
   bash: vi.fn(() => {}),
   less: vi.fn(() => {}),
@@ -113,12 +113,11 @@ test("Tab completes commands and preserves text after the caret", () => {
 });
 
 test("file completion preserves prefixes, case, Unicode and directory constraints", () => {
-  expect(tab("cd ").matches).toEqual(["posts/", "thoughts/", "guestbook/"]);
+  expect(tab("cd ").matches).toEqual(["posts/", "thoughts/"]);
   expect(tab("cd ./p").value).toBe("cd ./posts/");
   expect(tab("cat ../R", "posts").value).toBe("cat ../README.md ");
   expect(tab("less ~/posts/H").value).toBe("less ~/posts/Hello-");
   expect(tab("less /posts/随").value).toBe("less /posts/随笔.md ");
-  expect(tab("vim guestbook/n").value).toBe("vim guestbook/new.md ");
   expect(tab("cat read").matches).toEqual([]);
 });
 
@@ -200,19 +199,11 @@ test("--help bypasses parsing and execution only as a sole argument", async () =
 });
 
 test("removed commands have no manual, completion or handler", async () => {
-  for (const name of [
-    "env",
-    "printenv",
-    "whoami",
-    "date",
-    "like",
-    "guestbook",
-  ]) {
+  for (const name of ["env", "printenv", "whoami", "date", "like"]) {
     expect(tab("").matches).not.toContain(name);
     expect(await run(`man ${name}`)).toBe(`No manual entry for ${name}`);
     expect(await run(name)).toBe(`bash: ${name}: command not found`);
   }
-  expect(await run("guestbook publish")).toContain("command not found");
 });
 
 test("miku is public and keeps its one-line greeting", async () => {
@@ -243,13 +234,7 @@ test("wc passes flags and resolved text to the checked-in Wasm", async () => {
   ctx.readFile.mockReturnValue("猫　🐾\n");
   expect(await execute(ctx, "wc -lm -c 随笔.md")).toBe("1 4 11");
   expect(ctx.readFile).toHaveBeenCalledWith("posts/fourth");
-  for (const key of [
-    "README.md",
-    ".env",
-    ".nestrc",
-    "guestbook/new.md",
-    "posts/first",
-  ]) {
+  for (const key of ["README.md", ".env", ".nestrc", "posts/first"]) {
     expect(await run(`cat ${key}`)).toBe(key);
     expect(await run(`wc ${key}`)).toBe(`0 1 ${key.length}`);
   }
@@ -459,16 +444,16 @@ test("dotfiles and variables are virtual, discoverable and completable", async (
   expect(await run("coffee")).toBe("bash: coffee: command not found");
 });
 
-test("the guestbook draft stays accessible through file commands", async () => {
+test("file commands open local preferences and Vim also opens an empty buffer or document", async () => {
   await run("vim");
   expect(terminal.vim).toHaveBeenLastCalledWith("");
   await run("vim README.md");
   expect(terminal.vim).toHaveBeenLastCalledWith("README.md");
-  expect(await run("cat new.md", "guestbook")).toBe("guestbook/new.md");
-  await run("less new.md", "guestbook");
-  expect(terminal.less).toHaveBeenLastCalledWith("guestbook/new.md");
-  await run("vim new.md", "guestbook");
-  expect(terminal.vim).toHaveBeenLastCalledWith("guestbook/new.md");
+  expect(await run("cat .nestrc")).toBe(".nestrc");
+  await run("less .nestrc");
+  expect(terminal.less).toHaveBeenLastCalledWith(".nestrc");
+  await run("vim .nestrc");
+  expect(terminal.vim).toHaveBeenLastCalledWith(".nestrc");
 });
 
 test("reboot resets shell state and returns to startup", async () => {

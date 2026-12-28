@@ -2,11 +2,9 @@
 
 import { useRouter } from "next/navigation";
 
-import { paths } from "#modules/routes/terminal/location.helper";
-import { usePublication } from "#terminal/components/guestbook/publication.hook";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
-import { LocalContent } from "#terminal/components/workspace/local-file.component";
-import type { FileContent, TextFile } from "#terminal/helpers/files.helper";
+import { usePreferences } from "#terminal/components/workspace/preferences.hook";
+import type { FileContent } from "#terminal/helpers/files.helper";
 
 import { Editor } from "../_components/editor.component";
 
@@ -16,29 +14,14 @@ const Vim = ({
 }: Readonly<{ authenticated: boolean; file?: FileContent }>) => {
   const { bfcacheId } = useRouter();
   const terminal = useTerminalNavigation();
-  const path = file?.key ?? "";
-  const exit = () => terminal.close(path);
-  const { publish, dialog } = usePublication(exit);
-  const editor = (source?: TextFile) => (
+  const preferences = usePreferences();
+  return (
     <Editor
       key={bfcacheId}
       authenticated={authenticated}
-      file={source}
-      exit={exit}
-      action={
-        path === paths.newNote ? { label: "Publish", run: publish } : undefined
-      }
+      file={file?.kind === "local" ? preferences : file}
+      exit={() => terminal.close(file?.key)}
     />
-  );
-  return (
-    <>
-      {file?.kind === "local" ? (
-        <LocalContent file={file}>{editor}</LocalContent>
-      ) : (
-        editor(file)
-      )}
-      {dialog}
-    </>
   );
 };
 

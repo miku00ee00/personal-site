@@ -176,8 +176,6 @@ describe("dashboard authentication", () => {
       await import("#dashboard/actions/passkey.actions");
     const { saveConfigs } =
       await import("#app/(site)/dashboard/home/_actions/config.actions");
-    const { deleteGuestbookEntry } =
-      await import("#app/(site)/dashboard/guestbook/_actions/guestbook.actions");
     const { importAudio } =
       await import("#app/(site)/dashboard/home/_actions/audio.actions");
     const { loadLinkMetadata } =
@@ -203,7 +201,6 @@ describe("dashboard authentication", () => {
       () => revokePasskey("invalid"),
       () => importAudio("invalid"),
       () => saveConfigs({ site: {} }),
-      () => deleteGuestbookEntry(""),
       () => loadLinkMetadata(""),
       () => post.queryPost(target.id),
       () => post.savePost({ ...target, content: [] }),
@@ -225,18 +222,6 @@ describe("dashboard authentication", () => {
     const { queryConfig } = await import("#modules/config/config.service");
     // @ts-expect-error Unknown keys must also be rejected at compile time.
     await rejects(queryConfig("unknown.key"), /Invalid configuration keys/);
-  });
-
-  test("the guestbook page redirects visitors before reading entries", async () => {
-    vi.doMock("#app/(site)/dashboard/guestbook/page.client", () => ({
-      default: () => null,
-    }));
-    const { default: GuestbookPage } =
-      await import("#app/(site)/dashboard/guestbook/page");
-    await rejects(
-      GuestbookPage({ searchParams: Promise.resolve({}) }),
-      /NEXT_REDIRECT/,
-    );
   });
 
   test("listing audio assets requires a valid session", async () => {

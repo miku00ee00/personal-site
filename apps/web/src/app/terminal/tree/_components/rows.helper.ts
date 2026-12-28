@@ -1,5 +1,4 @@
 import { ROUTES } from "#modules/routes/routes.const";
-import { paths } from "#modules/routes/terminal/location.helper";
 import type { Entry } from "#terminal/helpers/filesystem.type";
 import { visibleRows, type TreeRow } from "#terminal/helpers/tree.helper";
 
@@ -37,16 +36,12 @@ export const directoryRows = (
   return rows;
 };
 
-// The local draft opens the editor and isn't a published note.
-export const isDraft = (node: Entry) => node.key === paths.newNote;
-
 export const summary = (rows: readonly DirectoryRow[]) => {
   let directories = 0;
   let files = 0;
   for (const row of rows) {
     if (row.node.kind === "directory") directories++;
-    else if (row !== root && row.node.kind !== "program" && !isDraft(row.node))
-      files++;
+    else if (row !== root && row.node.kind !== "program") files++;
   }
   return `${directories} ${directories === 1 ? "directory" : "directories"}, ${files} ${files === 1 ? "file" : "files"}`;
 };

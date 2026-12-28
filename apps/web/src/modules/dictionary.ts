@@ -2,14 +2,6 @@ export const defaultDictionary = {
   sessionExpired: "Your session has expired. Sign in again to continue.",
   desk: {
     likeFailed: "Could not like. Please try again.",
-    notesUnavailable: "Notes unavailable. Please try again.",
-    submitFailed: "Could not submit your note. Please try again.",
-    retry: "Retry",
-    emptyNotes: "No notes yet. Leave the first hello.",
-    guestbook: "Guestbook",
-    delete: "Delete",
-    noNotesOnPage: "No notes on this page.",
-    deleteFailed: "Could not delete the note. Please try again.",
   },
   editor: {
     editLink: "Edit link",

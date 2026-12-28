@@ -1,14 +1,13 @@
 import { ROUTES } from "../routes.const";
 
 export type DocumentResource = Readonly<{
-  type: "post" | "thought" | "guestbook";
+  type: "post" | "thought";
   id: string;
 }>;
 
 const documentTypes = new Map<string, DocumentResource["type"]>([
   ["posts", "post"],
   ["thoughts", "thought"],
-  ["guestbook", "guestbook"],
 ]);
 const folders = [...documentTypes.keys()];
 
@@ -26,12 +25,11 @@ export const paths = {
   views: "views.log",
   help: "help.txt",
   auth: "auth",
-  newNote: "guestbook/new.md",
   env: ".env",
   preferences: ".nestrc",
 } as const;
 
-export type LocalPath = typeof paths.preferences | typeof paths.newNote;
+export type LocalPath = typeof paths.preferences;
 export type VirtualPath = Exclude<
   (typeof paths)[keyof typeof paths],
   LocalPath | typeof paths.auth
@@ -45,7 +43,6 @@ export type Resource =
 export const resolveFile = (path: string): Resource | undefined => {
   switch (path) {
     case paths.preferences:
-    case paths.newNote:
       return { type: "local", path };
     case paths.readme:
     case paths.repository:

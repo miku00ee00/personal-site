@@ -74,7 +74,6 @@ type Props = Readonly<{
   authenticated: boolean;
   file?: TextFile;
   exit: () => void;
-  action?: { label: string; run: () => void };
 }>;
 type Change = { text: string; cursor: number };
 const arrows = new Map([
@@ -84,7 +83,7 @@ const arrows = new Map([
   ["ArrowDown", "j"],
 ]);
 
-export const Editor = ({ authenticated, file, exit, action }: Props) => {
+export const Editor = ({ authenticated, file, exit }: Props) => {
   const [confirming, setConfirming] = useState<"exit" | "shutdown">();
   const shuttingDown = confirming === "shutdown";
   const question = shuttingDown
@@ -435,17 +434,6 @@ export const Editor = ({ authenticated, file, exit, action }: Props) => {
               {...stylex.props(common.control, common.textAction, common.green)}
             >
               Save
-            </button>
-          )}
-          {action && (
-            <button
-              type="button"
-              onClick={() => {
-                if (!dirty || save()) action.run();
-              }}
-              {...stylex.props(common.control, common.textAction, styles.label)}
-            >
-              {action.label}
             </button>
           )}
           <button

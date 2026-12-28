@@ -3,10 +3,9 @@ import { desc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { db } from "#db/db.instance";
-import { configs, posts, thoughts } from "#db/db.table";
+import { posts, thoughts } from "#db/db.table";
 import { statistics } from "#db/db.view";
 import { CACHE_TAGS } from "#modules/cache";
-import { GUESTBOOK } from "#modules/config";
 import type { CmsBlock } from "#modules/content/blocknote.schema";
 import { documentTitle } from "#modules/content/document.helper";
 import { createDirectory } from "#terminal/helpers/filesystem.helper";
@@ -17,9 +16,9 @@ export const queryDirectory = async () => {
   "use cache";
   // Counter snapshots age with the directory. The client refreshes them separately.
   cacheLife({ revalidate: 10 * 60 });
-  cacheTag(CACHE_TAGS.posts, CACHE_TAGS.thoughts, CACHE_TAGS.config(GUESTBOOK));
+  cacheTag(CACHE_TAGS.posts, CACHE_TAGS.thoughts);
 
-  const [articles, notes, guestbook, [stats]] = await db.batch(
+  const [articles, notes, [stats]] = await db.batch(
     [
       db
         .select({ id: posts.id, title: posts.title })
@@ -39,16 +38,6 @@ export const queryDirectory = async () => {
         .where(eq(thoughts.status, "show"))
         .orderBy(desc(thoughts.published_at), thoughts.id),
       db
-        .select({
-          id: sql<string>`note.id`,
-          name: sql<string>`note.name`,
-          date: sql<string>`note.date`,
-        })
-        .from(sql`jsonb_to_recordset((
-          select ${configs.value} from ${configs} where ${configs.key} = ${GUESTBOOK}
-        )) as note(id text, name text, date text)`)
-        .orderBy(sql`note.date::timestamptz desc, note.id desc`),
-      db
         .select({ likes: statistics.likes, visits: statistics.visits })
         .from(statistics),
     ],
@@ -65,7 +54,6 @@ export const queryDirectory = async () => {
         published,
       ),
     })),
-    guestbook,
   });
   return { files, stats };
 };

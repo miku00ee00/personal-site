@@ -4,16 +4,13 @@ import { ROUTES } from "#modules/routes/routes.const";
 import { paths } from "#modules/routes/terminal/location.helper";
 import type { Entry } from "#terminal/helpers/filesystem.type";
 
-import { isDraft } from "../rows.helper";
 import type { NodeProps } from "../tree.type";
 import { Likes, Visits } from "./counter.component";
 import { Directory, File, Repository } from "./row.component";
 import {
   Auth,
   Dashboard,
-  Guestbook,
   Home,
-  NewNote,
   Program,
   Shell,
   Shortcut,
@@ -44,8 +41,6 @@ export const renders = [
   render(and(isFile, hasKey(paths.repository)), Repository),
   render(and(isFile, hasKey(paths.likes)), Likes),
   render(and(isFile, hasKey(paths.views)), Visits),
-  render(and(isFile, isDraft), NewNote),
-  render(and(isDirectory, hasKey("guestbook")), Guestbook),
   render(linksTo(ROUTES.HOME), Home),
   render(linksTo(ROUTES.TERMINAL), Shell),
   render((node) => node.kind === "program", Program),

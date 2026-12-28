@@ -16,7 +16,7 @@ test.each([
   "/less/thoughts/entry-1",
   "/less/README.md",
   "/less/repository.url",
-  "/vim/guestbook/new.md",
+  "/vim/posts/post_1",
   "/vim/.nestrc",
   "/vim",
   "/auth",
@@ -74,11 +74,6 @@ test("only virtual files and known folders can become program arguments", () => 
 test("file paths resolve independently of directory metadata", () => {
   expect(resolveFile("posts/a")).toEqual({ type: "post", id: "a" });
   expect(resolveFile("thoughts/b")).toEqual({ type: "thought", id: "b" });
-  expect(resolveFile("guestbook/c")).toEqual({ type: "guestbook", id: "c" });
-  expect(resolveFile("guestbook/new.md")).toEqual({
-    type: "local",
-    path: "guestbook/new.md",
-  });
   expect(resolveFile(".nestrc")).toEqual({ type: "local", path: ".nestrc" });
   expect(resolveFile("likes.log")).toEqual({
     type: "virtual",
@@ -97,7 +92,7 @@ test("file paths resolve independently of directory metadata", () => {
     "dashboard",
     "terminal",
     "/robots.txt",
-    "guestbook/../new.md",
+    "thoughts/../new.md",
     "other/id",
     "posts/new.md",
     "posts/",

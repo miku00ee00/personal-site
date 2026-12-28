@@ -3,7 +3,6 @@
 import { REPOSITORY_URL } from "#modules/routes/routes.const";
 import { paths, resolveFile } from "#modules/routes/terminal/location.helper";
 import { cat } from "#terminal/actions/file.actions";
-import { useDraftFile } from "#terminal/components/guestbook/guestbook.hook";
 import { Header } from "#terminal/components/header/header.component";
 import { useProgramLocation } from "#terminal/components/navigation/navigation.hook";
 import { usePreferenceText } from "#terminal/components/workspace/preferences.hook";
@@ -35,7 +34,6 @@ const Bash = ({
 }>) => {
   const { cwd } = useProgramLocation("bash");
   const preferences = usePreferenceText();
-  const draft = useDraftFile();
   const { likes, visits } = useCounters(stats);
   const env = publicEnvironment(site.author, authenticated, site.title);
   const text = {
@@ -46,7 +44,6 @@ const Bash = ({
     [paths.views]: visitsText(visits),
     [paths.env]: environmentText(env),
     [paths.preferences]: preferences,
-    [paths.newNote]: draft.body,
   };
   return (
     <>

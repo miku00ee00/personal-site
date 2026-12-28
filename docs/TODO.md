@@ -40,6 +40,11 @@
       Add Playwright and axe checks for light and dark themes in CI.
 - [ ] Honor `prefers-reduced-motion` across transitions, scrolling, desk
       interactions, cursor effects and terminal startup. Keep feedback visible.
+- [ ] Reserve space for images on `/thoughts` using their intrinsic aspect
+      ratios. Save dimensions on upload and backfill existing images. Verify
+      that lazy-loaded images cause no layout shifts on cold mobile loads.
+      In testing, reserving space for the first two images reduced CLS from
+      0.109 to 0.
 - [ ] Measure direct article loads and list-to-post navigation separately.
       Separate time spent waiting for content from cover and reveal durations.
       Track server response time, shared JS and prefetch traffic separately.

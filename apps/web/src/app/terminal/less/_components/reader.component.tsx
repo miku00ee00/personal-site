@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import Image from "next/image";
 import {
   type ReactNode,
   useCallback,
@@ -8,15 +7,9 @@ import {
   useState,
 } from "react";
 
-import type { GuestbookEntry } from "#modules/config";
 import { common } from "#terminal/design/common.style";
-import {
-  ansi,
-  terminalMedia as media,
-} from "#terminal/design/tokens/terminal.stylex";
+import { terminalMedia as media } from "#terminal/design/tokens/terminal.stylex";
 import { useShortcuts } from "#terminal/hooks/shortcuts.hook";
-
-import { getGuestbookAvatarUrl } from "./guestbook-avatar.helper";
 
 const styles = stylex.create({
   page: {
@@ -48,40 +41,14 @@ const styles = stylex.create({
     display: "flex",
   },
   field: { flexGrow: "1", flexShrink: "1", flexBasis: "0%", minWidth: 0 },
-  byline: {
-    gap: "1.5ch",
-    color: ansi.cyan,
-    marginBottom: { default: "1ch", [media.short]: 0 },
-  },
-  time: { whiteSpace: "nowrap" },
   pager: { gap: { default: "1ch", [media.tiny]: "0.5ch" } },
   action: { minWidth: { default: "3ch", [media.tiny]: "2ch" } },
 });
 
-const Avatar = ({ username }: Readonly<{ username?: string }>) => {
-  const [failed, setFailed] = useState(false);
-  const url = getGuestbookAvatarUrl(username);
-  return url && !failed ? (
-    <Image
-      src={url}
-      width={28}
-      height={28}
-      alt=""
-      unoptimized
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-    />
-  ) : null;
-};
-
-export type Byline = Pick<GuestbookEntry, "name" | "date" | "githubUsername">;
-
 export const Reader = ({
-  byline: note,
   children,
   close,
 }: Readonly<{
-  byline?: Byline;
   children: ReactNode;
   close: () => void;
 }>) => {
@@ -191,13 +158,6 @@ export const Reader = ({
   return (
     <article {...stylex.props(styles.page)}>
       <div {...stylex.props(common.column, styles.reading)}>
-        {note && (
-          <div {...stylex.props(common.row, styles.byline)}>
-            <Avatar username={note.githubUsername} />
-            <b {...stylex.props(common.ellipsis)}>{note.name || "Anonymous"}</b>
-            <time {...stylex.props(styles.time)}>{note.date.slice(0, 10)}</time>
-          </div>
-        )}
         <div
           {...stylex.props(common.scroll, styles.paper)}
           ref={pages}

@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { createDb } from "#db/db.factory";
 import { configs, posts, thoughts } from "#db/db.table";
-import { CONFIG_KEYS, configsSchema, guestbookSchema } from "#modules/config";
+import { CONFIG_KEYS, configsSchema } from "#modules/config";
 import { type PostInput, postSaveSchema } from "#modules/content/post.schema";
 import {
   type ThoughtInput,
@@ -83,28 +83,13 @@ const testThoughts = () =>
     };
   });
 
-const testGuestbook = () =>
-  Array.from({ length: 60 }, (_, index) => {
-    const n = index + 1;
-    return guestbookSchema.parse({
-      id: sampleId(3, n),
-      date: sampleDate(n),
-      name: `Visitor ${n}`,
-      email: n % 2 ? "" : `visitor${n}@example.com`,
-      message: `A note from visitor ${n}. Thanks for sharing your work!`,
-    });
-  });
-
 const dataset = (testing: boolean) => ({
   posts: [welcomePost, ...(testing ? testPosts() : [])],
   thoughts: [welcomeThought, ...(testing ? testThoughts() : [])],
   configs: Object.entries(
-    configsSchema.parse({
-      [CONFIG_KEYS.GUESTBOOK]: testing ? testGuestbook() : [],
-      ...(testing
-        ? { [CONFIG_KEYS.LIKES]: 42, [CONFIG_KEYS.VISITS]: 1250 }
-        : {}),
-    }),
+    configsSchema.parse(
+      testing ? { [CONFIG_KEYS.LIKES]: 42, [CONFIG_KEYS.VISITS]: 1250 } : {},
+    ),
   ).map(([key, value]) => ({ key, value })) satisfies ConfigRow[],
 });
 

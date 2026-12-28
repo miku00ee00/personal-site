@@ -15,8 +15,6 @@ export default async function Page({ params }: Props) {
   const path = segments?.join("/") ?? "";
   const file = path ? await readFile(path, authenticated) : undefined;
   const source =
-    file?.kind === "markdown" || file?.kind === "note"
-      ? textFile(path, terminalText(file))
-      : file;
+    file?.kind === "markdown" ? textFile(path, terminalText(file)) : file;
   return <Vim authenticated={authenticated} file={source} />;
 }
