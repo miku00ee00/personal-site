@@ -3,7 +3,7 @@ import type { CmsBlock } from "#modules/content/blocknote.schema";
 type SourceBlock = Readonly<{
   text: string;
   kind?: "heading" | "code" | "quote" | "list" | "link";
-  image?: { url: string; alt: string };
+  image?: { url: string; alt: string; width?: number; height?: number };
 }>;
 
 export type MarkdownBlock = SourceBlock & { readonly id: string };
@@ -96,7 +96,9 @@ const markdown = (block: CmsBlock, number: number): SourceBlock => {
       const alt = block.props?.caption || block.props?.name || block.type;
       const link = `[${alt}](${url})`;
       if (block.type === "image" && /^https?:\/\//iu.test(url)) {
-        return { text: `!${link}`, image: { url, alt } };
+        const { intrinsicWidth: width, intrinsicHeight: height } =
+          block.props ?? {};
+        return { text: `!${link}`, image: { url, alt, width, height } };
       }
       return { kind: "link", text: link };
     }

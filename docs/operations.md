@@ -286,6 +286,19 @@ database. Both ask for confirmation.
 - `just db-reset` restores welcome entries and site defaults.
 - `just db-seed` also adds sample data.
 
+### Image dimensions
+
+The editor saves intrinsic image sizes for posts and thoughts. It waits up to
+three seconds for pending embeds. Unmeasured images use a 4:3 frame.
+Resave a document to update images replaced at the same URL.
+
+Run `just backfill-images` to [check missing sizes](../scripts/backfill-images.ts).
+This downloads referenced images, including those in drafts. Add `--refresh`
+to remeasure all images. After a backup, add `--apply` to write changes.
+For a deployed database, run `pnpm exec tsx --conditions=react-server scripts/backfill-images.ts --apply`
+with the target environment. Retry failed downloads or concurrent edits.
+Rebuild or invalidate `thoughts`, `posts` and affected `post(id)` cache tags.
+
 ## Publishing and privacy
 
 - Site content caches have no time-based revalidation or expiry. Writes invalidate

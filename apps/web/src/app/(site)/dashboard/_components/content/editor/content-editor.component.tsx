@@ -137,7 +137,7 @@ export function ContentEditor({
           </div>
         )}
         {editor.state.type === "ready" && (
-          <div {...stylex.props(styles.fields, fixedStyle)}>
+          <div ref={editor.fields} {...stylex.props(styles.fields, fixedStyle)}>
             {editor.error && (
               <p role="alert" {...stylex.props(styles.error)}>
                 {editor.error}

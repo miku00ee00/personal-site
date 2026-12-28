@@ -51,6 +51,11 @@
   outline: 2px solid var(--bn-colors-selected-background);
   outline-offset: 4px;
 }
+[data-cms-blocknote][data-readonly]
+  [data-content-type="image"]
+  [data-viewer-trigger] {
+  width: 100%;
+}
 [data-cms-blocknote][data-readonly] [data-viewer-trigger] img {
   display: block;
 }

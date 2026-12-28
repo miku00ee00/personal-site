@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.25.1",
   "dependencies": {
     "drizzle-orm": "catalog:",
+    "sharp": "catalog:",
     "shiki": "catalog:",
     "zod": "catalog:"
   },

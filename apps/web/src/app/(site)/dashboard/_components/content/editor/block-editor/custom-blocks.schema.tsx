@@ -15,6 +15,7 @@ import { linkCardConfig } from "#modules/content/blocknote.schema";
 import { defaultDictionary } from "#modules/dictionary";
 import { cmsSchema } from "#site/components/blocknote/blocknote.schema";
 import { columnLayoutBlock } from "#site/components/blocknote/column-layout.extension";
+import { imageBlock } from "#site/components/blocknote/image.extension";
 import { cardStyles as styles } from "#site/components/blocknote/link-card.style";
 
 import { codeBlock } from "./code-block.extension";
@@ -132,6 +133,7 @@ function LinkCardEditor({
 export const editableCmsSchema = BlockNoteSchema.create({
   blockSpecs: {
     ...defaultBlockSpecs,
+    image: imageBlock,
     codeBlock,
     column: ColumnBlock,
     columnList: columnLayoutBlock,

@@ -23,7 +23,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Columns3 } from "lucide-react";
 import { toast } from "sonner";
 
-import { uploadFile } from "#dashboard/browser/file-transfer.browser";
+import { uploadBlockFile } from "#dashboard/browser/file-transfer.browser";
 import type { BlockDocument } from "#modules/content/document.schema";
 import { defaultDictionary } from "#modules/dictionary";
 import { blocknoteStyles } from "#site/components/blocknote/document.style";
@@ -61,7 +61,7 @@ export function BlockEditor({
     uploadFile: async (file) => {
       onUploadChange(1);
       try {
-        return await uploadFile(file);
+        return await uploadBlockFile(file);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Upload failed.");
         throw error;

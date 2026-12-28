@@ -79,3 +79,8 @@ db-seed:
 [group('data')]
 storage-audio:
     {{ pnpm }} exec tsx --conditions=react-server scripts/sync-audio.ts
+
+# Measure post and thought images. Use --refresh to recheck sizes and --apply to save.
+[group('data')]
+backfill-images *args:
+    {{ pnpm }} exec tsx --conditions=react-server scripts/backfill-images.ts "$@"

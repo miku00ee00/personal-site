@@ -62,6 +62,8 @@ const sample: BlockDocument = [
     props: {
       url: "https://example.com/photo.webp",
       previewWidth: 450,
+      intrinsicWidth: 1600,
+      intrinsicHeight: 900,
       showPreview: true,
       caption: "Photo",
     },
@@ -92,6 +94,8 @@ describe("BlockNote content boundaries", () => {
       { type: "heading", props: { level: 9 } },
       { type: "heading", content: false },
       { type: "image", props: { previewWidth: -1 } },
+      { type: "image", props: { intrinsicWidth: 0 } },
+      { type: "image", props: { intrinsicHeight: 1.5 } },
       { type: "image", content: "Invalid caption" },
       {
         type: "paragraph",

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { ContentInput } from "#modules/content/content.schema";
+
+import { withImageSizes } from "./image-sizes.browser";
 
 type EditorState =
   | { type: "loading" }
@@ -23,6 +25,7 @@ export function useContentEditor({
 }) {
   const [state, setState] = useState<EditorState>({ type: "loading" });
   const [error, setError] = useState("");
+  const fields = useRef<HTMLDivElement>(null);
   const [uploads, setUploads] = useState(0);
   const [pending, startTransition] = useTransition();
   const [retry, setRetry] = useState(0);
@@ -76,7 +79,11 @@ export function useContentEditor({
     setError("");
     startTransition(async () => {
       try {
-        const result = await saveForm(state.form);
+        const content = await withImageSizes(
+          state.form.content,
+          fields.current,
+        );
+        const result = await saveForm({ ...state.form, content });
         if (result.error) {
           setError(result.error);
           return;
@@ -96,6 +103,7 @@ export function useContentEditor({
   };
   return {
     state,
+    fields,
     error,
     uploads,
     changeUploads,

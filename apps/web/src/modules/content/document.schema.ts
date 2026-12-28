@@ -8,7 +8,7 @@ import {
 import { mapValues } from "es-toolkit";
 import * as z from "zod";
 
-import type { CmsBlock } from "./blocknote.schema";
+import { type CmsBlock, imageConfig } from "./blocknote.schema";
 import { columnLayoutSchema } from "./column-layout.schema";
 import { linkMetadataSchema, webUrlSchema } from "./link-metadata.schema";
 
@@ -37,6 +37,11 @@ const safeContent = (value: unknown): boolean => {
 
 const propertySchema = (spec: PropSchema[string], name: string) => {
   if (name === "url") return safeUrl;
+  if (name === "intrinsicWidth" || name === "intrinsicHeight")
+    return z
+      .int()
+      .positive()
+      .max(2 ** 31 - 1);
   if (name === "previewWidth") return z.number().nonnegative();
   if (name === "start") return z.int();
   if (spec.values) return z.literal(spec.values);
@@ -71,7 +76,8 @@ const id = z.string().min(1).optional();
 const children = z.array(z.lazy(() => blockSchema));
 let pmSchema: BlockNoteEditor["pmSchema"] | undefined;
 const nativeBlocks = Object.values(defaultBlockSpecs).map(({ config }) => {
-  const props: PropSchema = config.propSchema;
+  const props: PropSchema =
+    config.type === "image" ? imageConfig.propSchema : config.propSchema;
   return z
     .object({
       id,

@@ -75,6 +75,8 @@ export const cardStyles = stylex.create({
   },
   image: {
     width: "144px",
+    height: "auto",
+    aspectRatio: "9 / 8",
     flexShrink: 0,
     objectFit: "cover",
     alignSelf: "stretch",

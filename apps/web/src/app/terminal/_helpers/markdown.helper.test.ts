@@ -41,7 +41,17 @@ test("only authored images produce previews, including inside a column", () => {
       children: [
         {
           type: "column",
-          children: [{ type: "image", props: { url, caption } }],
+          children: [
+            {
+              type: "image",
+              props: {
+                url,
+                caption,
+                intrinsicWidth: 320,
+                intrinsicHeight: 480,
+              },
+            },
+          ],
         },
         {
           type: "column",
@@ -55,7 +65,7 @@ test("only authored images produce previews, including inside a column", () => {
   expect(result[0].image).toBeUndefined();
   expect(result[1]).toMatchObject({
     text: source,
-    image: { url, alt: caption },
+    image: { url, alt: caption, width: 320, height: 480 },
   });
   expect(result[2].image).toBeUndefined();
 });

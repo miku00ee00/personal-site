@@ -10,6 +10,7 @@ import ffmpeg from "ffmpeg-static";
 import { parseFile } from "music-metadata";
 
 import { putManifest } from "#/services/audio/manifest.service";
+import { downloadBytes, DownloadError } from "#/services/download.service";
 import { displayFileName } from "#dashboard/helpers/file.helper";
 import { ENV } from "#env/env.service";
 import {
@@ -22,7 +23,6 @@ import {
   ANALYSIS_SAMPLE_RATE,
   analyzeAudio,
 } from "../_helpers/audio-analysis.helper";
-import { downloadBytes, DownloadError } from "./download.service";
 
 const execute = promisify(execFile);
 

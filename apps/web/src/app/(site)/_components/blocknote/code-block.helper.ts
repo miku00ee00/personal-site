@@ -64,7 +64,7 @@ export function createCodeSurface(
     const image = document.createElement("img");
     image.src = url;
     image.alt = copy.diagram;
-    image.loading = "lazy";
+    image.setAttribute("loading", "lazy");
     image.className = stylex.props(styles.image).className ?? "";
     diagram.append(image);
     const notice = document.createElement("p");

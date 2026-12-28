@@ -13,11 +13,32 @@ const putSignedFile = async (file: File, url: string, type: string) => {
   if (!response.ok) throw new Error("Upload failed. Please try again.");
 };
 
-export const uploadFile = async (
-  input: File,
-  folder?: string,
-): Promise<string> => {
+export const uploadFile = async (input: File, folder?: string) =>
+  uploadPreparedFile(await compressImage(input), folder);
+
+export const uploadBlockFile = async (input: File) => {
   const file = await compressImage(input);
+  if (!file.type.startsWith("image/")) return uploadPreparedFile(file);
+
+  const image = new Image();
+  image.src = URL.createObjectURL(file);
+  try {
+    await image.decode();
+    const url = await uploadPreparedFile(file);
+    return {
+      props: {
+        url,
+        name: input.name,
+        intrinsicWidth: image.naturalWidth,
+        intrinsicHeight: image.naturalHeight,
+      },
+    };
+  } finally {
+    URL.revokeObjectURL(image.src);
+  }
+};
+
+const uploadPreparedFile = async (file: File, folder?: string) => {
   const { signedUrl, type, url } = await signObjectUpload({
     folder,
     name: file.name,

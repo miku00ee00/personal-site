@@ -36,6 +36,8 @@ export default async function Page({ params }: Props) {
           {`/${path}` === ROUTES.FAVICON && (
             <InlineImage
               url={`data:image/svg+xml,${encodeURIComponent(file.body)}`}
+              width={150}
+              height={150}
               alt={file.name}
               fallback={file.name}
             />

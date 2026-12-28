@@ -7,6 +7,13 @@
   width: 100%;
 }
 
+/* Unmeasured images keep the same frame after loading or failing. */
+[data-cms-blocknote] [data-content-type="image"] .bn-visual-media {
+  height: auto;
+  aspect-ratio: var(--cms-image-ratio);
+  object-fit: contain;
+}
+
 /* Layout attributes are shared by the editor node view and server exporter. */
 [data-cms-blocknote] .bn-editor {
   container: cms-document / inline-size;
@@ -50,6 +57,10 @@
   max-width: 100%;
   height: auto;
   max-height: none;
+}
+[data-cms-blocknote]
+  .bn-block-column-list:not([data-medialayout="original"])
+  :is(.bn-visual-media, [data-cms-card-image]) {
   aspect-ratio: var(--cms-media-ratio);
   object-fit: var(--cms-media-fit);
 }
@@ -64,6 +75,7 @@
   .bn-block-column-list[data-medialayout="original"]
   [data-cms-card-image] {
   aspect-ratio: 16 / 9;
+  object-fit: var(--cms-media-fit);
 }
 [data-cms-blocknote]
   .bn-block-column-list[data-medialayout="equalHeight"]

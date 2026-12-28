@@ -3,7 +3,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 
 import { uploadFile } from "#dashboard/browser/file-transfer.browser";
-import { MAX_DOWNLOAD_BYTES } from "#dashboard/helpers/file.schema";
+import { MAX_DOWNLOAD_BYTES } from "#modules/download";
 
 import { importAudio } from "../../_actions/audio.actions";
 

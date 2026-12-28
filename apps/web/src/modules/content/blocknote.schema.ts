@@ -1,11 +1,22 @@
-import type {
-  DefaultBlockSchema,
-  BlockNoteEditor,
-  PartialBlock,
+import {
+  createImageBlockConfig,
+  type DefaultBlockSchema,
+  type BlockNoteEditor,
+  type PartialBlock,
 } from "@blocknote/core";
 import type { multiColumnSchema } from "@blocknote/xl-multi-column";
 
 import type { columnLayoutProps } from "./column-layout.schema";
+
+const image = createImageBlockConfig({});
+export const imageConfig = {
+  ...image,
+  propSchema: {
+    ...image.propSchema,
+    intrinsicWidth: { default: undefined, type: "number" },
+    intrinsicHeight: { default: undefined, type: "number" },
+  },
+} as const;
 
 export const linkCardConfig = {
   type: "linkCard",
@@ -28,13 +39,14 @@ export type LinkCardProps = Readonly<{
   icon: string;
 }>;
 
-type CmsBlockSchema = DefaultBlockSchema &
+type CmsBlockSchema = Omit<DefaultBlockSchema, "image"> &
   Omit<typeof multiColumnSchema.blockSchema, "columnList"> & {
     columnList: {
       type: "columnList";
       content: "none";
       propSchema: typeof columnLayoutProps;
     };
+    image: typeof imageConfig;
     linkCard: typeof linkCardConfig;
   };
 export type CmsEditor = BlockNoteEditor<CmsBlockSchema>;

@@ -105,9 +105,18 @@ export const codeStyles = stylex.create({
   },
   image: {
     display: "block",
-    maxWidth: "100%",
-    height: "auto",
-    marginInline: "auto",
+    width: "100%",
+    height: "clamp(180px, 60cqw, 480px)",
+    objectFit: "contain",
   },
-  notice: { color: color.muted, padding: space.sm, fontSize: font.small },
+  notice: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: color.surface,
+    color: color.muted,
+    padding: space.sm,
+    fontSize: font.small,
+  },
 });

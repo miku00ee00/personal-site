@@ -1,8 +1,5 @@
 # TODO
 
-- [ ] Document and apply conventions for variable naming and where variables
-      are declared, including shared constants and state.
-- [ ] Optimize data flow and caching.
 - [x] Move `modules/content/public-files.service.ts` to `services/public-files.service.ts`
       and group `modules/audio/manifest.service.ts` and `services/audio-assets.service.ts`
       under `services/audio/` as `manifest.service.ts` and `assets.service.ts`.
@@ -15,12 +12,8 @@
 - [ ] Refactor terminal keyboard handling and fix cases where keypresses are ignored.
 - [x] Add a link to the terminal in the site navigation.
 - [x] Link to the [GitHub repository](https://github.com/miku00ee00/personal-site) from the site.
-- [ ] Expand the site's theme system.
 - [x] Make the desk lamp available to toggle on every site page.
       The reading light shares the homepage lamp's setting.
-- [ ] Keep the curtain on by default for link navigation. Cover the old page,
-      wait only until the destination is ready, then reveal it. Consider a
-      user setting to turn the curtain off.
 - [x] Let post titles wrap on phones and move dates below them. Verify full
       titles at widths from 320 to 600 px and keep the desktop layout.
 - [ ] Improve article readability on phones and desktops by adjusting font
@@ -38,13 +31,8 @@
       by topic and series.
 - [ ] Fix contrast in code blocks and check keyboard navigation and focus.
       Add Playwright and axe checks for light and dark themes in CI.
-- [ ] Honor `prefers-reduced-motion` across transitions, scrolling, desk
-      interactions, cursor effects and terminal startup. Keep feedback visible.
-- [ ] Reserve space for images on `/thoughts` using their intrinsic aspect
-      ratios. Save dimensions on upload and backfill existing images. Verify
-      that lazy-loaded images cause no layout shifts on cold mobile loads.
-      In testing, reserving space for the first two images reduced CLS from
-      0.109 to 0.
+- [x] Reserve space for images across the site and terminal. Save intrinsic
+      dimensions in posts and thoughts and [backfill existing images](./operations.md#image-dimensions).
 - [ ] Measure direct article loads and list-to-post navigation separately.
       Separate time spent waiting for content from cover and reveal durations.
       Track server response time, shared JS and prefetch traffic separately.

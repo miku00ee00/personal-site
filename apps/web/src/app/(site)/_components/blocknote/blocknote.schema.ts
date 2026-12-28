@@ -12,6 +12,7 @@ import {
 } from "#modules/content/blocknote.schema";
 
 import { columnLayoutBlock } from "./column-layout.extension";
+import { imageBlock } from "./image.extension";
 import { cardStyles } from "./link-card.style";
 
 function styled(tag: string, className?: string) {
@@ -31,9 +32,11 @@ function renderLinkCard(props: LinkCardProps) {
   const source = styled("span", stylex.props(cardStyles.source).className);
   if (props.icon) {
     const icon = document.createElement("img");
+    icon.width = 16;
+    icon.height = 16;
     icon.src = props.icon;
     icon.alt = "";
-    icon.loading = "lazy";
+    icon.setAttribute("loading", "lazy");
     icon.className = stylex.props(cardStyles.logo).className ?? "";
     source.append(icon);
   }
@@ -77,9 +80,11 @@ function renderLinkCard(props: LinkCardProps) {
   if (props.image) {
     const image = document.createElement("img");
     image.setAttribute("data-cms-card-image", "");
+    image.width = 144;
+    image.height = 128;
     image.src = props.image;
     image.alt = "";
-    image.loading = "lazy";
+    image.setAttribute("loading", "lazy");
     image.className = stylex.props(cardStyles.image).className ?? "";
     card.append(image);
   }
@@ -92,6 +97,7 @@ const linkCard = createBlockSpec(linkCardConfig, {
 export const cmsSchema = BlockNoteSchema.create({
   blockSpecs: {
     ...defaultBlockSpecs,
+    image: imageBlock,
     linkCard,
     column: ColumnBlock,
     columnList: columnLayoutBlock,

@@ -3,16 +3,24 @@
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
+import { imageRatio } from "#modules/content/image.helper";
 import { common } from "#terminal/design/common.style";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
+import type { MarkdownBlock } from "#terminal/helpers/markdown.helper";
 
 const styles = stylex.create({
   paragraph: { marginBottom: "0.75em" },
+  frame: (width: string, ratio: string) => ({
+    width,
+    aspectRatio: ratio,
+    maxWidth: "100%",
+    maxHeight: "70cqh",
+    overflow: "auto",
+  }),
   image: {
     display: "block",
-    maxWidth: "100%",
-    height: "auto",
-    maxHeight: "70cqh",
+    width: "100%",
+    height: "100%",
     objectFit: "contain",
     objectPosition: "left",
   },
@@ -22,24 +30,38 @@ const styles = stylex.create({
 export const InlineImage = ({
   url,
   alt,
+  width,
+  height,
   fallback,
-}: Readonly<{ url: string; alt: string; fallback: string }>) => {
+}: Readonly<NonNullable<MarkdownBlock["image"]> & { fallback: string }>) => {
   const [failed, setFailed] = useState(false);
-  if (failed)
-    return <p {...stylex.props(common.dim, styles.paragraph)}>{fallback}</p>;
   return (
     <figure {...stylex.props(styles.paragraph)}>
-      {/* Intrinsic dimensions are unknown for authored external images. */}
-      {/* oxlint-disable-next-line nextjs/no-img-element */}
-      <img
-        {...stylex.props(styles.image)}
-        src={url}
-        alt={alt}
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        onError={() => setFailed(true)}
-      />
+      <div
+        {...stylex.props(
+          styles.frame(
+            width ? `${width}px` : "100%",
+            imageRatio(width, height),
+          ),
+        )}
+      >
+        {failed ? (
+          <span {...stylex.props(common.dim)}>{fallback}</span>
+        ) : (
+          /* oxlint-disable-next-line nextjs/no-img-element -- Authored images can use any public host. */
+          <img
+            {...stylex.props(styles.image)}
+            src={url}
+            alt={alt}
+            width={width}
+            height={height}
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+          />
+        )}
+      </div>
       <figcaption {...stylex.props(styles.link)}>![{alt}]</figcaption>
     </figure>
   );

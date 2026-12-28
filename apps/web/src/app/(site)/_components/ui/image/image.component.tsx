@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { ImageOff } from "lucide-react";
 import { useCallback, useState, type ComponentPropsWithoutRef } from "react";
 
+import { imageRatio } from "#modules/content/image.helper";
 import { defaultDictionary } from "#modules/dictionary";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape } from "#site/design/tokens/layout.stylex";
@@ -79,27 +80,15 @@ const styles = stylex.create({
     position: "relative",
     cursor: { default: "pointer", ":disabled": "default" },
   },
-  fluidButton: {
-    display: "block",
-    minWidth: "100%",
-  },
+  fluidSize: (ratio: string) => ({ aspectRatio: ratio }),
   fixedButton: {
     height: "100%",
     width: "100%",
   },
   image: {
     display: "block",
-    height: "auto",
-    maxWidth: "none",
-  },
-  thumbnailImage: {
-    display: "block",
     height: "100%",
     width: "100%",
-  },
-  fluidImage: {
-    width: "100%",
-    maxWidth: "100%",
   },
   contain: {
     objectFit: "contain",
@@ -122,7 +111,6 @@ const styles = stylex.create({
     animationTimingFunction: "ease-in-out",
     animationIterationCount: "infinite",
   },
-  reserveSpace: { minHeight: "48px" },
   pendingImage: { opacity: 0 },
   reveal: {
     animationName: fadeIn,
@@ -215,14 +203,7 @@ function ImagePreview({
       data-viewer-trigger={failed ? undefined : true}
       data-src={src}
       data-alt={alt}
-      {...stylex.props(
-        styles.button,
-        isFluid ? styles.fluidButton : styles.fixedButton,
-        isFluid &&
-          showPlaceholder &&
-          (!src || !width || !height) &&
-          styles.reserveSpace,
-      )}
+      {...stylex.props(styles.button, styles.fixedButton)}
     >
       {src && (
         /* oxlint-disable-next-line next/no-img-element -- The viewer accepts arbitrary remote URLs and preserves natural image dimensions. */
@@ -238,8 +219,7 @@ function ImagePreview({
           }
           onError={() => setStatus("error")}
           {...stylex.props(
-            isFluid ? styles.image : styles.thumbnailImage,
-            isFluid && styles.fluidImage,
+            styles.image,
             fit === "contain" ? styles.contain : styles.cover,
             !isFluid && styles.hoverZoom,
             showPlaceholder && styles.pendingImage,
@@ -292,7 +272,9 @@ export function Image({
       {...stylex.props([
         [styles.root, lightbox],
         framed ? styles.framed : styles.unframed,
-        isFluid ? null : styles.fixedSize,
+        isFluid
+          ? styles.fluidSize(imageRatio(width, height))
+          : styles.fixedSize,
         styles.preview,
         xstyle,
       ])}

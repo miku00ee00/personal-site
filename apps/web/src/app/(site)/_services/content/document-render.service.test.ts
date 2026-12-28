@@ -103,6 +103,53 @@ describe("dashboard static documents", () => {
       ]),
     );
   });
+  test("reserves the intrinsic image ratio independently of the preview width", async () => {
+    const html = await renderDocument([
+      {
+        type: "image",
+        props: {
+          url: "https://example.com/portrait.webp",
+          previewWidth: 240,
+          intrinsicWidth: 800,
+          intrinsicHeight: 1200,
+        },
+      },
+      {
+        type: "image",
+        props: {
+          url: "https://example.com/small.webp",
+          intrinsicWidth: 128,
+          intrinsicHeight: 96,
+        },
+      },
+      { type: "image", props: { url: "https://example.com/unknown.webp" } },
+    ]);
+    await ServerBlockNoteEditor.create()._withJSDOM(async () => {
+      const container = globalThis.document.createElement("div");
+      container.innerHTML = html;
+      const [portrait, small, unknown] = container.querySelectorAll(
+        "[data-viewer-trigger] img",
+      );
+      expect(portrait.getAttribute("loading")).toBe("lazy");
+      expect(portrait.getAttribute("width")).toBe("800");
+      expect(portrait.getAttribute("height")).toBe("1200");
+      expect(
+        portrait.closest<HTMLElement>(".bn-file-block-content-wrapper")?.style
+          .width,
+      ).toBe("240px");
+      expect(
+        small.closest<HTMLElement>(".bn-file-block-content-wrapper")?.style
+          .width,
+      ).toBe("128px");
+      expect(unknown.hasAttribute("height")).toBe(false);
+      expect(unknown.getAttribute("style")).toContain(
+        "--cms-image-ratio: 4 / 3",
+      );
+      expect(portrait.getAttribute("style")).toContain(
+        "--cms-image-ratio: 800 / 1200",
+      );
+    });
+  });
   test("escapes image preview attributes without changing the source document", async () => {
     const source = [
       {
@@ -199,12 +246,16 @@ describe("custom content HTML", () => {
           title: "<script>Card</script>",
           description: "Description",
           image: "https://example.com/cover.png",
+          icon: "https://example.com/logo.png",
         },
       },
     ]);
     expect(html).toContain('data-content-type="linkCard"');
     expect(html).toContain('rel="noopener noreferrer"');
     expect(html).toContain("&lt;script&gt;Card&lt;/script&gt;");
+    expect(html).toContain('width="16" height="16"');
+    expect(html).toContain('width="144" height="128"');
+    expect(html.match(/loading="lazy"/g)).toHaveLength(3);
     expect(html).toContain('data-viewer-trigger=""');
     expect(html).not.toContain('data-src="https://example.com/cover.png"');
     expect(html).toContain("Description");
