@@ -9,6 +9,7 @@ export const defaultDictionary = {
     code: {
       copy: "Copy",
       copyLabel: "Copy code",
+      wrapLabel: "Wrap long lines",
       copied: "Copied",
       copyFailed: "Copy failed",
       language: "Code language",

@@ -1,3 +1,6 @@
+/* BlockNote's defaults must precede the generated StyleX layers. */
+@layer reset, blocknote;
+
 @layer reset {
   html {
     line-height: 1.5;

@@ -13,6 +13,15 @@ const styles = stylex.create({
     paddingInline: { default: space.lg, [media.phone]: "40px" },
     paddingBlock: space.xxl,
   },
+  article: {
+    maxWidth: siteLayout.articleWidth,
+    paddingInline: {
+      default: space.lg,
+      [media.phone]: "20px",
+    },
+    gridColumn: "2",
+    minWidth: 0,
+  },
 });
 
 export function ContentShell({
@@ -21,7 +30,10 @@ export function ContentShell({
   children,
 }: Readonly<{ as?: "section" | "article"; id?: string; children: ReactNode }>) {
   return (
-    <Element id={id} {...stylex.props(styles.root)}>
+    <Element
+      id={id}
+      {...stylex.props(styles.root, Element === "article" && styles.article)}
+    >
       {children}
     </Element>
   );

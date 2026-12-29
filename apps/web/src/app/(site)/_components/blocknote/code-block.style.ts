@@ -1,7 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
 import { color } from "#site/design/tokens/color.stylex";
-import { shape, space } from "#site/design/tokens/layout.stylex";
+import { media, shape, space } from "#site/design/tokens/layout.stylex";
 import { shadow } from "#site/design/tokens/shadow.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -20,6 +20,14 @@ export const codeStyles = stylex.create({
     backgroundColor: color.surfaceMuted,
     color: codeColor.text,
   },
+  article: {
+    borderWidth: 0,
+    borderInlineStartWidth: shape.fine,
+    borderColor: color.borderStrong,
+    borderRadius: 0,
+    backgroundColor: "transparent",
+    paddingInlineStart: { default: space.md, [media.phone]: "11px" },
+  },
   toolbar: {
     display: "flex",
     justifyContent: "flex-end",
@@ -29,6 +37,12 @@ export const codeStyles = stylex.create({
     paddingInline: space.sm,
     fontFamily: font.mono,
     fontSize: font.small,
+  },
+  articleToolbar: {
+    paddingBlock: 0,
+    paddingInline: 0,
+    marginBottom: space.xxs,
+    gap: space.xxs,
   },
   language: {
     marginRight: "auto",
@@ -51,6 +65,19 @@ export const codeStyles = stylex.create({
     color: { default: color.muted, ":hover": color.text },
     cursor: "pointer",
     fontSize: font.small,
+  },
+  articleButton: {
+    padding: space.xxs,
+    minHeight: { default: "30px", [media.touch]: shape.touch },
+    minWidth: { default: "30px", [media.touch]: shape.touch },
+    fontFamily: font.body,
+    color: {
+      default: color.muted,
+      ":hover": color.accentText,
+      ':is([aria-pressed="true"])': color.accentText,
+    },
+    backgroundColor: { default: "transparent", ":hover": "transparent" },
+    outlineOffset: "-2px",
   },
   languageInput: {
     width: "168px",

@@ -3,6 +3,17 @@ import { defaultDictionary } from "#modules/dictionary";
 
 import { createCodeIcon } from "./code-icon.helper";
 
+const updateWrapButton = (pre: Element) => {
+  const button = pre
+    .closest("[data-code-surface]")
+    ?.querySelector<HTMLButtonElement>('[data-code-action="wrap"]');
+  if (!button) return;
+  button.hidden =
+    !pre.clientWidth ||
+    (button.getAttribute("aria-pressed") !== "true" &&
+      pre.scrollWidth <= pre.clientWidth);
+};
+
 export async function activateCodeControl(
   target: EventTarget | null,
   previewUrl?: (source: string) => string,
@@ -13,6 +24,15 @@ export async function activateCodeControl(
   if (!button || !root) return;
   const source = root.querySelector<HTMLElement>("[data-code-source]");
   if (!source) return;
+  if (button.dataset.codeAction === "wrap") {
+    const wrap = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", String(wrap));
+    source.toggleAttribute("data-wrap", wrap);
+    // Unwrapping after a resize may leave the pre's dimensions unchanged.
+    const pre = source.querySelector("pre");
+    if (!wrap && pre) updateWrapButton(pre);
+    return;
+  }
   const page = button.ownerDocument;
   const code = source.querySelector("code")?.textContent ?? "";
   if (button.dataset.codeAction === "copy") {
@@ -47,6 +67,15 @@ export async function activateCodeControl(
     if (notice) notice.hidden = true;
   }
 }
+
+export const observeCodeOverflow = (element: HTMLElement) => {
+  const observer = new ResizeObserver((entries) => {
+    for (const { target } of entries) updateWrapButton(target);
+  });
+  for (const pre of element.querySelectorAll("[data-code-source] pre"))
+    observer.observe(pre);
+  return () => observer.disconnect();
+};
 
 export function showDiagramError(target: EventTarget | null) {
   if (!(target instanceof HTMLImageElement)) return;

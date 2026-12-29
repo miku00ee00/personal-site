@@ -1,158 +1,87 @@
-import { clamp } from "es-toolkit";
 import {
   useEffect,
-  useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
   type FocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-  type MouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
-import { getWindow, getDocument, onWindowEvent } from "#modules/browser";
+import {
+  getDocument,
+  getWindow,
+  onDocumentEvent,
+  onWindowEvent,
+} from "#modules/browser";
 import type { ArticleHeading } from "#site/helpers/article.helper";
 
-import { useArticleTocMotion } from "./article-toc-motion.hook";
 import { tocWideQuery } from "./article-toc.style";
 
-export function useArticleToc(headings: readonly ArticleHeading[]) {
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const navigation = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
-  const [wide, setWide] = useState(false);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  const skipFocus = useRef(false);
-  const focusLink = useRef(false);
-  const hoverOpened = useRef(false);
-  const pointerFocus = useRef(false);
-  const [reading, setReading] = useState<
-    Readonly<{ visible: readonly string[]; current: string | undefined }>
-  >({ visible: [], current: undefined });
-  const captureMotion = useArticleTocMotion(
-    root,
-    navigation,
-    open,
-    wide,
-    reading.current,
-  );
-  const changeOpen = (next: boolean) => {
-    if (next === open) return;
-    captureMotion();
-    setOpen(next);
-  };
-  const clearClose = () => clearTimeout(closeTimer.current);
-  const close = (restoreFocus = false) => {
-    clearClose();
-    hoverOpened.current = false;
-    if (restoreFocus) {
-      skipFocus.current = true;
-      trigger.current?.focus({ preventScroll: true });
-      skipFocus.current = false;
-    }
-    changeOpen(false);
-  };
+export const useArticleToc = (headings: readonly ArticleHeading[]) => {
+  const [reading, setReading] = useState({ current: 0, last: 0 });
+  const [wide, setWide] = useState(true);
+
   useEffect(() => {
     const query = getWindow().matchMedia(tocWideQuery);
-    const update = () => {
-      setWide(query.matches);
-      setOpen(false);
-    };
+    const update = () => setWide(query.matches);
     update();
     query.addEventListener("change", update);
-    return () => {
-      query.removeEventListener("change", update);
-      clearTimeout(closeTimer.current);
-    };
+    return () => query.removeEventListener("change", update);
   }, []);
-  useEffect(() => {
-    if (open && focusLink.current) {
-      focusLink.current = false;
-      const link =
-        navigation.current?.querySelector<HTMLAnchorElement>(
-          'a[aria-current="location"]',
-        ) ?? navigation.current?.querySelector<HTMLAnchorElement>("a");
-      link?.focus({ preventScroll: true });
-    }
-  }, [open]);
 
   useEffect(() => {
     const page = getDocument();
+    const view = getWindow();
     const article = page.getElementById("post-article");
     if (!article) return;
+    const nodes = headings.map(({ id }) => page.getElementById(id));
+    const first = nodes.find((node) => node !== null);
+    if (!first) return;
     let frame = 0;
+    let offset = 0;
     const update = () => {
       frame = 0;
-      const { innerHeight } = getWindow();
-      const header =
-        page.querySelector("header")?.getBoundingClientRect().height ?? 76;
-      const nodes = headings.map((heading) => page.getElementById(heading.id));
-      const positions = nodes.map(
-        (node) => node?.getBoundingClientRect().top ?? Infinity,
-      );
-      const body = article.querySelector("[data-article-body]") ?? article;
-      const rect = body.getBoundingClientRect();
-      const bottom = rect.bottom;
-      const element = root.current;
-      if (element) {
-        const available = clamp(innerHeight - header - 48, 0, rect.height);
-        element.style.setProperty("--toc-available-height", `${available}px`);
-        const height = Math.min(
-          element.getBoundingClientRect().height,
-          available,
-        );
-        // The reading rail stays visible after the body center scrolls above the viewport.
-        const top = Math.max(
-          header + 16,
-          Math.min(
-            rect.top + rect.height / 2 - height / 2,
-            (innerHeight - height) / 2,
-          ),
-        );
-        element.style.setProperty("--toc-top", `${top}px`);
+      const atEnd =
+        view.scrollY > 0 &&
+        view.scrollY + view.innerHeight >=
+          page.documentElement.scrollHeight - 1;
+      let current = 0;
+      let last = 0;
+      for (const [index, node] of nodes.entries()) {
+        if (!node) continue;
+        const top = node.getBoundingClientRect().top;
+        if (top <= offset + 1) current = index;
+        if (top < view.innerHeight) last = index;
       }
-      const visible = headings
-        .filter(
-          (_, index) =>
-            positions[index] < innerHeight &&
-            (positions[index + 1] ?? bottom) > header,
-        )
-        .map((heading) => heading.id);
-      const current =
-        headings.findLast((_, index) => positions[index] <= header + 24)?.id ??
-        visible[0];
+      if (atEnd) current = last = headings.length - 1;
       setReading((previous) =>
-        previous.current === current &&
-        previous.visible.join() === visible.join()
+        previous.current === current && previous.last === last
           ? previous
-          : { visible, current },
+          : { current, last },
       );
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
-    const restoreHash = () => {
-      let id: string;
-      try {
-        id = decodeURIComponent(getWindow().location.hash.slice(1));
-      } catch {
-        return;
-      }
-      if (headings.some((heading) => heading.id === id))
-        page.getElementById(id)?.scrollIntoView({ behavior: "instant" });
+    const measure = () => {
+      offset = parseFloat(view.getComputedStyle(first).scrollMarginTop);
       schedule();
     };
-    const observer = new ResizeObserver(schedule);
+    const restoreHash = () => {
+      const target = nodes.find(
+        (node) =>
+          node && `#${encodeURIComponent(node.id)}` === view.location.hash,
+      );
+      target?.scrollIntoView({ behavior: "instant" });
+      schedule();
+    };
+    const observer = new ResizeObserver(measure);
     observer.observe(article);
-    if (root.current) observer.observe(root.current);
     const offScroll = onWindowEvent("scroll", schedule, { passive: true });
-    const offResize = onWindowEvent("resize", schedule);
+    const offResize = onWindowEvent("resize", measure);
     const offPopstate = onWindowEvent("popstate", restoreHash);
+    measure();
     restoreHash();
-    schedule();
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
@@ -161,128 +90,81 @@ export function useArticleToc(headings: readonly ArticleHeading[]) {
       offPopstate();
     };
   }, [headings]);
-  const dismiss = useEffectEvent((restoreFocus: boolean) =>
-    close(restoreFocus),
-  );
+  return { ...reading, wide };
+};
+
+export const useCompactToc = () => {
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const keyboard = useRef(false);
+  const [open, setOpen] = useState(false);
+  const cancel = () => clearTimeout(timer.current);
+  const show = (focus: boolean) => {
+    cancel();
+    keyboard.current = focus;
+    setOpen(true);
+  };
+  const close = () => {
+    cancel();
+    if (root.current?.contains(root.current.ownerDocument.activeElement))
+      trigger.current?.focus({ preventScroll: true });
+    setOpen(false);
+  };
+  useLayoutEffect(() => {
+    if (open && keyboard.current) {
+      root.current
+        ?.querySelector<HTMLAnchorElement>('a[aria-current="location"]')
+        ?.focus({ preventScroll: true });
+    }
+  }, [open]);
   useEffect(() => {
-    if (!open) return;
-    const page = root.current?.ownerDocument;
-    if (!page) return;
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target))
-        dismiss(false);
-    };
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        dismiss(true);
+    const outside = onDocumentEvent("pointerdown", (event) => {
+      if (
+        event.target instanceof Node &&
+        !root.current?.contains(event.target)
+      ) {
+        cancel();
+        setOpen(false);
       }
-    };
-    page.addEventListener("pointerdown", outside);
-    page.addEventListener("keydown", escape);
+    });
+    const escape = onDocumentEvent("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      cancel();
+      if (!open) return;
+      event.preventDefault();
+      close();
+    });
     return () => {
-      page.removeEventListener("pointerdown", outside);
-      page.removeEventListener("keydown", escape);
+      cancel();
+      outside();
+      escape();
     };
   }, [open]);
-  const visibleIndices = headings.flatMap((heading, index) =>
-    reading.visible.includes(heading.id) ? [index] : [],
-  );
-  const peak = visibleIndices.length
-    ? Math.round(
-        (visibleIndices[0] + visibleIndices[visibleIndices.length - 1]) / 2,
-      )
-    : Math.max(
-        0,
-        headings.findIndex((heading) => heading.id === reading.current),
-      );
   const enter = (event: ReactPointerEvent) => {
-    clearClose();
-    if (!wide && event.pointerType === "mouse") {
-      hoverOpened.current = !open;
-      changeOpen(true);
-    }
+    cancel();
+    if (!open && event.pointerType === "mouse")
+      timer.current = setTimeout(() => show(false), 65);
   };
   const leave = (event: ReactPointerEvent) => {
     if (event.pointerType !== "mouse") return;
-    clearClose();
-    // The drawer meets the viewport edge. Only leaving toward the article dismisses it.
+    cancel();
     if (
-      open &&
+      !open ||
       event.clientX >= event.currentTarget.getBoundingClientRect().left
     )
       return;
-    if (!navigation.current?.querySelector(":focus-visible"))
-      closeTimer.current = setTimeout(() => close(), 160);
+    if (!root.current?.querySelector(":focus-visible"))
+      timer.current = setTimeout(close, 150);
   };
   const blur = (event: FocusEvent) => {
-    // WebKit can blur the trigger to the body before dispatching an internal tap's click.
-    const internalPointerBlur =
-      pointerFocus.current && event.relatedTarget === null;
-    pointerFocus.current = false;
-    if (internalPointerBlur) return;
-    if (!event.currentTarget.contains(event.relatedTarget)) close();
-  };
-  const focus = () => {
     if (
-      skipFocus.current ||
-      pointerFocus.current ||
-      wide ||
-      !trigger.current?.matches(":focus-visible")
-    )
-      return;
-    clearClose();
-    focusLink.current = true;
-    changeOpen(true);
-  };
-  const toggle = (event: MouseEvent) => {
-    clearClose();
-    pointerFocus.current = false;
-    if (hoverOpened.current) {
-      hoverOpened.current = false;
-      return;
-    }
-    if (open) close();
-    else {
-      focusLink.current = event.detail === 0;
-      changeOpen(true);
+      event.relatedTarget &&
+      !event.currentTarget.contains(event.relatedTarget)
+    ) {
+      cancel();
+      setOpen(false);
     }
   };
-  const keyDown = (event: ReactKeyboardEvent) => {
-    pointerFocus.current = false;
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      focusLink.current = true;
-      changeOpen(true);
-    }
-  };
-  const select = () => {
-    if (!wide) close(true);
-  };
-  const pointerDown = () => {
-    pointerFocus.current = true;
-    clearClose();
-  };
-  const keyboardInteraction = () => {
-    pointerFocus.current = false;
-  };
-  return {
-    root,
-    trigger,
-    navigation,
-    open,
-    wide,
-    expanded: wide || open,
-    peak,
-    enter,
-    leave,
-    blur,
-    focus,
-    toggle,
-    pointerDown,
-    keyboardInteraction,
-    keyDown,
-    select,
-    ...reading,
-  };
-}
+  return { root, trigger, open, show, close, enter, leave, blur, cancel };
+};

@@ -10,22 +10,32 @@ export function createCodeSurface(
   pre: HTMLElement,
   language: string,
   source: string,
-  showSource = !source,
+  {
+    showSource = !source,
+    articleLanguage,
+  }: Readonly<{
+    showSource?: boolean;
+    articleLanguage?: string;
+  }> = {},
 ) {
   const page = pre.ownerDocument;
   const root = page.createElement("div");
   root.setAttribute("data-code-surface", "");
-  root.className = stylex.props(styles.root).className ?? "";
+  const article = articleLanguage !== undefined;
+  root.className =
+    stylex.props(styles.root, article && styles.article).className ?? "";
   const toolbar = page.createElement("div");
   toolbar.contentEditable = "false";
-  toolbar.className = stylex.props(styles.toolbar).className ?? "";
+  toolbar.className =
+    stylex.props(styles.toolbar, article && styles.articleToolbar).className ??
+    "";
   const label = page.createElement("span");
-  label.textContent = language || "text";
+  label.textContent = articleLanguage ?? (language || "text");
   label.className = stylex.props(styles.language).className ?? "";
   toolbar.append(label);
   const button = (
     action: string,
-    icon: "copy" | "code" | "diagram",
+    icon: "copy" | "code" | "diagram" | "wrap",
     title: string,
     text?: string,
   ) => {
@@ -36,10 +46,17 @@ export function createCodeSurface(
     if (text) node.append(text);
     node.title = title;
     node.setAttribute("aria-label", title);
-    node.className = stylex.props(styles.button).className ?? "";
+    node.className =
+      stylex.props(styles.button, article && styles.articleButton).className ??
+      "";
     toolbar.append(node);
     return node;
   };
+  if (article) {
+    const wrap = button("wrap", "wrap", copy.wrapLabel);
+    wrap.setAttribute("aria-pressed", "false");
+    wrap.hidden = true;
+  }
   button("copy", "copy", copy.copyLabel, copy.copy);
   const sourceView = page.createElement("div");
   sourceView.setAttribute("data-code-source", "");

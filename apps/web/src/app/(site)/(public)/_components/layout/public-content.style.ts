@@ -14,8 +14,11 @@ export const contentStyles = stylex.create({
     outline: "none",
   },
   articleTitle: {
-    fontSize: { default: "clamp(44px, 4vw, 46px)", [media.phone]: "32px" },
-    lineHeight: 1.15,
+    fontSize: { default: "clamp(32px, 4.7vw, 42px)", [media.phone]: "30px" },
+    lineHeight: 1.17,
+    letterSpacing: "-0.02em",
+    textWrap: "balance",
+    marginBottom: space.md,
   },
   total: { color: color.text, fontWeight: font.semibold },
   description: { color: color.muted, lineHeight: 1.7, marginBottom: space.xl },

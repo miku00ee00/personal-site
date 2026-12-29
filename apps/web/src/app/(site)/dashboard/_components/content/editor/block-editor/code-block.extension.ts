@@ -40,12 +40,9 @@ export const codeBlock = createBlockSpec(
         sourceViews.set(editor, visibleSources);
       }
       if (!source) visibleSources.add(block.id);
-      const surface = createCodeSurface(
-        pre,
-        block.props.language,
-        source,
-        visibleSources.has(block.id),
-      );
+      const surface = createCodeSurface(pre, block.props.language, source, {
+        showSource: visibleSources.has(block.id),
+      });
       const languageInput = editor.isEditable
         ? createCodeLanguageInput(page, block.props.language, (language) =>
             editor.updateBlock(block.id, { props: { language } }),

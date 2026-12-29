@@ -14,6 +14,7 @@ import {
   pageAlternates,
   siteUrl,
 } from "#modules/routes/site-metadata.helper";
+import { articleStyles } from "#site/components/blocknote/article.style";
 import { DocumentView } from "#site/components/blocknote/document-view.component";
 import { formatTime } from "#site/helpers/time/date.helper";
 import { renderCachedArticle } from "#site/services/content/document-cache.service";
@@ -22,6 +23,7 @@ import { JsonLd } from "../../_components/json-ld.component";
 import { ContentShell } from "../../_components/layout/content-shell.component";
 import { contentStyles as styles } from "../../_components/layout/public-content.style";
 import { ArticleToc } from "./_components/article-toc.component";
+import { tocStyles } from "./_components/article-toc.style";
 
 type Props = Readonly<{ params: Promise<{ id: string }> }>;
 
@@ -72,20 +74,28 @@ export default async function Page({ params }: Props) {
   } satisfies WithContext<BlogPosting>;
   const { html, headings } = await renderCachedArticle(post.content);
   return (
-    <ContentShell as="article" id="post-article">
-      <JsonLd data={article} />
-      <header>
-        <h1 tabIndex={-1} {...stylex.props(styles.title, styles.articleTitle)}>
-          {post.title}
-        </h1>
-        <time dateTime={post.published_at} {...stylex.props(styles.date)}>
-          {formatTime(post.published_at)}
-        </time>
-      </header>
-      <div data-article-body {...stylex.props(styles.body)}>
-        <DocumentView html={html} />
-      </div>
+    <div {...stylex.props(headings.length > 0 && tocStyles.layout)}>
+      <ContentShell as="article" id="post-article">
+        <JsonLd data={article} />
+        <header>
+          <h1
+            tabIndex={-1}
+            {...stylex.props(styles.title, styles.articleTitle)}
+          >
+            {post.title}
+          </h1>
+          <time dateTime={post.published_at} {...stylex.props(styles.date)}>
+            {formatTime(post.published_at)}
+          </time>
+        </header>
+        <div
+          data-article-body
+          {...stylex.props(styles.body, articleStyles.body)}
+        >
+          <DocumentView html={html} />
+        </div>
+      </ContentShell>
       {headings.length > 0 && <ArticleToc headings={headings} />}
-    </ContentShell>
+    </div>
   );
 }

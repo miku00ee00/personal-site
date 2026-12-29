@@ -6,9 +6,25 @@ import { ServerBlockNoteEditor } from "@blocknote/server-util";
 import { describe, expect, test, vi } from "vitest";
 
 import { getDocument } from "#modules/browser";
+import { activateCodeControl } from "#site/components/blocknote/code-controls.browser";
 
 vi.doMock("server-only", () => ({}));
 // Next compiles StyleX. Stub its classes for HTML rendering tests.
+vi.doMock("#site/components/blocknote/article.style", () => ({
+  articleStyles: Object.fromEntries(
+    [
+      "block",
+      "section",
+      "levelThree",
+      "adjacentHeadings",
+      "afterHeading",
+      "listGap",
+      "inlineCode",
+      "pre",
+      "source",
+    ].map((name) => [name, { $$css: true, [name]: `article-${name}` }]),
+  ),
+}));
 vi.doMock("#site/components/blocknote/link-card.style", () => ({
   cardStyles: Object.fromEntries(
     ["card", "copy", "title", "description", "source", "image", "logo"].map(
@@ -18,9 +34,18 @@ vi.doMock("#site/components/blocknote/link-card.style", () => ({
 }));
 vi.doMock("#site/components/blocknote/code-block.style", () => ({
   codeStyles: Object.fromEntries(
-    ["root", "toolbar", "language", "button", "diagram", "image", "notice"].map(
-      (name) => [name, {}],
-    ),
+    [
+      "root",
+      "article",
+      "toolbar",
+      "articleToolbar",
+      "language",
+      "button",
+      "articleButton",
+      "diagram",
+      "image",
+      "notice",
+    ].map((name) => [name, {}]),
   ),
 }));
 const { renderDocument, renderArticleDocument } =
@@ -186,6 +211,101 @@ describe("dashboard static documents", () => {
 });
 
 describe("public article documents", () => {
+  test("adds article classes without replacing BlockNote markup or styling the dashboard", async () => {
+    const blocks = [
+      { type: "heading" as const, content: "Title" },
+      {
+        type: "heading" as const,
+        props: { level: 2 as const },
+        content: "Section",
+      },
+      {
+        type: "heading" as const,
+        props: { level: 3 as const },
+        content: "Topic",
+      },
+      {
+        type: "paragraph" as const,
+        content: [
+          { type: "text" as const, text: "inline", styles: { code: true } },
+        ],
+      },
+      { type: "bulletListItem" as const, content: "First" },
+      { type: "bulletListItem" as const, content: "Second" },
+    ];
+    const { html } = await renderArticleDocument(blocks);
+    expect(await renderDocument(blocks)).not.toContain("article-block");
+    await ServerBlockNoteEditor.create()._withJSDOM(async () => {
+      const root = getDocument().createElement("div");
+      root.innerHTML = html;
+      expect(
+        root.querySelector("h2.bn-inline-content.article-section")?.textContent,
+      ).toBe("Section");
+      expect(
+        root.querySelector(
+          ".bn-block-outer.article-adjacentHeadings .article-levelThree h3",
+        )?.textContent,
+      ).toBe("Topic");
+      expect(
+        root.querySelector(".article-afterHeading code.article-inlineCode")
+          ?.textContent,
+      ).toBe("inline");
+      expect(root.querySelector(".article-listGap")?.textContent).toBe(
+        "Second",
+      );
+    });
+  });
+
+  test("labels article snippets by language and preserves the exact source when wrapping", async () => {
+    const source = "  const answer = 42;\n";
+    const blocks = [
+      {
+        type: "codeBlock" as const,
+        props: { language: "ts" },
+        content: source,
+      },
+      {
+        type: "codeBlock" as const,
+        props: { language: "text" },
+        content: "<raw>",
+      },
+    ];
+    const { html } = await renderArticleDocument(blocks);
+    expect(await renderDocument(blocks)).not.toContain(
+      'data-code-action="wrap"',
+    );
+    await ServerBlockNoteEditor.create()._withJSDOM(async () => {
+      const root = getDocument().createElement("div");
+      root.innerHTML = html;
+      const [typescript, plain] = root.querySelectorAll("[data-code-surface]");
+      expect(
+        typescript.querySelector("pre.shiki.article-pre code.article-source")
+          ?.textContent,
+      ).toBe(source);
+      expect(typescript.querySelector("span")?.textContent).toBe("TypeScript");
+      expect(plain.querySelector("span")?.textContent).toBe("");
+      const wrap = typescript.querySelector('[data-code-action="wrap"]');
+      expect(wrap?.getAttribute("aria-pressed")).toBe("false");
+      expect(wrap?.hasAttribute("hidden")).toBe(true);
+      const view = root.ownerDocument.defaultView;
+      if (!view) throw new Error("Missing document window");
+      vi.stubGlobal("Element", view.Element);
+      try {
+        await activateCodeControl(wrap);
+        expect(wrap?.getAttribute("aria-pressed")).toBe("true");
+        expect(typescript.querySelector("[data-wrap] code")?.textContent).toBe(
+          source,
+        );
+        await activateCodeControl(wrap);
+        expect(typescript.querySelector("[data-wrap]")).toBeNull();
+        expect(typescript.querySelector("code")?.textContent).toBe(source);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+      expect(plain.querySelector("code")?.textContent).toBe("<raw>");
+    });
+  });
+
   test("renders the title once and preserves nested headings with stable, unique anchors", async () => {
     const document = [
       {
