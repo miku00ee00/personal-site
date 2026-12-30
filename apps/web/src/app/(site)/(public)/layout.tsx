@@ -18,10 +18,7 @@ export const generateMetadata = async (): Promise<Metadata> => {
   const site = await querySiteSummary();
   return {
     metadataBase: new URL(siteOrigin),
-    title: {
-      default: site.title,
-      template: `${site.title} - %s`,
-    },
+    title: site.title,
     description: site.publicDescription,
     alternates: feedAlternates,
   };

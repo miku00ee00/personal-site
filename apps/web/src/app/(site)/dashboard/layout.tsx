@@ -21,7 +21,6 @@ export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 export const generateMetadata = async (): Promise<Metadata> => {
   const site = await queryConfig(CONFIG_KEYS.SITE);
   return {
-    title: site.title,
     robots: { index: false },
     description: site.description,
   };

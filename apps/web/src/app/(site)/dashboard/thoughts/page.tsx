@@ -11,6 +11,8 @@ import { renderCachedDocument } from "#site/services/content/document-cache.serv
 
 import Thoughts from "./page.client";
 
+export const metadata = { title: "Thoughts" };
+
 export default async function Page() {
   await requireAuth("redirect");
   const { id, content, status, published_at } = thoughts;

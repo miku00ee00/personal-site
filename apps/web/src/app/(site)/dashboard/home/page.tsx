@@ -5,6 +5,8 @@ import { queryConfig } from "#modules/config/config.service";
 
 import HomepageEditor from "./page.client";
 
+export const metadata = { title: "Homepage" };
+
 // The import request includes transcoding and spectrum generation.
 export const maxDuration = 300;
 

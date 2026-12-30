@@ -7,6 +7,8 @@ import { getPublicUrl, listObjects } from "#s3/s3.service";
 
 import Files from "./page.client";
 
+export const metadata = { title: "Files" };
+
 type Props = {
   searchParams: Promise<{
     folder?: string | string[];

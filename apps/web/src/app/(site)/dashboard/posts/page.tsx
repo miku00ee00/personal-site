@@ -6,6 +6,8 @@ import { posts } from "#db/db.table";
 
 import Posts from "./page.client";
 
+export const metadata = { title: "Posts" };
+
 export default async function Page() {
   await requireAuth("redirect");
   const { id, title, status, published_at } = posts;

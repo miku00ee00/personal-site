@@ -5,8 +5,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { isValidSession } from "#/services/auth/session.service";
-import { CONFIG_KEYS } from "#modules/config";
-import { queryConfig } from "#modules/config/config.service";
 import { defaultDictionary } from "#modules/dictionary";
 import { ROUTES } from "#modules/routes/routes.const";
 import { ThemeToggle } from "#site/components/theme/theme-toggle.component";
@@ -17,12 +15,9 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import LoginForm from "./page.client";
 
-export const generateMetadata = async (): Promise<Metadata> => {
-  const site = await queryConfig(CONFIG_KEYS.SITE);
-  return {
-    title: `Sign in · ${site.title}`,
-    robots: { index: false },
-  };
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false },
 };
 
 const styles = stylex.create({
