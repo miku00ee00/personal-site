@@ -34,3 +34,8 @@
 	tls internal
 	respond 404
 }
+
+# Expose only the S3 API on the private web network.
+:8333 {
+	reverse_proxy objects.s3.localhost.internal:8333
+}

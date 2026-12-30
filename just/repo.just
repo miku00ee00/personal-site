@@ -33,6 +33,9 @@ _check-repo: (fmt "." ("!" + web_files)) (lint ("--ignore-pattern=" + web_files)
     {{ pnpm }} exec tsc --noEmit
     for file in Justfile just/*.just; do just --justfile "$file" --fmt --check; done
 
+_test-repo:
+    {{ pnpm }} exec node --import tsx --test scripts/seed/*.test.ts
+
 # Check formatting
 [arg('paths', help='Files or directories. Omit to check the whole repository.')]
 [group('verification')]
@@ -59,21 +62,21 @@ lint-fix +paths:
 
 # Apply the database schema
 [group('data')]
-db-push: _dependencies
-    @{{ job }} web db:push
+db-push:
+    @{{ manage }} db:push
 
-# Erase site data and restore welcome entries
-[arg('args', help='Use --if-empty to skip a populated database. Without it, this erases site data.')]
-[confirm('Erase site data in DATABASE_URL and restore welcome entries?')]
+# Add missing posts, thoughts, settings and media without replacing edits
+[arg('dataset', pattern='init|dev')]
 [group('data')]
-db-reset *args:
-    {{ pnpm }} exec tsx scripts/seed.ts resetdb "$@"
+seed dataset="dev":
+    @{{ manage }} seed "$1"
 
-# Erase site data and load sample content
-[confirm('Erase site data in DATABASE_URL and load sample content?')]
+# Replace this worktree's database and bucket with a fresh dataset
+[arg('dataset', pattern='init|dev')]
+[confirm("Erase the database, passkeys and all uploads for " + project + " and reseed? [y/N]")]
 [group('data')]
-db-seed:
-    {{ pnpm }} exec tsx scripts/seed.ts test
+reset dataset:
+    @{{ manage }} reset "$1"
 
 # Upload missing built-in tracks
 [group('data')]

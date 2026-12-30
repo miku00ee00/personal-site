@@ -1,131 +1,42 @@
 import { argv, env } from "node:process";
 
-import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { createDb } from "#db/db.factory";
 import { configs, posts, thoughts } from "#db/db.table";
-import { CONFIG_KEYS, configsSchema } from "#modules/config";
-import { type PostInput, postSaveSchema } from "#modules/content/post.schema";
-import {
-  type ThoughtInput,
-  thoughtSaveSchema,
-} from "#modules/content/thought.schema";
+import { ENV } from "#env/env.node";
+import { getPublicUrl } from "#s3/s3.service";
 
-type ConfigRow = typeof configs.$inferInsert;
+import { dataset } from "./seed/content";
+import { syncSamples } from "./seed/media";
+import { seedTarget } from "./seed/target";
+import { syncAudio } from "./sync-audio";
 
-const welcomeBody: PostInput["content"] = [
-  {
-    type: "paragraph",
-    content:
-      "Write in blocks, keep the original language, and share when ready.",
-  },
-  { type: "bulletListItem", content: "Keep things simple." },
-];
-const welcomePost: PostInput = {
-  published_at: "2026-09-13T09:00:00Z",
-  status: "show",
-  id: "81b3c675-2b76-4a94-b83a-7b768997e046",
-  content: [
-    {
-      type: "heading",
-      props: { level: 1 },
-      content: "Welcome to the new editor",
-    },
-    ...welcomeBody,
-  ],
-};
-const welcomeThought: ThoughtInput = {
-  published_at: "2026-09-13T09:00:00Z",
-  status: "show",
-  id: "9e31da1e-723a-4e08-9801-7abd5eea8055",
-  content: [
-    { type: "heading", props: { level: 2 }, content: "A new space to write" },
-    ...welcomeBody,
-  ],
-};
-
-const sampleDate = (n: number) =>
-  new Date(Date.UTC(2026, 8, 13 - n, 9)).toISOString();
-const sampleId = (group: number, n: number) =>
-  `f${group}000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-
-const sample = (n: number) =>
-  ({
-    published_at: sampleDate(n),
-    status: n % 6 === 0 ? "hide" : "show",
-  }) as const;
-const testPosts = () =>
-  Array.from({ length: 36 }, (_, index): PostInput => {
-    const n = index + 1;
-    return {
-      ...sample(n),
-      id: sampleId(1, n),
-      content: [
-        { type: "heading", props: { level: 1 }, content: `Test post ${n}` },
-        {
-          type: "paragraph",
-          content: `Notebook entry ${n} for the archive.`,
-        },
-      ],
-    };
-  });
-const testThoughts = () =>
-  Array.from({ length: 36 }, (_, index): ThoughtInput => {
-    const n = index + 1;
-    return {
-      ...sample(n),
-      id: sampleId(2, n),
-      content: [
-        {
-          type: "paragraph",
-          content: `Test thought ${n} without a heading.`,
-        },
-      ],
-    };
-  });
-
-const dataset = (testing: boolean) => ({
-  posts: [welcomePost, ...(testing ? testPosts() : [])],
-  thoughts: [welcomeThought, ...(testing ? testThoughts() : [])],
-  configs: Object.entries(
-    configsSchema.parse(
-      testing ? { [CONFIG_KEYS.LIKES]: 42, [CONFIG_KEYS.VISITS]: 1250 } : {},
-    ),
-  ).map(([key, value]) => ({ key, value })) satisfies ConfigRow[],
-});
-
-const [mode, guard] = z
-  .union([
-    z.tuple([z.literal("resetdb"), z.literal("--if-empty").optional()]),
-    z.tuple([z.literal("test")]),
-  ])
-  .parse(argv.slice(2));
-
-const db = createDb(z.url().parse(env.DATABASE_URL), { max: 1 });
+const [mode] = z.tuple([z.enum(["init", "dev"])]).parse(argv.slice(2));
+const target = seedTarget(mode, env.SITE_WORKTREE, ENV);
+const data = dataset(mode, getPublicUrl);
+const db = createDb(ENV.DATABASE_URL, { max: 1 });
 try {
-  const data = dataset(mode === "test");
-  await db.transaction(async (tx) => {
-    if (guard) {
-      if (
-        (await tx.$count(configs)) ||
-        (await tx.$count(posts)) ||
-        (await tx.$count(thoughts))
-      )
-        return;
-    } else {
-      await tx.execute(
-        sql`TRUNCATE TABLE ${posts}, ${thoughts}, ${configs} RESTART IDENTITY`,
-      );
-    }
-    await tx.insert(configs).values(data.configs);
-    await tx
-      .insert(posts)
-      .values(data.posts.map((post) => postSaveSchema.parse(post)));
-    await tx
-      .insert(thoughts)
-      .values(data.thoughts.map((thought) => thoughtSaveSchema.parse(thought)));
-  });
+  if (
+    target === "empty" &&
+    ((await db.$count(configs)) ||
+      (await db.$count(posts)) ||
+      (await db.$count(thoughts)))
+  ) {
+    console.log(
+      "Skipping initialization because the database already contains site data.",
+    );
+  } else {
+    // Publish media before any document can reference it. Missing objects can be retried.
+    await syncAudio();
+    if (mode === "dev") await syncSamples();
+    await db.transaction(async (tx) => {
+      await tx.insert(configs).values(data.configs).onConflictDoNothing();
+      await tx.insert(posts).values(data.posts).onConflictDoNothing();
+      await tx.insert(thoughts).values(data.thoughts).onConflictDoNothing();
+    });
+    console.log(`Applied ${mode} data. Existing entries were preserved.`);
+  }
 } finally {
   await db.$client.end();
 }

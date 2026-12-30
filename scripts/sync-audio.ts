@@ -9,19 +9,27 @@ import {
 import { sourceContentType } from "#modules/audio/audio.schema";
 import { headObject, putObject } from "#s3/s3.service";
 
-const uploadMissing = async (key: string, contentType: string) => {
+export const uploadMissing = async (
+  key: string,
+  contentType: string,
+  load: () => Promise<Uint8Array>,
+) => {
   const existing = await headObject(key);
   if (existing) {
     if (!existing.ContentLength) throw new Error(`Empty object: ${key}`);
     return;
   }
-  const source = new URL(`../apps/web/storage/${key}`, import.meta.url);
-  await putObject(key, await readFile(source), {
+  await putObject(key, await load(), {
     contentType,
     createOnly: true,
   });
   console.log(`Uploaded ${key}`);
 };
+
+const builtIn = (key: string, contentType: string) =>
+  uploadMissing(key, contentType, () =>
+    readFile(new URL(`../apps/web/storage/${key}`, import.meta.url)),
+  );
 
 const builtInTracks = [
   {
@@ -40,14 +48,18 @@ const builtInTracks = [
   },
 ] as const;
 
-for (const { id, file, ...info } of builtInTracks) {
-  const manifest = { file, ...info };
-  const existing = await readManifest(id);
-  if (existing !== null && !isDeepStrictEqual(existing, manifest))
-    throw new Error(`Conflicting manifest: ${id}`);
-  await uploadMissing(`audio/${id}/${file}`, sourceContentType(file));
-  await uploadMissing(`audio/${id}/spectrum.bin`, "application/octet-stream");
-  await uploadMissing(`audio/${id}/description.vtt`, "text/vtt");
-  if (!existing) await putManifest(id, manifest);
-  if (!(await readAsset(id))) throw new Error(`Incomplete recording: ${id}`);
-}
+export const syncAudio = async () => {
+  for (const { id, file, ...info } of builtInTracks) {
+    const manifest = { file, ...info };
+    const existing = await readManifest(id);
+    if (existing !== null && !isDeepStrictEqual(existing, manifest))
+      throw new Error(`Conflicting manifest: ${id}`);
+    await builtIn(`audio/${id}/${file}`, sourceContentType(file));
+    await builtIn(`audio/${id}/spectrum.bin`, "application/octet-stream");
+    await builtIn(`audio/${id}/description.vtt`, "text/vtt");
+    if (!existing) await putManifest(id, manifest);
+    if (!(await readAsset(id))) throw new Error(`Incomplete recording: ${id}`);
+  }
+};
+
+if (import.meta.main) await syncAudio();

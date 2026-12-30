@@ -13,9 +13,14 @@ CA. See [local domains](./docs/operations.md#local-domains) for manual setup.
 Open `/auth` on the printed HTTPS site and sign in with `AUTH_TOKEN` from
 `.env.development`. The example token is public.
 
-Each worktree has a persistent ID for Web, S3 and PostgreSQL. To choose one,
-set `DEV_ID=infra` in `.env.development` and run `just up` or
-`just start`. The website will be at `https://infra.web.localhost`.
+Linked worktrees share Caddy, PostgreSQL and SeaweedFS. Each checkout gets
+its own database, login, S3 bucket and Web container. To choose the website
+address, set `DEV_ID=infra` in `.env.development` and run `just up`.
+The website will be at `https://infra.web.localhost`.
+
+First startup loads [development data](./docs/operations.md#sample-data).
+Use `SEED=init just up` for the welcome entries or `SEED=none just up` for an
+empty site. Restarts preserve edits and deletions.
 
 ```sh
 just up         # Start this worktree
@@ -24,23 +29,24 @@ just status     # Show health and connection URLs for all services
 just trust      # Trust the local CA shared by linked worktrees
 just untrust    # Remove that trust
 just proxy-ca   # Export the public root certificate again
-just logs       # Follow all logs, or use just logs web
+just logs       # Follow Web logs, or use just logs storage
 just down       # Stop this worktree and keep its data
-just uninstall  # Confirm deletion of this worktree's containers, volumes and image
+just seed dev   # Fill gaps without overwriting edits
+just reset init # Confirm replacing this database and bucket with welcome data
+just uninstall  # Confirm removal of this worktree's services, data and caches
 ```
 
-Each worktree has its own database, uploads, dependencies and build outputs.
-**Uninstall permanently deletes the local database and uploads.** It keeps
-your source and `.env.development`. See [local development](./docs/operations.md#host-development)
-for details.
+**Reset and uninstall permanently delete this checkout's database and uploads.**
+Both keep your source and local env files. See [local development](./docs/operations.md#host-development)
+before moving a checkout or migrating existing data.
 
 ## Development
 
 Run `just` to list [tasks](./Justfile) or `just help test` for usage.
 Run `just up` for hot reload or `just start` for a production preview.
-The preview reuses the last build for this ID. After edits, run `just build && just start`
+The preview reuses the last build for this checkout. After edits, run `just build && just start`
 to refresh it. Both commands and `just db-push` work with the server stopped.
-Checks and other data tasks use the running [web container](./Dockerfile).
+Checks, audio sync and image backfills use the running [web container](./Dockerfile).
 
 The [image](./Dockerfile) provides Node.js 24 and pnpm 12. Web tests use Vitest.
 The [Justfile](./Justfile) runs repository tasks and delegates Web commands

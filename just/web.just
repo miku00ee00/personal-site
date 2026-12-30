@@ -4,14 +4,13 @@ web_files := "apps/web/**"
 # Build a local production preview
 [arg('args', help='Next.js build options. Run just start after the build completes.')]
 [group('development')]
-build *args: _dependencies
-    @{{ job }} web build "$@"
+build *args:
+    @{{ manage }} build "$@"
 
 # Serve the production build, creating it first if missing
 [group('development')]
-start: _proxy
-    @{{ job }} web preview
-    @SITE_WEB_COMMAND=start {{ launch }} up --force-recreate --wait web
+start:
+    @{{ manage }} start
     @just status
 
 # Explore Turbopack bundles or save a snapshot with --output

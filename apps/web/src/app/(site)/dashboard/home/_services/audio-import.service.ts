@@ -9,6 +9,10 @@ import { promisify } from "node:util";
 import ffmpeg from "ffmpeg-static";
 import { parseFile } from "music-metadata";
 
+import {
+  ANALYSIS_SAMPLE_RATE,
+  analyzeAudio,
+} from "#/services/audio/audio-analysis.helper";
 import { putManifest } from "#/services/audio/manifest.service";
 import { downloadBytes, DownloadError } from "#/services/download.service";
 import { displayFileName } from "#dashboard/helpers/file.helper";
@@ -18,11 +22,6 @@ import {
   MAX_AUDIO_SECONDS,
 } from "#modules/audio/audio.schema";
 import { deleteCreatedObject, putObject, headObject } from "#s3/s3.service";
-
-import {
-  ANALYSIS_SAMPLE_RATE,
-  analyzeAudio,
-} from "../_helpers/audio-analysis.helper";
 
 const execute = promisify(execFile);
 

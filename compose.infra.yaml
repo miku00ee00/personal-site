@@ -1,0 +1,72 @@
+name: ${SITE_INFRA:?Run just up from the worktree}
+
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile: Dockerfile.proxy
+    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443", "127.0.0.1:5432:5432"]
+    networks: [default, backends]
+    # Docker resolves container names. Never forward missing sites to host DNS.
+    dns: 127.0.0.1
+    volumes: ["certificates:/data"]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/data/caddy/pki/authorities/local/root.crt"]
+      interval: 30s
+      start_interval: 1s
+      start_period: 15s
+
+  postgres:
+    image: postgres:17
+    networks:
+      default:
+        aliases: [db.postgres.localhost.internal]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    # Only the local socket can administer the cluster. TCP logins must match the database.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        export POSTGRES_PASSWORD=$$(cat /proc/sys/kernel/random/uuid)
+        printf '%s\n' 'local all postgres peer' 'host all postgres all reject' 'host sameuser all all scram-sha-256' > /tmp/site.hba
+        exec docker-entrypoint.sh postgres -c hba_file=/tmp/site.hba
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'test "$$(cat /proc/1/comm)" = postgres && gosu postgres pg_isready -U postgres',
+        ]
+      interval: 30s
+      start_interval: 1s
+      start_period: 1m
+      timeout: 5s
+
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    # Keep the filer and management ports off the web network.
+    networks:
+      backends:
+        aliases: [objects.s3.localhost.internal]
+    volumes: ["storage:/data"]
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        (umask 077 && cat /proc/sys/kernel/random/uuid > /tmp/s3-admin)
+        export AWS_ACCESS_KEY_ID=local-admin AWS_SECRET_ACCESS_KEY=$$(cat /tmp/s3-admin)
+        exec /entrypoint.sh mini -s3.port=8333 -s3.autoCreateBucket=false -master.telemetry=false \
+          -admin.ui=false -webdav=false -mq.broker=false -vector=false -s3.iam=false
+    healthcheck:
+      test: curl -sS -o /dev/null http://127.0.0.1:8333/
+      interval: 30s
+      start_interval: 1s
+      start_period: 1m
+      timeout: 5s
+
+networks:
+  backends: {}
+
+volumes:
+  certificates:
+  postgres:
+  storage:

@@ -3,7 +3,8 @@ import { expect, test } from "vitest";
 import {
   readSpectrum,
   sampleSpectrum,
-} from "../../../(public)/_components/record-player/spectrum.helper";
+} from "#app/(site)/(public)/_components/record-player/spectrum.helper";
+
 import { ANALYSIS_SAMPLE_RATE, analyzeAudio } from "./audio-analysis.helper";
 
 test("preserves the player's spectrum format and levels for a 750 Hz tone", () => {

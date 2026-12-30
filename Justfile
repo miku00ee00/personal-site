@@ -29,7 +29,7 @@ test scope="all" *args:
 
 _check-all: _check-repo _check-web _check-rust
 
-_test-all: _test-web _test-rust
+_test-all: _test-repo _test-web _test-rust
 
 import 'just/compose.just'
 import 'just/repo.just'

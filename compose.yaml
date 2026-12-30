@@ -1,27 +1,10 @@
 name: personal-site-${SITE_WORKTREE:?Run just up from the worktree}
 
 services:
-  # One proxy project serves the separate site projects for all linked worktrees.
-  caddy:
-    profiles: [proxy]
-    build:
-      context: .
-      dockerfile: Dockerfile.proxy
-    ports: ["127.0.0.1:80:80", "127.0.0.1:443:443", "127.0.0.1:5432:5432"]
-    networks: [default, backends]
-    # Docker resolves container names. Never forward missing sites to host DNS.
-    dns: 127.0.0.1
-    volumes: ["certificates:/data"]
-    healthcheck:
-      test: ["CMD", "test", "-s", "/data/caddy/pki/authorities/local/root.crt"]
-      interval: 1s
-      retries: 10
-
   web:
-    profiles: [site]
     # A unique container name prevents duplicate domains from routing to two sites.
     container_name: ${DEV_ID:-${SITE_WORKTREE}}.web.localhost.internal
-    networks: [default, proxy]
+    networks: [proxy]
     build:
       context: .
       args:
@@ -32,16 +15,18 @@ services:
       NEXT_PUBLIC_APP_TIMEZONE: ${NEXT_PUBLIC_APP_TIMEZONE}
       NEXT_DELAY_MS: ${NEXT_DELAY_MS:-0}
       DB_DELAY_MS: ${DB_DELAY_MS:-0}
-      DATABASE_URL: &database postgresql://site:site-local@postgres:5432/personal_site
+      SITE_WORKTREE: ${SITE_WORKTREE}
+      SEED: ${SEED:-dev}
+      DATABASE_URL: &database postgresql://site_${SITE_WORKTREE}:${SITE_DB_PASSWORD:-}@db.postgres.localhost.internal:5432/site_${SITE_WORKTREE}
       DATABASE_MIGRATION_URL: *database
-      S3_ENDPOINT: http://storage:8333
-      S3_PRESIGN_ENDPOINT: https://${DEV_ID:-${SITE_WORKTREE}}.s3.localhost
-      S3_PUBLIC_URL: https://${DEV_ID:-${SITE_WORKTREE}}.s3.localhost/personal-site
-      S3_BUCKET: personal-site
+      S3_ENDPOINT: http://caddy:8333
+      S3_PRESIGN_ENDPOINT: https://objects.s3.localhost
+      S3_PUBLIC_URL: https://objects.s3.localhost/site-${SITE_WORKTREE}
+      S3_BUCKET: site-${SITE_WORKTREE}
       S3_REGION: us-east-1
       S3_FORCE_PATH_STYLE: "true"
-      S3_ACCESS_KEY_ID: site-local
-      S3_SECRET_ACCESS_KEY: site-local-storage
+      S3_ACCESS_KEY_ID: site-${SITE_WORKTREE}
+      S3_SECRET_ACCESS_KEY: ${SITE_STORAGE_SECRET:-}
     volumes:
       - .:/workspace
       - ${SITE_GIT_DIR}:${SITE_GIT_DIR}:ro
@@ -50,113 +35,23 @@ services:
       - lint_modules:/workspace/packages/oxlint-plugin/node_modules
       - next:/workspace/apps/web/.next
       - target:/workspace/target
-    entrypoint:
-      - /bin/sh
-      - -ec
-      - |
-        # The preview job prepares the shared volumes before switching servers.
-        if [ "$$1" != start ]; then pnpm install --frozen-lockfile; fi
-        case "$$1" in
-          dev|build|preview)
-            : "$${AUTH_TOKEN:?Set AUTH_TOKEN in .env.development}"
-            empty=$$(psql "$$DATABASE_URL" -XAtc "SELECT NOT EXISTS (
-              SELECT FROM pg_namespace WHERE nspname NOT IN ('public','information_schema') AND nspname !~ '^pg_'
-              UNION ALL SELECT FROM pg_class WHERE relnamespace = 'public'::regnamespace
-            )")
-            if [ "$$empty" = t ]; then pnpm --dir apps/web run db:push; fi
-            ;;
-        esac
-        # Prerendered pages can contain absolute URLs for this worktree's bucket.
-        next=apps/web/.next
-        if [ "$$1" = preview ]; then
-          if [ -s "$$next/BUILD_ID" ] && [ -s "$$next/prerender-manifest.json" ] &&
-            grep -Fxq "$$S3_PUBLIC_URL" "$$next/s3-url" 2>/dev/null; then exit 0; fi
-          set -- build
-        fi
-        case "$$1" in
-          dev) node scripts/generate-code-languages.mts ;;
-          build)
-            pnpm --dir apps/web run "$$@"
-            echo "$$S3_PUBLIC_URL" > "$$next/s3-url"
-            exit 0
-            ;;
-        esac
-        exec pnpm --dir apps/web run "$$@"
-      - --
+    entrypoint: ["/bin/sh", "scripts/local/web.sh"]
     command: ["${SITE_WEB_COMMAND:-dev}"]
     healthcheck:
       test: curl -fsS -o /dev/null http://127.0.0.1:3000/favicon.svg
-      interval: 3s
+      interval: 30s
+      start_interval: 3s
       timeout: 5s
-      retries: 10
       start_period: 3m
 
-  postgres:
-    profiles: [site]
-    image: postgres:17
-    environment:
-      POSTGRES_USER: site
-      POSTGRES_PASSWORD: site-local
-      POSTGRES_DB: personal_site
-    container_name: ${DEV_ID:-${SITE_WORKTREE}}.postgres.localhost.internal
-    networks: [default, data]
-    volumes: ["postgres:/var/lib/postgresql/data"]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U site -d personal_site -h 127.0.0.1"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-
-  storage:
-    profiles: [site]
-    image: chrislusf/seaweedfs:4.59
-    # Claim the PostgreSQL container name first when two checkouts race for one ID.
-    depends_on: [postgres]
-    command:
-      - mini
-      - -s3.config=/s3.json
-      - -s3.port=8333
-      - -s3.allowedOrigins=https://${DEV_ID:-${SITE_WORKTREE}}.web.localhost
-    configs:
-      - source: s3
-        target: /s3.json
-    environment:
-      AWS_ACCESS_KEY_ID: site-local
-      AWS_SECRET_ACCESS_KEY: site-local-storage
-      S3_BUCKET: personal-site
-    container_name: ${DEV_ID:-${SITE_WORKTREE}}.s3.localhost.internal
-    networks: [default, data]
-    volumes: ["storage:/data"]
-    healthcheck:
-      test: curl -sS -o /dev/null http://127.0.0.1:8333/
-      interval: 2s
-      timeout: 3s
-      retries: 30
-
-configs:
-  s3:
-    content: |
-      {"identities": [{
-        "name": "anonymous",
-        "actions": ["Read:personal-site/*"]
-      }]}
-
 networks:
-  # Keep other projects' postgres and storage DNS aliases off the web network.
-  backends: {}
-  data:
-    external: true
-    name: ${DEV_PROXY}_backends
   proxy:
     external: true
-    name: ${DEV_PROXY}_default
+    name: ${SITE_INFRA}_default
 
 volumes:
-  certificates:
   pnpm_modules:
   web_modules:
   lint_modules:
   next:
   target:
-  postgres:
-  storage:

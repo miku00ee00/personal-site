@@ -15,49 +15,47 @@ Keep secrets out of Git and replace local credentials in production.
 ## Host development
 
 [Getting started](../README.md#getting-started) requires Docker Compose and
-just. The [tasks](../just/compose.just) derive a [Compose](../compose.yaml)
-project name from the absolute checkout path. Use the same path to recover
-its volumes. Before moving or deleting a checkout, run `just down` to keep
-the volumes or `just uninstall` to delete them.
+just. The [tasks](../just/compose.just) use the Git common directory to identify
+[shared services](../compose.infra.yaml) and the absolute checkout path for
+[Web](../compose.yaml), its volumes and a 12-character data ID. Keep these
+paths stable. Before deleting a worktree, use `just uninstall` to remove its data.
 
-- `just up`, `just build`, `just start` and `just db-push` copy [.env.example](../.env.example)
-  only if `.env.development` is missing. Compose supplies the local database and storage settings,
-  overriding old endpoints.
-- The [image](../Dockerfile) includes Node.js 24,
-  the pnpm version from [package.json](../package.json), Rust and browser tools.
-- Source edits trigger Fast Refresh. `just up` installs locked dependencies
-  and generates editor languages. Run `just install`
+- [Startup](../scripts/local/manage.sh) creates `.env.development` from
+  [.env.example](../.env.example) when missing. Compose supplies local endpoints.
+  Each worktree keeps its generated database and S3 secrets in `.env.credentials`.
+- The [image](../Dockerfile) includes Node.js 24, the pnpm version from
+  [package.json](../package.json), Rust and browser tools. `just up` installs
+  locked dependencies and generates editor languages. Run `just install`
   after changing dependencies in a running checkout.
-- `just build` uses a temporary container and writes to the worktree's Next.js
-  volume. It works even if the web server exited. `just start` rebuilds the preview
-  when it is missing or the bucket URL changes. After source edits, run
-  `just build && just start`. Use `just up` to resume development.
-- Startup applies the schema only to an empty database. For later schema
-  changes review the target and run `just db-push` explicitly. No seed runs
-  automatically. See [Database](#database) for sample data.
-- `just logs web` follows Next.js. Ctrl+C stops following logs. `just down`
-  removes containers and the network. `just uninstall` also removes the
-  development image and all five volumes after confirmation, including
-  PostgreSQL and S3. Shared base images and Docker's build cache remain.
+- `just build` uses a temporary container and writes to the checkout's Next.js
+  volume. `just start` rebuilds missing previews and refreshes them after seeding.
+  After source edits, run `just build && just start`. Use `just up` for Fast Refresh.
+- [Web startup](../scripts/local/web.sh) applies the schema and loads
+  [sample data](#sample-data) only on a fresh database. For later schema
+  changes review the target and run `just db-push` explicitly.
+- `just logs` follows Next.js. Use `just logs postgres`, `just logs storage` or
+  `just logs caddy` for shared services. Ctrl+C stops following logs.
+- `just down` removes this Web container. After confirmation, `just uninstall`
+  also removes its database, login, bucket, S3 identity, development image
+  and five build and dependency volumes. The last checkout to stop releases
+  shared containers and keeps their volumes, including the local CA.
 
 ### Local domains
 
-Each [Compose](../compose.yaml) site saves its random ID in `.env.id`.
-Set `DEV_ID=infra` in `.env.development` or run `DEV_ID=infra just up` for one
-launch. Use a unique lowercase DNS label. Development and preview share these
-addresses.
+Web saves its random DNS label in `.env.id`. Set `DEV_ID=infra` in
+`.env.development` or run `DEV_ID=infra just up` for one launch.
+Changing the label changes the passkey domain and the bucket's allowed
+browser origin. Database names and public file URLs stay stable.
 
-| Service    | Example address                                            |
-| ---------- | ---------------------------------------------------------- |
-| Web        | `https://infra.web.localhost`                              |
-| S3 bucket  | `https://infra.s3.localhost/personal-site`                 |
-| PostgreSQL | `postgresql://site@infra.postgres.localhost/personal_site` |
+| Service    | Example address                                                          |
+| ---------- | ------------------------------------------------------------------------ |
+| Web        | `https://infra.web.localhost`                                            |
+| S3 bucket  | `https://objects.s3.localhost/site-0123456789ab`                         |
+| PostgreSQL | `postgresql://site_0123456789ab@db.postgres.localhost/site_0123456789ab` |
 
 Linked worktrees share a [Caddy image with caddy-l4](../Dockerfile.proxy) on
 loopback ports 80, 443 and 5432. The [proxy](../Caddyfile) redirects HTTP to
-HTTPS, terminates TLS and routes by hostname. Containers use private service
-addresses without TLS. The last
-`just down` or `just uninstall` stops the proxy and keeps its certificate volume.
+HTTPS and terminates TLS. Containers use private service addresses without TLS.
 
 #### Trust the local CA
 
@@ -80,12 +78,15 @@ Use the complete URI from `just status` with a PostgreSQL client that sends
 TLS SNI. Run `psql` from the worktree root so `sslrootcert` resolves, or supply
 an absolute PEM path. The URI uses `hostaddr=127.0.0.1` to bypass DNS and
 keeps the hostname for routing and `sslmode=verify-full` verification.
-Use the [local database password](../compose.yaml) when prompted.
+Use `SITE_DB_PASSWORD` from `.env.credentials` when prompted. Each
+[login](../scripts/local/database.sql) owns its namesake database. TCP
+connections require matching login and database names.
 
-S3 clients need credentials to list the bucket. Compose uses `S3_ENDPOINT`
+For S3, use the bucket name as the access key and `SITE_STORAGE_SECRET`
+from `.env.credentials` as the secret. Use path-style addressing and
+`us-east-1`. [Bucket setup](../scripts/local/bucket.sh) restricts listing and
+writes to that identity. Object URLs are public. Compose uses `S3_ENDPOINT`
 for internal requests and `S3_PRESIGN_ENDPOINT` to sign browser uploads.
-SeaweedFS allows the worktree's HTTPS origin. Changing the ID changes the
-passkey domain and public file URLs.
 
 To check isolation, open `/auth` in two worktrees, run `just down` in one
 and reload the other. The homepage and terminal count visits.
@@ -276,15 +277,38 @@ grants before restarting.
 Use the [seed script](../scripts/seed.ts) as a reference for imports. Direct SQL
 writes bypass document and visibility validation.
 
-To add welcome entries to a new, empty database, run `just storage-audio`
-and `just db-reset --if-empty`.
+### Sample data
 
-**Both commands below erase all site data in `DATABASE_URL`.** Use a disposable
-database. Both ask for confirmation.
-[Seeding](../scripts/seed.ts) leaves S3 untouched. Restart the server to clear cached pages.
+The [seed script](../scripts/seed.ts) validates [content](../scripts/seed/content.ts)
+and uploads missing media before inserting documents. Both datasets start
+without a passkey. Counts below include hidden entries.
 
-- `just db-reset` restores welcome entries and site defaults.
-- `just db-seed` also adds sample data.
+| First start         | Posts | Thoughts | Recordings | Other files |
+| ------------------- | ----: | -------: | ---------: | ----------: |
+| `just up` (dev)     |    12 |       20 |          3 |          31 |
+| `SEED=init just up` |     4 |        6 |          2 |           0 |
+| `SEED=none just up` |     0 |        0 |          0 |           0 |
+
+- `init` includes welcome entries, site defaults, zero counters and built-in audio.
+- `dev` adds drafts, tied dates, multilingual content, a long article, rich
+  blocks, sample profile links and populated counters. The [media](../scripts/seed/media.ts)
+  include a sound check without captions and two pages in `samples/`.
+- `just seed init` or `just seed dev` fills missing IDs, configuration keys
+  and objects. Use it to retry an interrupted import. Existing values win.
+- **`just reset init` and `just reset dev` erase the entire local database
+  and bucket, including passkeys and uploads, after confirmation.** Both
+  seed and reset work with Web stopped and restart an active server.
+- `just db-push` alone creates the schema without loading data. On an
+  existing site use `just storage-audio` for only the built-in tracks.
+
+### Moving existing local data
+
+Before switching from separate PostgreSQL and SeaweedFS containers, pause
+writes, dump the `site` schema with `pg_dump --data-only --no-owner --no-acl`
+and copy the bucket. Stop the old checkout without removing volumes.
+Run `just db-push`, restore as the owner shown by `just status` and copy
+the objects into the new bucket. Update stored absolute URLs and verify
+row counts, file links and playback before removing old backups.
 
 ### Image dimensions
 
@@ -399,15 +423,15 @@ database and a dedicated bucket with conditional PUT and DELETE support.
 ```sh
 pnpm install --frozen-lockfile
 pnpm --dir apps/web run db:push
-pnpm exec tsx --conditions=react-server scripts/sync-audio.ts
-pnpm exec tsx scripts/seed.ts resetdb --if-empty
+pnpm exec tsx --conditions=react-server scripts/seed.ts init
 pnpm --dir apps/web run build
 pnpm --dir apps/web run start
 ```
 
-Check both tracks in Dashboard → Homepage and test playback. The guarded seed
-also creates welcome entries and statistics. Never reset an
-existing installation to upgrade it.
+Check both tracks in Dashboard → Homepage and test playback. Outside local
+Compose, `init` skips populated databases and `dev` is disabled. Use
+`pnpm exec tsx --conditions=react-server scripts/sync-audio.ts` to supply
+missing built-in tracks on an existing installation.
 
 ### Storage maintenance
 
