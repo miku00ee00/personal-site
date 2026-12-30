@@ -13,6 +13,7 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import { displayMaterial, objectShadow } from "../../_design/materials.stylex";
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
+import { DeskReader } from "./desk-reader.component";
 import { navigateTerminal } from "./terminal-location.browser";
 import { useTerminalLocation } from "./terminal-location.hook";
 import { terminalPanelOpenAtom } from "./terminal-panel.atom";
@@ -48,6 +49,7 @@ const styles = stylex.create({
     height: "100dvh",
   },
   case: {
+    position: "relative",
     width: "100%",
     height: "100%",
     padding: inset,
@@ -245,6 +247,7 @@ export const RetroComputer = ({ onDesk = false }: { onDesk?: boolean }) => {
               toggle={toggle}
             />
           </div>
+          {wide && <DeskReader enlarged={enlarged} />}
         </div>
       </dialog>
     </div>
