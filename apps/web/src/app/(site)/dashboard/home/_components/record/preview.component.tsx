@@ -1,4 +1,3 @@
-/* oxlint-disable jsx-a11y/media-has-caption -- Imported audio has no supplied transcript; preserve supplied captions. */
 import * as stylex from "@stylexjs/stylex";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -26,6 +25,7 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioTrack }>) {
   }, []);
   return (
     <div {...stylex.props(styles.group)}>
+      {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- Preview the original audio file. */}
       <audio
         ref={audio}
         crossOrigin="anonymous"
@@ -37,16 +37,7 @@ export function RecordPreview({ asset }: Readonly<{ asset: AudioTrack }>) {
         onEnded={() => setPlaying(false)}
         onTimeUpdate={() => setPosition(audio.current?.currentTime ?? 0)}
         onError={handlePlaybackError}
-      >
-        {asset.descriptionSrc && (
-          <track
-            kind="captions"
-            src={asset.descriptionSrc}
-            srcLang="en"
-            default
-          />
-        )}
-      </audio>
+      />
       <div {...stylex.props(styles.previewPlayer)}>
         <Button
           aria-label={playing ? "Pause preview" : "Play preview"}

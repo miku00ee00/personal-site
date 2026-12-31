@@ -2,19 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 
 import * as Effect from "effect/Effect";
-
-import {
-  ANALYSIS_SAMPLE_RATE,
-  analyzeAudio,
-} from "#/services/audio/audio-analysis.helper";
-import {
-  putManifest,
-  readAsset,
-  readManifest,
-} from "#/services/audio/manifest.service";
 
 import { uploadMissing } from "../sync-audio";
 
@@ -22,47 +11,32 @@ const recording = {
   title: "Four seconds of pink noise",
   artist: "Sound check",
   duration: 4,
-  file: "track.wav",
 };
-const noise = Effect.gen(function* () {
-  const id = "pink-noise";
-  const existing = yield* readManifest(id);
-  if (existing !== null && !isDeepStrictEqual(existing, recording))
-    return yield* Effect.fail(new Error(`Conflicting manifest: ${id}`));
-  if (existing && (yield* readAsset(id))) return;
-  const dir = yield* Effect.acquireRelease(
-    Effect.tryPromise(() => mkdtemp(join(tmpdir(), "site-seed-"))),
-    (path) => Effect.promise(() => rm(path, { recursive: true, force: true })),
-  );
-  const wav = join(dir, recording.file);
-  const pcm = yield* Effect.try(() =>
-    execFileSync("ffmpeg", [
-      "-loglevel",
-      "error",
-      "-f",
-      "lavfi",
-      "-i",
-      `anoisesrc=color=pink:amplitude=0.06:duration=${recording.duration}:seed=37:sample_rate=${ANALYSIS_SAMPLE_RATE}`,
-      "-c:a",
-      "pcm_s16le",
-      wav,
-      "-f",
-      "s16le",
-      "pipe:1",
-    ]),
-  );
-  yield* uploadMissing(
-    `audio/${id}/${recording.file}`,
-    "audio/wav",
-    Effect.tryPromise(() => readFile(wav)),
-  );
-  yield* uploadMissing(
-    `audio/${id}/spectrum.bin`,
-    "application/octet-stream",
-    Effect.sync(() => analyzeAudio(pcm)),
-  );
-  if (!existing) yield* putManifest(id, recording);
-}).pipe(Effect.scoped);
+const noise = uploadMissing(
+  "audio/pink-noise.wav",
+  "audio/wav",
+  Effect.tryPromise(async () => {
+    const directory = await mkdtemp(join(tmpdir(), "site-seed-"));
+    const wav = join(directory, "pink-noise.wav");
+    try {
+      execFileSync("ffmpeg", [
+        "-loglevel",
+        "error",
+        "-f",
+        "lavfi",
+        "-i",
+        `anoisesrc=color=pink:amplitude=0.06:duration=${recording.duration}:seed=37:sample_rate=11025`,
+        "-c:a",
+        "pcm_s16le",
+        wav,
+      ]);
+      return await readFile(wav);
+    } finally {
+      await rm(directory, { recursive: true, force: true });
+    }
+  }),
+  recording,
+);
 
 export const syncSamples = Effect.gen(function* () {
   yield* noise;

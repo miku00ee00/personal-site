@@ -3,7 +3,7 @@
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
-import { imageRatio } from "#modules/content/image.helper";
+import { imageFrame } from "#modules/content/document.helper";
 import { common } from "#terminal/design/common.style";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
 import type { MarkdownBlock } from "#terminal/helpers/markdown.helper";
@@ -35,16 +35,10 @@ export const InlineImage = ({
   fallback,
 }: Readonly<NonNullable<MarkdownBlock["image"]> & { fallback: string }>) => {
   const [failed, setFailed] = useState(false);
+  const frame = imageFrame(width, height);
   return (
     <figure {...stylex.props(styles.paragraph)}>
-      <div
-        {...stylex.props(
-          styles.frame(
-            width ? `${width}px` : "100%",
-            imageRatio(width, height),
-          ),
-        )}
-      >
+      <div {...stylex.props(styles.frame(frame.width, frame.aspectRatio))}>
         {failed ? (
           <span {...stylex.props(common.dim)}>{fallback}</span>
         ) : (

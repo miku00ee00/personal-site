@@ -7,6 +7,7 @@ import type { AudioTrack } from "#modules/audio/audio.schema";
 import { clampPosition, nextRecordTrack } from "#modules/audio/playback.helper";
 import { onWindowEvent } from "#modules/browser";
 
+import { createLiveSpectrum } from "./live-spectrum.browser";
 import { useRecordSession } from "./record-session.hook";
 
 type PlaybackState = "idle" | "loading" | "playing" | "blocked" | "error";
@@ -16,6 +17,8 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
   tracks.current = playlist;
   const playbackMode = useAtomValue(playbackModeAtom);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const [spectrum] = useState(createLiveSpectrum);
+  useEffect(() => spectrum.dispose, [spectrum]);
   const intent = useRef<Intent>("idle");
   const request = useRef(0);
   const {
@@ -40,6 +43,10 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
   const [state, setState] = useState<PlaybackState>("idle");
   const [mediaSrc, setMediaSrc] = useState<string | null>(null);
   const active = state === "loading" || state === "playing";
+
+  useEffect(() => {
+    if (!active) spectrum.pause();
+  }, [active, spectrum]);
 
   const prepareTrack = useCallback(
     (selected: AudioTrack, time: number) => {
@@ -80,6 +87,7 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
       setMediaSrc(selected.src);
     }
     try {
+      spectrum.start(audio);
       await audio.play();
       if (request.current === id) setState("playing");
     } catch (error) {
@@ -195,6 +203,7 @@ export function useRecordPlayer(playlist: readonly AudioTrack[]) {
   };
   return {
     audioRef,
+    sampleSpectrum: spectrum.sample,
     state,
     active,
     mediaRequested: mediaSrc === track.src,

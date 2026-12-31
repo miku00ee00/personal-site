@@ -45,15 +45,37 @@ test("signs for the browser while sending requests to the internal endpoint", as
     .mockResolvedValue({ $metadata: {} });
   const program = Effect.gen(function* () {
     const s3 = yield* S3;
-    const url = new URL(
-      yield* s3.getSignedUploadUrl("a file", 12, "text/plain"),
-    );
+    const plain = yield* s3.signUpload("a file", 12, "text/plain");
+    const url = new URL(plain.signedUrl);
+    expect(plain.headers).toEqual({
+      "content-type": "text/plain",
+      "if-none-match": "*",
+    });
     expect(url.origin).toBe(settings.S3_PRESIGN_ENDPOINT);
     expect(url.pathname).toBe("/bucket/a%20file");
     expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
     expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toEqual(
       expect.arrayContaining(["host", "content-type", "if-none-match"]),
     );
+    const upload = yield* s3.signUpload("audio/new.flac", 42, "audio/flac", {
+      recording: "e30",
+      label: "test",
+    });
+    const signed = new URL(upload.signedUrl);
+    expect(upload.headers).toEqual({
+      "content-type": "audio/flac",
+      "if-none-match": "*",
+      "x-amz-meta-recording": "e30",
+      "x-amz-meta-label": "test",
+    });
+    expect(signed.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toEqual(
+      expect.arrayContaining([
+        "content-length",
+        ...Object.keys(upload.headers),
+      ]),
+    );
+    for (const name of Object.keys(upload.headers))
+      expect(signed.searchParams.has(name)).toBe(false);
     expect(s3.getPublicUrl("a/b #%.txt")).toBe(
       `${settings.S3_PUBLIC_URL}/a/b%20%23%25.txt`,
     );
@@ -101,4 +123,22 @@ test("releases a shared client once and only treats a missing object as absent",
   ).rejects.toBe(unavailable);
   expect(send).toHaveBeenCalledTimes(2);
   expect(destroy).toHaveBeenCalledTimes(1);
+});
+
+test("reports oversized metadata through the Effect error channel", async () => {
+  const upload = Effect.gen(function* () {
+    const s3 = yield* S3;
+    yield* s3.signUpload("a", 1, "text/plain", {
+      foo: "a".repeat(1024),
+      bar: "b".repeat(1024),
+    });
+  });
+  await expect(
+    upload.pipe(
+      Effect.flip,
+      Effect.provide(S3.layer),
+      Effect.provideService(Env, env),
+      Effect.runPromise,
+    ),
+  ).resolves.toEqual(new Error("Object metadata exceeds 2 KiB."));
 });

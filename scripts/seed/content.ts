@@ -308,8 +308,8 @@ const samplePosts = (url: PublicUrl) => [
     {
       type: "audio",
       props: {
-        name: "track.wav",
-        url: url("audio/pink-noise/track.wav"),
+        name: "pink-noise.wav",
+        url: url("audio/pink-noise.wav"),
         showPreview: true,
         caption: "A short test at low volume.",
       },

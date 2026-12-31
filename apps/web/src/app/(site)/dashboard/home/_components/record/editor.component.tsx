@@ -23,7 +23,8 @@ export function RecordEditor({ assets, library }: Props) {
   return (
     <>
       <p {...stylex.props(styles.muted)}>
-        Ready recordings appear publicly in ID order as soon as import finishes.
+        Original files become public after import, including embedded tags and
+        artwork.
       </p>
       {current ? (
         <section aria-label="Recordings" {...stylex.props(styles.passages)}>
@@ -97,7 +98,7 @@ export function RecordEditor({ assets, library }: Props) {
               Upload audio
             </Button>
             <span {...stylex.props(styles.muted)}>
-              MP3, M4A, WAV, FLAC · 50 MiB · 15 min
+              MP3, M4A (AAC), WAV (PCM), FLAC · 50 MiB · 15 min
             </span>
           </div>
           <div {...stylex.props(styles.importLink)}>

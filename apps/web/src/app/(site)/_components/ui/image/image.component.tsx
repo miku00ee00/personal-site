@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { ImageOff } from "lucide-react";
 import { useCallback, useState, type ComponentPropsWithoutRef } from "react";
 
-import { imageRatio } from "#modules/content/image.helper";
+import { imageFrame } from "#modules/content/document.helper";
 import { defaultDictionary } from "#modules/dictionary";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape } from "#site/design/tokens/layout.stylex";
@@ -273,7 +273,7 @@ export function Image({
         [styles.root, lightbox],
         framed ? styles.framed : styles.unframed,
         isFluid
-          ? styles.fluidSize(imageRatio(width, height))
+          ? styles.fluidSize(imageFrame(width, height).aspectRatio)
           : styles.fixedSize,
         styles.preview,
         xstyle,

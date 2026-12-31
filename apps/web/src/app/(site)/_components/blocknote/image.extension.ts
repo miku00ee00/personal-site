@@ -1,7 +1,7 @@
 import { defaultBlockSpecs } from "@blocknote/core";
 
 import { imageConfig } from "#modules/content/blocknote.schema";
-import { imageRatio } from "#modules/content/image.helper";
+import { imageFrame } from "#modules/content/document.helper";
 
 const base = defaultBlockSpecs.image;
 
@@ -17,11 +17,11 @@ const render: typeof base.implementation.render = function (block, editor) {
     image.height = height;
   }
   // Preserve the frame even if an external URL changes dimensions.
-  image.style.setProperty("--cms-image-ratio", imageRatio(width, height));
+  const frame = imageFrame(width, height);
+  image.style.setProperty("--cms-image-ratio", frame.aspectRatio);
   // BlockNote's fit-content wrapper collapses before the image loads.
   const wrapper = image.closest<HTMLElement>(".bn-file-block-content-wrapper");
-  if (wrapper && !block.props.previewWidth)
-    wrapper.style.width = width ? `${width}px` : "100%";
+  if (wrapper && !block.props.previewWidth) wrapper.style.width = frame.width;
   return view;
 };
 

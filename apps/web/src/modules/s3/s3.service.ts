@@ -1,7 +1,6 @@
 import "server-only";
 import {
   DeleteObjectCommand,
-  GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
@@ -14,6 +13,17 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import { Env } from "#env/env.layer";
+
+const request = <A>(
+  execute: (signal: AbortSignal) => Promise<A>,
+): Effect.Effect<A, Error> =>
+  Effect.tryPromise({
+    try: execute,
+    catch: (cause) =>
+      cause instanceof Error
+        ? cause
+        : new Error("S3 request failed.", { cause }),
+  });
 
 export class S3 extends Context.Service<S3>()("S3", {
   make: Effect.gen(function* () {
@@ -49,7 +59,7 @@ export class S3 extends Context.Service<S3>()("S3", {
         `${env.S3_PUBLIC_URL}/${key.split("/").map(encodeURIComponent).join("/")}`,
 
       headObject: (key: string) =>
-        S3.request((abortSignal) =>
+        request((abortSignal) =>
           client.send(new HeadObjectCommand(object(key)), { abortSignal }),
         ).pipe(
           Effect.catchIf(
@@ -61,7 +71,7 @@ export class S3 extends Context.Service<S3>()("S3", {
         ),
 
       listObjects: (prefix: string, cursor?: string, limit = 30) =>
-        S3.request((abortSignal) =>
+        request((abortSignal) =>
           client.send(
             new ListObjectsV2Command({
               Bucket: bucket,
@@ -74,32 +84,21 @@ export class S3 extends Context.Service<S3>()("S3", {
           ),
         ),
 
-      // A caller may reject an object by size before consuming its stream.
-      getObject: (key: string) =>
-        Effect.acquireRelease(
-          S3.request((abortSignal) =>
-            client.send(new GetObjectCommand(object(key)), { abortSignal }),
-          ),
-          ({ Body }) =>
-            Effect.sync(() => {
-              if (Body && "destroy" in Body) Body.destroy();
-            }),
-          { interruptible: true },
-        ),
-
       putObject: (
         key: string,
         body: Uint8Array,
         options: {
           contentType?: string;
           createOnly?: boolean;
+          metadata?: Record<string, string>;
         },
       ) =>
-        S3.request((abortSignal) =>
+        request((abortSignal) =>
           client.send(
             new PutObjectCommand({
               ...object(key),
               Body: body,
+              Metadata: options.metadata,
               ContentType: options.contentType,
               ContentLength: body.byteLength,
               IfNoneMatch: options.createOnly ? "*" : undefined,
@@ -109,47 +108,54 @@ export class S3 extends Context.Service<S3>()("S3", {
         ),
 
       deleteObject: (key: string) =>
-        S3.request((abortSignal) =>
+        request((abortSignal) =>
           client.send(new DeleteObjectCommand(object(key)), { abortSignal }),
         ),
 
-      deleteCreatedObject: (key: string, etag: string) =>
-        S3.request((abortSignal) =>
-          client.send(
-            new DeleteObjectCommand({ ...object(key), IfMatch: etag }),
-            { abortSignal },
-          ),
-        ),
+      signUpload: Effect.fn(function* (
+        key: string,
+        size: number,
+        type: string,
+        metadata?: Record<string, string>,
+      ) {
+        const headers: Record<string, string> = {
+          "content-type": type,
+          "if-none-match": "*",
+        };
+        let metadataBytes = 0;
+        for (const [name, value] of Object.entries(metadata ?? {})) {
+          const header = `x-amz-meta-${name}`;
+          metadataBytes += header.length + value.length;
+          headers[header] = value;
+        }
+        if (metadataBytes > 2048)
+          return yield* Effect.fail(
+            new Error("Object metadata exceeds 2 KiB."),
+          );
 
-      getSignedUploadUrl: (key: string, size: number, type: string) =>
-        S3.request(() =>
+        const names = new Set(Object.keys(headers));
+        const signedUrl = yield* request(() =>
           getSignedUrl(
             signer,
             new PutObjectCommand({
               ...object(key),
-              IfNoneMatch: "*",
+              IfNoneMatch: headers["if-none-match"],
               ContentLength: size,
+              Metadata: metadata,
               ContentType: type,
             }),
             {
               expiresIn: 15 * 60,
-              signableHeaders: new Set(["content-type", "if-none-match"]),
+              signableHeaders: names,
+              // Some S3 stores discard metadata passed in the query string.
+              unhoistableHeaders: names,
             },
           ),
-        ),
+        );
+        return { signedUrl, headers };
+      }),
     };
   }),
 }) {
-  private static readonly request = <A>(
-    execute: (signal: AbortSignal) => Promise<A>,
-  ): Effect.Effect<A, Error> =>
-    Effect.tryPromise({
-      try: execute,
-      catch: (cause) =>
-        cause instanceof Error
-          ? cause
-          : new Error("S3 request failed.", { cause }),
-    });
-
   static readonly layer = Layer.effect(this, this.make);
 }

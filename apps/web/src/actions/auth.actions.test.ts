@@ -408,8 +408,6 @@ describe("dashboard authentication", () => {
       await import("#dashboard/actions/passkey.actions");
     const { saveConfigs } =
       await import("#app/(site)/dashboard/home/_actions/config.actions");
-    const { importAudio } =
-      await import("#app/(site)/dashboard/home/_actions/audio.actions");
     const { loadLinkMetadata } =
       await import("#dashboard/actions/link-metadata.actions");
     const post =
@@ -431,7 +429,6 @@ describe("dashboard authentication", () => {
           type: "public-key",
         }),
       () => revokePasskey("invalid"),
-      () => importAudio("invalid"),
       () => saveConfigs({ site: {} }),
       () => loadLinkMetadata(""),
       () => post.queryPost(target.id),
@@ -442,11 +439,34 @@ describe("dashboard authentication", () => {
       () => thought.saveThought({ ...target, content: [] }),
       () => thought.deleteThought(target.id),
       () => thought.setThoughtStatus(target),
-      () => signObjectUpload({ name: "", size: 0, type: "" }),
+      () => signObjectUpload({ path: "", size: 0, type: "" }),
       () => createFolder("photos/"),
       () => deleteObject("../private"),
     ]) {
       await rejects(action, AuthError);
+    }
+  });
+
+  test("uses the same signed PUT for files and recordings", async () => {
+    const { signObjectUpload } = await import("#dashboard/actions/s3.actions");
+    await signIn();
+    for (const input of [
+      { path: "files/notes.txt", type: "text/plain", size: 5 },
+      {
+        path: "audio/id.wav",
+        type: "audio/wav",
+        size: 42,
+        metadata: { recording: "e30" },
+      },
+    ]) {
+      const { signedUrl, headers, url } = await signObjectUpload(input);
+      expect(url).toBe(`https://example.org/bucket/${input.path}`);
+      const signed = new URL(signedUrl).searchParams
+        .get("X-Amz-SignedHeaders")
+        ?.split(";");
+      expect(signed).toEqual(expect.arrayContaining(Object.keys(headers)));
+      expect(headers["content-type"]).toBe(input.type);
+      expect(headers["if-none-match"]).toBe("*");
     }
   });
 

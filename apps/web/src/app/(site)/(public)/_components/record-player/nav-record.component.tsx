@@ -108,7 +108,7 @@ export function NavRecord({
               compact
               audioRef={player.audioRef}
               playing={playing}
-              src={player.track.spectrumSrc}
+              sample={player.sampleSpectrum}
             />
           )}
         </span>

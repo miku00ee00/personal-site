@@ -1,5 +1,4 @@
 import type { BlockDocument } from "#modules/content/document.schema";
-import { documentImages } from "#modules/content/image.helper";
 
 // Use the editor's requests, including cross-origin images. A stalled host must not block saving.
 export const withImageSizes = async (
@@ -29,13 +28,19 @@ export const withImageSizes = async (
     clearTimeout(timeout);
   }
   const snapshot = structuredClone(content);
-  for (const { url, props } of documentImages(snapshot)) {
-    const image = images.get(url);
-    if (!image?.naturalWidth || !image.naturalHeight) continue;
-    Object.assign(props, {
-      intrinsicWidth: image.naturalWidth,
-      intrinsicHeight: image.naturalHeight,
-    });
-  }
+  const measure = (blocks: BlockDocument) => {
+    for (const { type, props, children } of blocks) {
+      if (children) measure(children);
+      if (type !== "image" || !props?.url || !/^https?:\/\//iu.test(props.url))
+        continue;
+      const image = images.get(props.url);
+      if (!image?.naturalWidth || !image.naturalHeight) continue;
+      Object.assign(props, {
+        intrinsicWidth: image.naturalWidth,
+        intrinsicHeight: image.naturalHeight,
+      });
+    }
+  };
+  measure(snapshot);
   return snapshot;
 };

@@ -83,10 +83,8 @@ Reserve `src/types/` for ambient declarations.
   checks in business logic.
   Terminal clients may call only terminal actions and shared auth actions.
 - Keep database access, S3 credentials and signing on the server. Use `getJson`
-  for fixed JSON endpoints and [`downloadBytes`](./apps/web/src/services/download.service.ts)
-  for user-supplied URLs so each redirect gets its own address check.
+  for fixed JSON endpoints.
 - Filter public posts and thoughts by `status = "show"`. Derive titles from
   the first top-level heading.
-- Store recordings and public metadata in S3. Keep private sources out of
-  manifests. Check import ownership atomically and publish all ready
-  recordings in ID order.
+- Store public metadata on the original S3 audio object. Keep source URLs
+  private. Use conditional writes and publish all ready recordings in ID order.

@@ -5,9 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.25.1",
   "dependencies": {
-    "drizzle-orm": "catalog:",
     "effect": "catalog:",
-    "sharp": "catalog:",
     "shiki": "catalog:",
     "zod": "catalog:"
   },

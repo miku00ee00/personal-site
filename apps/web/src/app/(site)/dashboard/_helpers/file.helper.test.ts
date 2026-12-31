@@ -6,7 +6,11 @@ import {
   folderPrefix,
   makeFilePath,
 } from "./file.helper";
-import { filePathSchema, folderMarkerSchema } from "./file.schema";
+import {
+  filePathSchema,
+  folderMarkerSchema,
+  objectUploadSchema,
+} from "./file.schema";
 
 test("isolates duplicate names and removes path separators", () => {
   const a = makeFilePath("a", "../my file.pdf");
@@ -56,4 +60,34 @@ test("folder markers include their slash in the S3 byte limit", () => {
   expect(folderMarkerSchema.safeParse(`${folder}a`).success).toBe(false);
   expect(folderMarkerSchema.safeParse("folder/").success).toBe(false);
   expect(folderMarkerSchema.safeParse("a\u0001b").success).toBe(false);
+});
+
+test("accepts plain files and optional ASCII object metadata", () => {
+  const file = { path: "files/旅行.txt", type: "text/plain", size: 0 };
+  expect(objectUploadSchema.parse(file)).toEqual(file);
+  const tagged = {
+    ...file,
+    path: "audio/track.flac",
+    metadata: { recording: "e30" },
+  };
+  expect(objectUploadSchema.parse(tagged)).toEqual(tagged);
+});
+
+test.each([
+  { path: "../key" },
+  { size: -1 },
+  { size: 1.5 },
+  { type: "text/plain\r\nfoo: bar" },
+  { metadata: { "invalid key": "foo" } },
+  { metadata: { key: "invalid\nvalue" } },
+  { metadata: { key: "非 ASCII" } },
+])("rejects invalid S3 upload fields %o", (fields) => {
+  expect(
+    objectUploadSchema.safeParse({
+      path: "file",
+      type: "text/plain",
+      size: 1,
+      ...fields,
+    }).success,
+  ).toBe(false);
 });

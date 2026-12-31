@@ -60,13 +60,12 @@ Rebuild after changing `NEXT_PUBLIC_APP_TIMEZONE`.
   Failed pool initialization retries on the next lookup. Queries are never replayed.
 - Use a dedicated S3 bucket supporting conditional PUT and DELETE. Allow
   public object reads and restrict listing and writes. Allow the site origin,
-  PUT, GET, HEAD, `Content-Type` and `If-None-Match` in CORS. Both the server
-  and browser must reach `S3_PUBLIC_URL`. Set `S3_PRESIGN_ENDPOINT` when
-  browser uploads need a different endpoint from the server.
+  PUT, GET, HEAD, `Content-Type`, `If-None-Match` and `x-amz-meta-*` in CORS.
+  Browsers must reach `S3_PUBLIC_URL`. Set `S3_PRESIGN_ENDPOINT` when browser
+  uploads need a different endpoint from the server.
 - Serve over HTTPS and preserve the public host and protocol. On every host,
   have a trusted proxy overwrite or strip incoming `x-vercel-ip-latitude`
-  and `x-vercel-ip-longitude` headers. Allow 300 seconds for audio imports,
-  including time to finish publishing after the 270-second preparation deadline.
+  and `x-vercel-ip-longitude` headers.
 - For Vercel metrics, enable Web Analytics and Speed Insights in the project.
 
 ### New installation
@@ -85,13 +84,12 @@ pnpm --dir apps/web run start
 Outside local Compose, `init` skips populated databases and `dev` is disabled.
 To add missing built-in tracks on an existing site, run
 `pnpm exec tsx --conditions=react-server scripts/sync-audio.ts` with all server settings.
-Check sign-in, article rendering, uploads, both tracks and an FFmpeg import.
+Check sign-in, article rendering, uploads, both tracks and a browser audio import.
 
 ### Upgrade checks
 
 - Preserve [serverExternalPackages](../apps/web/next.config.mts) for
-  Drizzle's Node.js transport, BlockNote's React context and FFmpeg binary lookup.
-  Verify `ffmpeg-static/ffmpeg` in the dashboard home page's production trace.
+  Drizzle's Node.js transport and BlockNote's React context.
 - Upgrade BlockNote packages together and run the [rendering tests](<../apps/web/src/app/(site)/_services/content/document-render.service.test.ts>).
   The jsdom override supports hosts without `require(esm)`. The [patch](../patches) enables DOM storage.
 - After Next.js upgrades, compare the terminal's `robots.txt` and `sitemap.xml`
@@ -117,31 +115,24 @@ on every instance and evict affected CDN objects, or redeploy with empty caches.
   page, metadata, JSON-LD, RSS and sitemap. Confirm hidden posts are inaccessible.
 - For thoughts, purge the thoughts tag. For settings, purge each changed
   `config:<key>`. Site settings also affect RSS and llms.txt.
-- For audio, purge `audio:library`. The admin library reads S3 directly.
-  Check public playback in a fresh session.
-
-### Image dimensions
-
-`just backfill-images` downloads referenced images, including those in drafts.
-Use `--refresh` for images replaced at the same URL. Back up before adding
-`--apply`. On a deployed site, use
-`pnpm exec tsx --conditions=react-server scripts/backfill-images.ts --apply`.
-Retry failed downloads or concurrent edits and [purge affected tags](#publishing-and-caches).
 
 ### Audio
 
-Imports publish independently of the homepage form. Keep the editor open
-until completion. For manual changes, pause writes. Upload the track,
-spectrum and optional captions before writing `audio/<id>/metadata.json`.
-Delete metadata last when removing a track. Check the admin library for
-missing files and correct ID order, then [refresh public caches](#publishing-and-caches).
+Import recordings from the homepage editor (MP3, M4A with AAC, PCM WAV or
+FLAC). Direct URLs must allow cross-origin reads. The browser uploads the
+original to `audio/<id>.<ext>` using the same signed PUT as other files.
+Only objects with valid `x-amz-meta-recording` metadata appear in the playlist.
+The header holds base64url-encoded UTF-8 JSON with `title`, `artist` and
+numeric `duration` in seconds. The public player and admin library read the
+playlist directly from S3. Reload the page to see changes.
+Playback uses Web Audio for live visualization.
 
 ## Privacy
 
 - Rotating `AUTH_TOKEN` invalidates sessions and leaves the passkey active.
   Development logs can contain the token. Redact them before sharing.
 - Anyone with an object URL can read the file, including draft uploads,
-  discarded originals and incomplete recordings. Deleting an upload can break published posts.
+  embedded audio tags, artwork and incomplete recordings. Deleting an upload can break published posts.
 - Link previews send URLs to Microlink. PlantUML sends diagram source to
   `www.plantuml.com`. Live weather sends approximate coordinates to Open-Meteo.
   Keep its [attribution](https://open-meteo.com/en/licence) and review the

@@ -3,9 +3,6 @@ import { useEffect, useRef, type RefObject } from "react";
 
 import { color } from "#site/design/tokens/color.stylex";
 
-import { useRecordSpectrum } from "./record-spectrum.hook";
-import { sampleSpectrum } from "./spectrum.helper";
-
 function makeSpokes(count: number) {
   return Array.from({ length: count }, (_, index) => {
     const angle = (index / count) * Math.PI * 2;
@@ -39,21 +36,20 @@ const styles = stylex.create({
 export function RecordSpectrum({
   audioRef,
   playing,
-  src,
+  sample,
   compact = false,
 }: Readonly<{
   audioRef: RefObject<HTMLAudioElement | null>;
   playing: boolean;
   compact?: boolean;
-  src: string;
+  sample: () => Float32Array | undefined;
 }>) {
-  const data = useRecordSpectrum(src);
   const pathRef = useRef<SVGPathElement>(null);
   useEffect(() => {
     const path = pathRef.current;
     if (!path) return;
     path.setAttribute("d", "");
-    if (!playing || !data) return;
+    if (!playing) return;
     const page = path.ownerDocument;
     let frame = 0;
     const draw = () => {
@@ -61,25 +57,21 @@ export function RecordSpectrum({
         path.setAttribute("d", "");
         return;
       }
-      if (audioRef.current?.muted || audioRef.current?.volume === 0) {
+      const audio = audioRef.current;
+      const frequencies =
+        audio && !audio.muted && audio.volume > 0 ? sample() : undefined;
+      if (!frequencies) {
         path.setAttribute("d", "");
         frame = requestAnimationFrame(draw);
         return;
       }
-      const frequencies = sampleSpectrum(
-        data,
-        audioRef.current?.currentTime ?? 0,
-      );
-      const volume = Math.sqrt(audioRef.current?.volume ?? 0);
-      const bass = Math.max(...frequencies.slice(0, 9));
+      let bass = 0;
+      for (let i = 0; i < 9; i++) bass = Math.max(bass, frequencies[i]);
       const spokes = compact ? iconSpokes : platterSpokes;
       const segments = spokes.map(({ x, y, frequency }) => {
         // Mirror the audible frequency range around the platter; silence draws no spokes.
-        const bin = Math.round(frequency * (data.bands - 1));
-        const amplitude = Math.min(
-          1,
-          (bass * 0.3 + (frequencies[bin] ?? 0) * 0.9) * volume * 1.5,
-        );
+        const bin = Math.round(frequency * (frequencies.length - 1));
+        const amplitude = Math.min(1, bass * 0.3 + frequencies[bin] * 0.9);
         if (amplitude < 0.035) return "";
         const outer =
           123 + (compact ? Math.sqrt(amplitude) * 52 : amplitude ** 1.5 * 34);
@@ -99,7 +91,7 @@ export function RecordSpectrum({
       path.setAttribute("d", "");
       page.removeEventListener("visibilitychange", restart);
     };
-  }, [audioRef, playing, data, compact]);
+  }, [audioRef, playing, sample, compact]);
   return (
     <svg
       viewBox="0 0 300 300"

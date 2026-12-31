@@ -1,18 +1,35 @@
 import { signObjectUpload } from "#dashboard/actions/s3.actions";
-import type { StoredFile } from "#dashboard/helpers/file.schema";
+import { makeFilePath } from "#dashboard/helpers/file.helper";
+import type { ObjectUpload, StoredFile } from "#dashboard/helpers/file.schema";
 import { getDocument } from "#modules/browser";
 
 import { compressImage } from "./image-compression.browser";
 
-const putSignedFile = async (file: File, url: string, type: string) => {
-  const response = await fetch(url, {
+export class UploadError extends Error {}
+
+export const uploadObject = async (
+  file: Blob,
+  options: Omit<ObjectUpload, "size">,
+) => {
+  const { signedUrl, headers, url } = await signObjectUpload({
+    ...options,
+    size: file.size,
+  });
+  const response = await fetch(signedUrl, {
     method: "PUT",
-    headers: { "Content-Type": type, "If-None-Match": "*" },
+    headers,
     body: file,
     credentials: "omit",
   });
-  if (!response.ok) throw new Error("Upload failed. Please try again.");
+  if (!response.ok) throw new UploadError("Upload failed. Please try again.");
+  return url;
 };
+
+const uploadPreparedFile = (file: File, folder?: string) =>
+  uploadObject(file, {
+    path: makeFilePath(crypto.randomUUID(), file.name, folder),
+    type: file.type || "application/octet-stream",
+  });
 
 export const uploadFile = async (input: File, folder?: string) =>
   uploadPreparedFile(await compressImage(input), folder);
@@ -37,17 +54,6 @@ export const uploadBlockFile = async (input: File) => {
   } finally {
     URL.revokeObjectURL(image.src);
   }
-};
-
-const uploadPreparedFile = async (file: File, folder?: string) => {
-  const { signedUrl, type, url } = await signObjectUpload({
-    folder,
-    name: file.name,
-    size: file.size,
-    type: file.type,
-  });
-  await putSignedFile(file, signedUrl, type);
-  return url;
 };
 
 // Browsers ignore the download attribute on cross-origin object URLs.

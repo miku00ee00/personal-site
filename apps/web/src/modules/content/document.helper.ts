@@ -41,3 +41,8 @@ export const documentTitle = (blocks: readonly CmsBlock[]): string => {
 
 export const countCharacters = (text: string) =>
   Array.from(text.replace(/\s/gu, "")).length;
+
+export const imageFrame = (width?: number, height?: number) => ({
+  width: width ? `${width}px` : "100%",
+  aspectRatio: width && height ? `${width} / ${height}` : "4 / 3",
+});

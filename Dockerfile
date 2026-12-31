@@ -14,7 +14,7 @@ RUN usermod -u "$DEV_UID" node \
     && chown -R node:node /workspace /home/node
 
 USER node
-ENV PATH=/home/node/.cargo/bin:$PATH FFMPEG_BIN=/usr/bin/ffmpeg CHROME_PATH=/usr/bin/chromium
+ENV PATH=/home/node/.cargo/bin:$PATH CHROME_PATH=/usr/bin/chromium
 RUN curl -fsSL https://sh.rustup.rs -o /tmp/rustup.sh \
     && sh /tmp/rustup.sh -y --profile minimal --component rustfmt,clippy --target wasm32-unknown-unknown
 

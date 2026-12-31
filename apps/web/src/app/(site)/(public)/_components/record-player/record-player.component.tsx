@@ -53,7 +53,7 @@ export function RecordPlayer() {
           <RecordSpectrum
             audioRef={player.audioRef}
             playing={playing}
-            src={player.track.spectrumSrc}
+            sample={player.sampleSpectrum}
           />
         )}
         <button

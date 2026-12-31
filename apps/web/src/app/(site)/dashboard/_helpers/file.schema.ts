@@ -18,6 +18,19 @@ export const folderMarkerSchema = filePathSchema
   .refine(fitsKey, "Invalid folder path.");
 export const folderSchema = z.union([z.literal(""), filePathSchema]);
 
+export const objectUploadSchema = z.strictObject({
+  path: filePathSchema,
+  size: z.int().nonnegative(),
+  type: z.string().regex(/^[\x20-\x7e]+$/),
+  metadata: z
+    .record(
+      z.string().regex(/^[a-z0-9-]+$/),
+      z.string().regex(/^[\x20-\x7e]*$/),
+    )
+    .optional(),
+});
+export type ObjectUpload = z.infer<typeof objectUploadSchema>;
+
 export type StoredFile = Readonly<{
   path: string;
   name: string;
