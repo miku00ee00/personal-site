@@ -5,95 +5,151 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
+  S3Client,
   S3ServiceException,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
-import { ENV } from "#env/env.node";
+import { Env } from "#env/env.layer";
 
-import { bucket, s3, uploadSigner } from "./s3.instance";
+export class S3 extends Context.Service<S3>()("S3", {
+  make: Effect.gen(function* () {
+    const env = yield* Env;
+    const acquireClient = (endpoint: string) =>
+      Effect.acquireRelease(
+        Effect.sync(
+          () =>
+            new S3Client({
+              endpoint,
+              region: env.S3_REGION,
+              forcePathStyle: env.S3_FORCE_PATH_STYLE,
+              credentials: {
+                accessKeyId: env.S3_ACCESS_KEY_ID,
+                secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+              },
+              requestChecksumCalculation: "WHEN_REQUIRED",
+            }),
+        ),
+        (client) => Effect.sync(() => client.destroy()),
+      );
 
-/**
- * Upload signatures expire after 15 minutes.
- */
-const SIGNED_URL_EXPIRES_IN = 15 * 60;
+    const bucket = env.S3_BUCKET;
+    const client = yield* acquireClient(env.S3_ENDPOINT);
+    const signer = env.S3_PRESIGN_ENDPOINT
+      ? yield* acquireClient(env.S3_PRESIGN_ENDPOINT)
+      : client;
 
-/**
- * Creates the parameters for an S3 object operation.
- */
-const objectParams = (key: string) => ({ Bucket: bucket, Key: key });
+    const object = (key: string) => ({ Bucket: bucket, Key: key });
 
-export const getPublicUrl = (key: string) =>
-  `${ENV.S3_PUBLIC_URL}/${key.split("/").map(encodeURIComponent).join("/")}`;
+    return {
+      getPublicUrl: (key: string) =>
+        `${env.S3_PUBLIC_URL}/${key.split("/").map(encodeURIComponent).join("/")}`,
 
-/**
- * Retrieves metadata for an object in the S3 bucket.
- * @returns The metadata for the object, or null if it doesn't exist.
- */
-export const headObject = async (key: string) => {
-  try {
-    return await s3.send(new HeadObjectCommand(objectParams(key)));
-  } catch (error) {
-    if (
-      error instanceof S3ServiceException &&
-      error.$metadata.httpStatusCode === 404
-    )
-      return null;
-    throw error;
-  }
-};
+      headObject: (key: string) =>
+        S3.request((abortSignal) =>
+          client.send(new HeadObjectCommand(object(key)), { abortSignal }),
+        ).pipe(
+          Effect.catchIf(
+            (error) =>
+              error instanceof S3ServiceException &&
+              error.$metadata.httpStatusCode === 404,
+            () => Effect.succeed(null),
+          ),
+        ),
 
-export const listObjects = (prefix: string, cursor?: string, limit = 30) =>
-  s3.send(
-    new ListObjectsV2Command({
-      Bucket: bucket,
-      Prefix: prefix,
-      Delimiter: "/",
-      MaxKeys: limit,
-      ContinuationToken: cursor,
-    }),
-  );
+      listObjects: (prefix: string, cursor?: string, limit = 30) =>
+        S3.request((abortSignal) =>
+          client.send(
+            new ListObjectsV2Command({
+              Bucket: bucket,
+              Prefix: prefix,
+              Delimiter: "/",
+              MaxKeys: limit,
+              ContinuationToken: cursor,
+            }),
+            { abortSignal },
+          ),
+        ),
 
-export const getObject = (key: string, signal?: AbortSignal) =>
-  s3.send(new GetObjectCommand(objectParams(key)), { abortSignal: signal });
+      // A caller may reject an object by size before consuming its stream.
+      getObject: (key: string) =>
+        Effect.acquireRelease(
+          S3.request((abortSignal) =>
+            client.send(new GetObjectCommand(object(key)), { abortSignal }),
+          ),
+          ({ Body }) =>
+            Effect.sync(() => {
+              if (Body && "destroy" in Body) Body.destroy();
+            }),
+          { interruptible: true },
+        ),
 
-export const putObject = (
-  key: string,
-  body: Uint8Array,
-  options: {
-    contentType?: string;
-    createOnly?: boolean;
-    signal?: AbortSignal;
-  },
-) =>
-  s3.send(
-    new PutObjectCommand({
-      ...objectParams(key),
-      Body: body,
-      ContentType: options.contentType,
-      ContentLength: body.byteLength,
-      IfNoneMatch: options.createOnly ? "*" : undefined,
-    }),
-    { abortSignal: options.signal },
-  );
+      putObject: (
+        key: string,
+        body: Uint8Array,
+        options: {
+          contentType?: string;
+          createOnly?: boolean;
+        },
+      ) =>
+        S3.request((abortSignal) =>
+          client.send(
+            new PutObjectCommand({
+              ...object(key),
+              Body: body,
+              ContentType: options.contentType,
+              ContentLength: body.byteLength,
+              IfNoneMatch: options.createOnly ? "*" : undefined,
+            }),
+            { abortSignal },
+          ),
+        ),
 
-export const deleteObject = (key: string) =>
-  s3.send(new DeleteObjectCommand(objectParams(key)));
+      deleteObject: (key: string) =>
+        S3.request((abortSignal) =>
+          client.send(new DeleteObjectCommand(object(key)), { abortSignal }),
+        ),
 
-export const getSignedUploadUrl = (key: string, size: number, type: string) =>
-  getSignedUrl(
-    uploadSigner,
-    new PutObjectCommand({
-      ...objectParams(key),
-      IfNoneMatch: "*",
-      ContentLength: size,
-      ContentType: type,
-    }),
-    {
-      expiresIn: SIGNED_URL_EXPIRES_IN,
-      signableHeaders: new Set(["content-type", "if-none-match"]),
-    },
-  );
+      deleteCreatedObject: (key: string, etag: string) =>
+        S3.request((abortSignal) =>
+          client.send(
+            new DeleteObjectCommand({ ...object(key), IfMatch: etag }),
+            { abortSignal },
+          ),
+        ),
 
-export const deleteCreatedObject = (key: string, etag: string) =>
-  s3.send(new DeleteObjectCommand({ ...objectParams(key), IfMatch: etag }));
+      getSignedUploadUrl: (key: string, size: number, type: string) =>
+        S3.request(() =>
+          getSignedUrl(
+            signer,
+            new PutObjectCommand({
+              ...object(key),
+              IfNoneMatch: "*",
+              ContentLength: size,
+              ContentType: type,
+            }),
+            {
+              expiresIn: 15 * 60,
+              signableHeaders: new Set(["content-type", "if-none-match"]),
+            },
+          ),
+        ),
+    };
+  }),
+}) {
+  private static readonly request = <A>(
+    execute: (signal: AbortSignal) => Promise<A>,
+  ): Effect.Effect<A, Error> =>
+    Effect.tryPromise({
+      try: execute,
+      catch: (cause) =>
+        cause instanceof Error
+          ? cause
+          : new Error("S3 request failed.", { cause }),
+    });
+
+  static readonly layer = Layer.effect(this, this.make);
+}

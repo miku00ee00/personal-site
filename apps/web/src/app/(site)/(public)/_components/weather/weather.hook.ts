@@ -10,7 +10,7 @@ import {
   isCurrent,
   weatherLifetime,
   type Weather,
-} from "../../_helpers/weather.schema";
+} from "../../_helpers/weather.helper";
 import {
   ambientEnabledAtom,
   ambientSettingsAtom,

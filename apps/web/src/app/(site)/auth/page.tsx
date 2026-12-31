@@ -4,7 +4,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { isValidSession } from "#/services/auth/session.service";
+import { isAuthed } from "#/services/auth/session.service";
+import { runApp } from "#modules/app.layer";
 import { defaultDictionary } from "#modules/dictionary";
 import { ROUTES } from "#modules/routes/routes.const";
 import { ThemeToggle } from "#site/components/theme/theme-toggle.component";
@@ -66,7 +67,7 @@ const styles = stylex.create({
 });
 
 const SignInPage = async () => {
-  if (await isValidSession()) redirect(ROUTES.DASHBOARD.POSTS);
+  if (await isAuthed.pipe(runApp)) redirect(ROUTES.DASHBOARD.POSTS);
   return (
     <div {...stylex.props(styles.layout)}>
       <header {...stylex.props(styles.toolbar)}>

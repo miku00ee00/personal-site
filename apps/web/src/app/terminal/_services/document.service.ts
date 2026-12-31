@@ -1,14 +1,15 @@
-import "server-only";
 import { and, eq } from "drizzle-orm";
-import { cacheTag } from "next/cache";
-import { z } from "zod";
+import "server-only";
+import * as Effect from "effect/Effect";
 
-import { db } from "#db/db.instance";
 import { posts, thoughts } from "#db/db.table";
-import { CACHE_TAGS } from "#modules/cache";
+import { Database } from "#modules/app.layer";
 import { documentTitle } from "#modules/content/document.helper";
 import type { DocumentResource } from "#modules/routes/terminal/location.helper";
-import { terminalMarkdown } from "#terminal/helpers/markdown.helper";
+import {
+  type MarkdownBlock,
+  terminalMarkdown,
+} from "#terminal/helpers/markdown.helper";
 
 export const thoughtTitle = (
   heading: string,
@@ -19,16 +20,13 @@ export const thoughtTitle = (
   excerpt.trim().split("\n")[0].slice(0, 100) ||
   published.slice(0, 10);
 
-export const queryTerminalDocument = async ({ type, id }: DocumentResource) => {
-  if (!z.uuid().safeParse(id).success) return null;
-  return queryDocument(type, id.toLowerCase());
-};
-
-const queryDocument = async (type: DocumentResource["type"], id: string) => {
-  "use cache";
-  cacheTag(type === "post" ? CACHE_TAGS.post(id) : CACHE_TAGS.thoughts);
+export const queryTerminalDocument = Effect.fn(function* ({
+  type,
+  id,
+}: DocumentResource) {
   const table = type === "post" ? posts : thoughts;
-  const rows = await db
+  const db = yield* Database;
+  const rows = yield* db
     .select({
       content: table.content,
       excerpt: table.excerpt,
@@ -47,8 +45,7 @@ const queryDocument = async (type: DocumentResource["type"], id: string) => {
         : thoughtTitle(heading, row.excerpt, row.published),
     blocks: terminalMarkdown(row.content),
   };
-};
+});
 
-export const terminalText = (
-  document: NonNullable<Awaited<ReturnType<typeof queryTerminalDocument>>>,
-) => document.blocks.map((block) => block.text).join("\n");
+export const terminalText = (blocks: readonly MarkdownBlock[]) =>
+  blocks.map((block) => block.text).join("\n");

@@ -1,24 +1,19 @@
-import "server-only";
 import { desc, eq, sql } from "drizzle-orm";
-import { cacheLife, cacheTag } from "next/cache";
+import "server-only";
+import * as Effect from "effect/Effect";
 
-import { db } from "#db/db.instance";
 import { posts, thoughts } from "#db/db.table";
 import { statistics } from "#db/db.view";
-import { CACHE_TAGS } from "#modules/cache";
+import { Database } from "#modules/app.layer";
 import type { CmsBlock } from "#modules/content/blocknote.schema";
 import { documentTitle } from "#modules/content/document.helper";
 import { createDirectory } from "#terminal/helpers/filesystem.helper";
 
 import { thoughtTitle } from "./document.service";
 
-export const queryDirectory = async () => {
-  "use cache";
-  // Counter snapshots age with the directory. The client refreshes them separately.
-  cacheLife({ revalidate: 10 * 60 });
-  cacheTag(CACHE_TAGS.posts, CACHE_TAGS.thoughts);
-
-  const [articles, notes, [stats]] = await db.batch(
+export const queryDirectory = Effect.gen(function* () {
+  const db = yield* Database;
+  const [articles, notes, [stats]] = yield* db.batch(
     [
       db
         .select({ id: posts.id, title: posts.title })
@@ -31,8 +26,8 @@ export const queryDirectory = async () => {
           published: thoughts.published_at,
           excerpt: thoughts.excerpt,
           heading: sql<CmsBlock | null>`jsonb_path_query_first(
-            ${thoughts.content}, '$[*] ? (@.type == "heading")'
-          ) - 'children'`,
+              ${thoughts.content}, '$[*] ? (@.type == "heading")'
+            ) - 'children'`,
         })
         .from(thoughts)
         .where(eq(thoughts.status, "show"))
@@ -56,4 +51,4 @@ export const queryDirectory = async () => {
     })),
   });
   return { files, stats };
-};
+});

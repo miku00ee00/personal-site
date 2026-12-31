@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { querySitemap } from "#/services/public-files.service";
+import { getSitemap } from "#app/_queries";
 
 export default function sitemap(): Promise<MetadataRoute.Sitemap> {
-  return querySitemap();
+  return getSitemap();
 }

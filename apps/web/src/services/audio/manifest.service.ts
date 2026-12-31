@@ -1,52 +1,75 @@
 import "server-only";
 import { NoSuchKey } from "@aws-sdk/client-s3";
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
 
+import { S3 } from "#modules/app.layer";
 import {
   audioIdSchema,
   manifestSchema,
   type AudioTrack,
 } from "#modules/audio/audio.schema";
-import { getObject, getPublicUrl, headObject, putObject } from "#s3/s3.service";
 
-export const putManifest = async (id: string, value: unknown) => {
-  const body = JSON.stringify(manifestSchema.parse(value));
-  await putObject(
-    `audio/${audioIdSchema.parse(id)}/metadata.json`,
-    new TextEncoder().encode(body),
-    { contentType: "application/json", createOnly: true },
+const manifestKey = (id: string) =>
+  Effect.try(() => `audio/${audioIdSchema.parse(id)}/metadata.json`);
+
+export const putManifest = Effect.fn(function* (id: string, value: unknown) {
+  const s3 = yield* S3;
+  const key = yield* manifestKey(id);
+  const body = yield* Effect.try(() =>
+    JSON.stringify(manifestSchema.parse(value)),
   );
-};
-
-export const readManifest = async (id: string) => {
-  const key = `audio/${audioIdSchema.parse(id)}/metadata.json`;
-  const object = await getObject(key).catch((error: unknown) => {
-    if (error instanceof NoSuchKey) return null;
-    throw error;
+  yield* s3.putObject(key, new TextEncoder().encode(body), {
+    contentType: "application/json",
+    createOnly: true,
   });
+});
+
+class InvalidManifest extends Data.TaggedError("InvalidManifest")<{
+  readonly id: string;
+}> {
+  override get message() {
+    return `Invalid manifest: ${this.id}`;
+  }
+}
+
+export const readManifest = Effect.fn(function* (id: string) {
+  const s3 = yield* S3;
+  const key = yield* manifestKey(id);
+  const object = yield* s3.getObject(key).pipe(
+    Effect.catchIf(
+      (error) => error instanceof NoSuchKey,
+      () => Effect.succeed(null),
+    ),
+  );
   if (!object) return null;
-  if (!object.Body || !object.ContentLength || object.ContentLength > 8192) {
-    if (object.Body && "destroy" in object.Body) object.Body.destroy();
-    return false;
-  }
-  const text = await object.Body.transformToString();
-  try {
-    return manifestSchema.parse(JSON.parse(text));
-  } catch {
-    return false;
-  }
-};
-export const readAsset = async (id: string): Promise<AudioTrack | null> => {
-  const manifest = await readManifest(id);
+  const { Body, ContentLength } = object;
+  if (!Body || !ContentLength || ContentLength > 8192)
+    return yield* new InvalidManifest({ id });
+  const text = yield* Effect.tryPromise(() => Body.transformToString());
+  return yield* Effect.try({
+    try: () => manifestSchema.parse(JSON.parse(text)),
+    catch: () => new InvalidManifest({ id }),
+  });
+}, Effect.scoped);
+
+export const readAsset = Effect.fn(function* (id: string) {
+  const manifest = yield* readManifest(id).pipe(
+    Effect.catchIf(
+      (error) => error instanceof InvalidManifest,
+      () => Effect.succeed(null),
+    ),
+  );
   if (!manifest) return null;
+  const s3 = yield* S3;
   const prefix = `audio/${id}/`;
   const track = prefix + manifest.file;
   const spectrum = `${prefix}spectrum.bin`;
   const description = `${prefix}description.vtt`;
-  const [media, data, captions] = await Promise.all([
-    headObject(track),
-    headObject(spectrum),
-    headObject(description),
-  ]);
+  const [media, data, captions] = yield* Effect.all(
+    [s3.headObject(track), s3.headObject(spectrum), s3.headObject(description)],
+    { concurrency: 3 },
+  );
   if (!media?.ContentLength || !data?.ContentLength) return null;
   const { title, artist, duration } = manifest;
   return {
@@ -54,8 +77,10 @@ export const readAsset = async (id: string): Promise<AudioTrack | null> => {
     title,
     artist,
     duration,
-    src: getPublicUrl(track),
-    spectrumSrc: getPublicUrl(spectrum),
-    descriptionSrc: captions?.ContentLength ? getPublicUrl(description) : null,
-  };
-};
+    src: s3.getPublicUrl(track),
+    spectrumSrc: s3.getPublicUrl(spectrum),
+    descriptionSrc: captions?.ContentLength
+      ? s3.getPublicUrl(description)
+      : null,
+  } satisfies AudioTrack;
+});

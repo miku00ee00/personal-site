@@ -1,62 +1,29 @@
 "use server";
-import { eq } from "drizzle-orm";
-import { updateTag } from "next/cache";
-import { z } from "zod";
 
-import { withAuth } from "#/services/auth/session.service";
-import { db } from "#db/db.instance";
+import * as Effect from "effect/Effect";
+
+import { requireAuth } from "#/services/auth/session.service";
+import {
+  deleteContent,
+  queryContent,
+  saveContent,
+  setContentStatus,
+} from "#dashboard/services/content.service";
 import { thoughts } from "#db/db.table";
-import { CACHE_TAGS } from "#modules/cache";
-import {
-  type StatusChange,
-  statusChangeSchema,
+import { runApp } from "#modules/app.layer";
+import type {
+  ContentInput,
+  StatusChange,
 } from "#modules/content/content.schema";
-import {
-  type ThoughtInput,
-  thoughtSaveSchema,
-} from "#modules/content/thought.schema";
 
-export const queryThought = withAuth(async (key: string) => {
-  const { id, content, status, published_at } = thoughts;
-  const rows = await db
-    .select({ id, content, status, published_at })
-    .from(thoughts)
-    .where(eq(id, z.uuid().parse(key)));
-  return rows.at(0);
-});
+export const queryThought = async (key: string) =>
+  requireAuth.pipe(Effect.andThen(queryContent(thoughts, key)), runApp);
 
-export const saveThought = withAuth(async (input: ThoughtInput) => {
-  const parsed = thoughtSaveSchema.safeParse(input);
-  if (!parsed.success)
-    return { error: parsed.error.issues[0]?.message ?? "Check your thought." };
-  const { id: key, ...values } = parsed.data;
-  const rows = key
-    ? await db
-        .update(thoughts)
-        .set(values)
-        .where(eq(thoughts.id, key))
-        .returning({ id: thoughts.id })
-    : await db.insert(thoughts).values(values).returning({ id: thoughts.id });
-  const id = rows.at(0)?.id;
-  if (id) {
-    updateTag(CACHE_TAGS.thoughts);
-  }
-  return { id };
-});
+export const saveThought = async (input: ContentInput) =>
+  requireAuth.pipe(Effect.andThen(saveContent(thoughts, input)), runApp);
 
-export const deleteThought = withAuth(async (key: string) => {
-  const id = z.uuid().parse(key);
-  await db.delete(thoughts).where(eq(thoughts.id, id));
-  updateTag(CACHE_TAGS.thoughts);
-});
+export const deleteThought = async (key: string) =>
+  requireAuth.pipe(Effect.andThen(deleteContent(thoughts, key)), runApp);
 
-export const setThoughtStatus = withAuth(async (input: StatusChange) => {
-  const { id, status } = statusChangeSchema.parse(input);
-  const rows = await db
-    .update(thoughts)
-    .set({ status })
-    .where(eq(thoughts.id, id))
-    .returning({ id: thoughts.id });
-  updateTag(CACHE_TAGS.thoughts);
-  return rows.length > 0;
-});
+export const setThoughtStatus = async (input: StatusChange) =>
+  requireAuth.pipe(Effect.andThen(setContentStatus(thoughts, input)), runApp);

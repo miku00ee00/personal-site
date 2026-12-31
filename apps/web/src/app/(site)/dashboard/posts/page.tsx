@@ -1,19 +1,27 @@
 import { desc } from "drizzle-orm";
+import * as Effect from "effect/Effect";
 
-import { requireAuth } from "#/services/auth/session.service";
-import { db } from "#db/db.instance";
+import { requireAuthOrRedirect } from "#/services/auth/session.service";
 import { posts } from "#db/db.table";
+import { Database, runApp } from "#modules/app.layer";
 
 import Posts from "./page.client";
 
 export const metadata = { title: "Posts" };
 
 export default async function Page() {
-  await requireAuth("redirect");
   const { id, title, status, published_at } = posts;
-  const items = await db
-    .select({ id, title, status, published_at })
-    .from(posts)
-    .orderBy(desc(published_at), id);
+  const items = await requireAuthOrRedirect.pipe(
+    Effect.andThen(
+      Effect.gen(function* () {
+        const db = yield* Database;
+        return yield* db
+          .select({ id, title, status, published_at })
+          .from(posts)
+          .orderBy(desc(published_at), id);
+      }),
+    ),
+    runApp,
+  );
   return <Posts items={items} />;
 }

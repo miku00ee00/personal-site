@@ -8,5 +8,3 @@ export const passkeySchema = z.object({
   public_key: z.base64url(),
   counter: z.int().nonnegative(),
 });
-
-export type PasskeyConfig = z.infer<typeof passkeySchema>;

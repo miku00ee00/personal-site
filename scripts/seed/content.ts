@@ -1,10 +1,10 @@
-import { CONFIG_KEYS, configsSchema } from "#modules/config";
+import { SITE, LIKES, VISITS, configsSchema } from "#modules/config";
 import type { CmsBlock } from "#modules/content/blocknote.schema";
-import { type PostInput, postSaveSchema } from "#modules/content/post.schema";
 import {
-  type ThoughtInput,
-  thoughtSaveSchema,
-} from "#modules/content/thought.schema";
+  type ContentInput,
+  contentSaveSchema,
+} from "#modules/content/content.schema";
+import { type PostInput, postSaveSchema } from "#modules/content/post.schema";
 
 export type Dataset = "init" | "dev";
 type PublicUrl = (key: string) => string;
@@ -36,8 +36,8 @@ const thought = (
   n: number,
   published_at: string,
   body: string | CmsBlock[],
-  status: ThoughtInput["status"] = "show",
-): ThoughtInput => ({
+  status: ContentInput["status"] = "show",
+): ContentInput => ({
   id: n === 1 ? "9e31da1e-723a-4e08-9801-7abd5eea8055" : id(2, n),
   published_at,
   status,
@@ -453,9 +453,9 @@ export const dataset = (mode: Dataset, url: PublicUrl) => {
   const settings = configsSchema.parse(
     dev
       ? {
-          [CONFIG_KEYS.LIKES]: 9999,
-          [CONFIG_KEYS.VISITS]: 1234567,
-          [CONFIG_KEYS.SITE]: {
+          [LIKES]: 9999,
+          [VISITS]: 1234567,
+          [SITE]: {
             introduction:
               "I keep a notebook for long walks and a second one for very small programs. Lately the two have been trading places. A train timetable becomes a table in a post, and a few lines of code find their way into a note about dinner. Most of what you see here started in the margin of one of those books.",
             links: {
@@ -474,7 +474,7 @@ export const dataset = (mode: Dataset, url: PublicUrl) => {
       postSaveSchema.parse(row),
     ),
     thoughts: [...initialThoughts, ...(dev ? sampleThoughts : [])].map((row) =>
-      thoughtSaveSchema.parse(row),
+      contentSaveSchema.parse(row),
     ),
   };
 };

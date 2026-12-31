@@ -3,9 +3,11 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 import { ServerBlockNoteEditor } from "@blocknote/server-util";
+import * as Effect from "effect/Effect";
 import { describe, expect, test, vi } from "vitest";
 
 import { getDocument } from "#modules/browser";
+import type { BlockDocument } from "#modules/content/document.schema";
 import { activateCodeControl } from "#site/components/blocknote/code-controls.browser";
 
 vi.doMock("server-only", () => ({}));
@@ -48,8 +50,11 @@ vi.doMock("#site/components/blocknote/code-block.style", () => ({
     ].map((name) => [name, {}]),
   ),
 }));
-const { renderDocument, renderArticleDocument } =
-  await import("./document-render.service");
+const renderer = await import("./document-render.service");
+const renderDocument = (document: BlockDocument) =>
+  Effect.runPromise(renderer.renderDocument(document));
+const renderArticleDocument = (document: BlockDocument) =>
+  Effect.runPromise(renderer.renderArticleDocument(document));
 
 test("loads the document renderer with Lambda's native Node module restrictions", async () => {
   const program = `

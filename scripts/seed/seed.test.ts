@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { CONFIG_KEYS } from "#modules/config";
+import { LIKES, VISITS, PASSKEY } from "#modules/config";
 
 import { dataset } from "./content";
 import { seedTarget } from "./target";
@@ -42,9 +42,9 @@ await test("initial content is public and carries over to the development set", 
     [4, 6, 12, 20],
   );
   for (const data of [init, dev]) {
-    assert.ok(data.configs.every((row) => row.key !== CONFIG_KEYS.PASSKEY));
+    assert.ok(data.configs.every((row) => row.key !== PASSKEY));
   }
-  for (const key of [CONFIG_KEYS.LIKES, CONFIG_KEYS.VISITS]) {
+  for (const key of [LIKES, VISITS]) {
     assert.equal(init.configs.find((row) => row.key === key)?.value, 0);
   }
   assert.ok(

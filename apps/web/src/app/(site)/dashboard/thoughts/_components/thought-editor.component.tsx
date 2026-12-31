@@ -3,11 +3,11 @@ import {
   useContentEditor,
   type EditorProps,
 } from "#dashboard/components/content/editor/content-editor.hook";
-import type { ThoughtInput } from "#modules/content/thought.schema";
+import type { ContentInput } from "#modules/content/content.schema";
 
 import { queryThought, saveThought } from "../_actions/thought.actions";
 
-const createThoughtDraft = (): ThoughtInput => ({
+const createThoughtDraft = (): ContentInput => ({
   content: [],
   status: "hide",
   published_at: new Date().toISOString(),

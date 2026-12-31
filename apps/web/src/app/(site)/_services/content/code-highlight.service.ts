@@ -1,4 +1,5 @@
 import "server-only";
+import * as Effect from "effect/Effect";
 import {
   bundledLanguages,
   bundledLanguagesInfo,
@@ -22,20 +23,25 @@ export const codeLanguageName = (language: string) => {
   return languageNames.get(id) ?? language;
 };
 
-let highlighter: ReturnType<typeof createHighlighter> | undefined;
+// The document renderer serializes exports, including highlighter initialization.
+let highlighter: Awaited<ReturnType<typeof createHighlighter>> | undefined;
 
 // Published articles retain every language, including those outside the editor preset.
-export const highlightCode = async (source: string, language: string) => {
-  highlighter ??= createHighlighter({
-    themes: [createCssVariablesTheme({ name: "site" })],
-    langs: [],
-  });
-  const instance = await highlighter;
+export const highlightCode = Effect.fn(function* (
+  source: string,
+  language: string,
+) {
+  const instance = (highlighter ??= yield* Effect.tryPromise(() =>
+    createHighlighter({
+      themes: [createCssVariablesTheme({ name: "site" })],
+      langs: [],
+    }),
+  ));
   const id = language.toLowerCase();
   const grammar = grammars.get(id);
-  if (grammar) await instance.loadLanguage(grammar);
+  if (grammar) yield* Effect.tryPromise(() => instance.loadLanguage(grammar));
   return instance.codeToHtml(source, {
     lang: grammar ? id : "text",
     theme: "site",
   });
-};
+});

@@ -1,7 +1,9 @@
 "use server";
+import * as Effect from "effect/Effect";
 import { z } from "zod";
 
-import { withAuth } from "#/services/auth/session.service";
+import { requireAuth } from "#/services/auth/session.service";
+import { getJson, runApp } from "#modules/app.layer";
 import {
   linkMetadataSchema,
   webUrlSchema,
@@ -18,24 +20,35 @@ const responseSchema = z.object({
   }),
 });
 
-export const loadLinkMetadata = withAuth(async (input: string) => {
-  const url = webUrlSchema.parse(input);
-  const endpoint = new URL("https://api.microlink.io/");
-  endpoint.searchParams.set("url", url);
-  const response = await fetch(endpoint, {
-    signal: AbortSignal.timeout(12000),
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error("Link metadata is unavailable.");
-  const { data } = responseSchema.parse(await response.json());
-  return linkMetadataSchema.parse({
-    url,
-    title: (data.title ?? "").slice(0, 500),
-    description: (data.description ?? "").slice(0, 2000),
-    siteName: (data.publisher ?? "").slice(0, 200),
-    image: webUrlSchema.safeParse(data.image?.url).success
-      ? data.image?.url
-      : "",
-    icon: webUrlSchema.safeParse(data.logo?.url).success ? data.logo?.url : "",
-  });
-});
+export const loadLinkMetadata = async (input: string) =>
+  requireAuth.pipe(
+    Effect.andThen(
+      Effect.gen(function* () {
+        const url = yield* Effect.try(() => webUrlSchema.parse(input));
+        const body = yield* getJson(
+          "https://api.microlink.io/",
+          { url },
+          { cache: "no-store" },
+        ).pipe(
+          Effect.timeout("12 seconds"),
+          Effect.mapError(() => new Error("Link metadata is unavailable.")),
+        );
+        const { data } = yield* Effect.try(() => responseSchema.parse(body));
+        return yield* Effect.try(() =>
+          linkMetadataSchema.parse({
+            url,
+            title: (data.title ?? "").slice(0, 500),
+            description: (data.description ?? "").slice(0, 2000),
+            siteName: (data.publisher ?? "").slice(0, 200),
+            image: webUrlSchema.safeParse(data.image?.url).success
+              ? data.image?.url
+              : "",
+            icon: webUrlSchema.safeParse(data.logo?.url).success
+              ? data.logo?.url
+              : "",
+          }),
+        );
+      }),
+    ),
+    runApp,
+  );

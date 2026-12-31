@@ -1,12 +1,13 @@
 import * as stylex from "@stylexjs/stylex";
 import { and, eq } from "drizzle-orm";
+import * as Effect from "effect/Effect";
 import { cacheTag } from "next/cache";
 import { notFound } from "next/navigation";
 import type { BlogPosting, WithContext } from "schema-dts";
 import { z } from "zod";
 
-import { db } from "#db/db.instance";
 import { posts } from "#db/db.table";
+import { Database, runApp } from "#modules/app.layer";
 import { CACHE_TAGS } from "#modules/cache";
 import { ROUTES } from "#modules/routes/routes.const";
 import {
@@ -17,7 +18,7 @@ import {
 import { articleStyles } from "#site/components/blocknote/article.style";
 import { DocumentView } from "#site/components/blocknote/document-view.component";
 import { formatTime } from "#site/helpers/time/date.helper";
-import { renderCachedArticle } from "#site/services/content/document-cache.service";
+import { renderArticleDocument } from "#site/services/content/document-render.service";
 
 import { JsonLd } from "../../_components/json-ld.component";
 import { ContentShell } from "../../_components/layout/content-shell.component";
@@ -36,12 +37,16 @@ const queryPost = async (postId: string) => {
   cacheTag(CACHE_TAGS.post(postId));
 
   const { id, title, published_at, excerpt, content, status } = posts;
-  const rows = await db
-    .select({ id, title, published_at, excerpt, content })
-    .from(posts)
-    .where(and(eq(id, postId), eq(status, "show")));
+  const post = await Effect.gen(function* () {
+    const db = yield* Database;
+    const rows = yield* db
+      .select({ id, title, published_at, excerpt, content })
+      .from(posts)
+      .where(and(eq(id, postId), eq(status, "show")));
+    return rows.at(0);
+  }).pipe(runApp);
 
-  return rows.at(0) ?? notFound();
+  return post ?? notFound();
 };
 
 export const generateMetadata = async ({ params }: Props) => {
@@ -72,7 +77,9 @@ export default async function Page({ params }: Props) {
     url: siteUrl(ROUTES.POST(post.id)),
     datePublished: post.published_at,
   } satisfies WithContext<BlogPosting>;
-  const { html, headings } = await renderCachedArticle(post.content);
+  const { html, headings } = await renderArticleDocument(post.content).pipe(
+    runApp,
+  );
   return (
     <div {...stylex.props(headings.length > 0 && tocStyles.layout)}>
       <ContentShell as="article" id="post-article">

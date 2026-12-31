@@ -1,9 +1,11 @@
 import * as stylex from "@stylexjs/stylex";
+import * as Effect from "effect/Effect";
 
-import { isValidSession } from "#/services/auth/session.service";
+import { isAuthed } from "#/services/auth/session.service";
+import { readFile } from "#app/terminal/_queries";
+import { runApp } from "#modules/app.layer";
 import { ROUTES } from "#modules/routes/routes.const";
 import { common } from "#terminal/design/common.style";
-import { readFile } from "#terminal/services/file.service";
 
 import { InlineImage } from "../_components/inline-image.component";
 import { Markdown } from "../_components/markdown.component";
@@ -12,12 +14,15 @@ import Less, { Preferences } from "./page.client";
 type Props = Readonly<{ params: Promise<{ file: string[] }> }>;
 
 export default async function Page({ params }: Props) {
-  const [{ file: segments }, authenticated] = await Promise.all([
-    params,
-    isValidSession(),
-  ]);
-  const path = segments.join("/");
-  const file = await readFile(path, authenticated);
+  const { path, file, authenticated } = await Effect.gen(function* () {
+    const [{ file: segments }, authenticated] = yield* Effect.all(
+      [Effect.promise(() => params), isAuthed],
+      { concurrency: 2 },
+    );
+    const path = segments.join("/");
+    const file = yield* readFile(path, authenticated);
+    return { path, file, authenticated };
+  }).pipe(runApp);
   switch (file.kind) {
     case "markdown":
       return (

@@ -6,6 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import ffmpeg from "ffmpeg-static";
 import { parseFile } from "music-metadata";
 
@@ -14,19 +17,15 @@ import {
   analyzeAudio,
 } from "#/services/audio/audio-analysis.helper";
 import { putManifest } from "#/services/audio/manifest.service";
-import { downloadBytes, DownloadError } from "#/services/download.service";
+import { downloadBytes } from "#/services/download.service";
 import { displayFileName } from "#dashboard/helpers/file.helper";
-import { ENV } from "#env/env.node";
-import {
-  type AudioTrack,
-  MAX_AUDIO_SECONDS,
-} from "#modules/audio/audio.schema";
-import { deleteCreatedObject, putObject, headObject } from "#s3/s3.service";
+import { S3 } from "#modules/app.layer";
+import { MAX_AUDIO_SECONDS } from "#modules/audio/audio.schema";
 
 const execute = promisify(execFile);
 
-const titleFromUpload = (url: string) => {
-  if (!url.startsWith(`${ENV.S3_PUBLIC_URL}/uploads/`)) return "";
+const titleFromUpload = (url: string, prefix: string) => {
+  if (!url.startsWith(prefix)) return "";
   const filename = new URL(url).pathname.split("/").at(-1) ?? "";
   try {
     return displayFileName(decodeURIComponent(filename)).replace(
@@ -38,8 +37,10 @@ const titleFromUpload = (url: string) => {
   }
 };
 
-const transcode = async (directory: string, signal: AbortSignal) => {
-  if (!ffmpeg) throw new Error("The audio decoder is not installed.");
+const transcode = Effect.fn(function* (directory: string) {
+  const decoder = ffmpeg;
+  if (!decoder)
+    return yield* Effect.fail(new Error("The audio decoder is not installed."));
   const playback = join(directory, "track.mp3");
   const pcm = join(directory, "analysis.pcm");
   const options = [
@@ -49,125 +50,154 @@ const transcode = async (directory: string, signal: AbortSignal) => {
     "-protocol_whitelist",
     "file,pipe",
   ];
-  await execute(
-    ffmpeg,
-    [
-      ...options,
-      "-i",
-      join(directory, "source"),
-      "-vn",
-      "-map",
-      "0:a:0",
-      "-t",
-      String(MAX_AUDIO_SECONDS),
-      "-codec:a",
-      "libmp3lame",
-      "-b:a",
-      "192k",
-      playback,
-    ],
-    { signal },
+  const run = (args: string[]) =>
+    Effect.tryPromise((signal) =>
+      execute(decoder, [...options, ...args], { signal }),
+    );
+  yield* run([
+    "-i",
+    join(directory, "source"),
+    "-vn",
+    "-map",
+    "0:a:0",
+    "-t",
+    String(MAX_AUDIO_SECONDS),
+    "-codec:a",
+    "libmp3lame",
+    "-b:a",
+    "192k",
+    playback,
+  ]);
+  yield* run([
+    "-i",
+    playback,
+    "-ac",
+    "1",
+    "-ar",
+    String(ANALYSIS_SAMPLE_RATE),
+    "-f",
+    "s16le",
+    pcm,
+  ]);
+  const { format } = yield* Effect.tryPromise(() =>
+    parseFile(playback, { duration: true }),
   );
-  await execute(
-    ffmpeg,
-    [
-      ...options,
-      "-i",
-      playback,
-      "-ac",
-      "1",
-      "-ar",
-      String(ANALYSIS_SAMPLE_RATE),
-      "-f",
-      "s16le",
-      pcm,
-    ],
-    { signal },
-  );
-  const { format } = await parseFile(playback, { duration: true });
   if (!format.duration)
-    throw new Error("Cannot determine the recording duration.");
-  const samples = await readFile(pcm);
-  signal.throwIfAborted();
+    return yield* Effect.fail(
+      new Error("Cannot determine the recording duration."),
+    );
+  const [samples, bytes] = yield* Effect.all(
+    [
+      Effect.tryPromise((signal) => readFile(pcm, { signal })),
+      Effect.tryPromise((signal) => readFile(playback, { signal })),
+    ],
+    { concurrency: 2 },
+  );
   return {
     duration: Math.min(format.duration, MAX_AUDIO_SECONDS),
-    playback: await readFile(playback),
+    playback: bytes,
     spectrum: analyzeAudio(samples),
   };
-};
+});
 
-export const publishRecording = async (
-  playback: Uint8Array,
-  spectrum: Uint8Array,
-  signal: AbortSignal,
-  details: Pick<AudioTrack, "title" | "artist" | "duration">,
-) => {
-  const id = randomUUID();
-  const uploaded: { key: string; etag: string }[] = [];
-  try {
-    const playbackPath = `${id}/track.mp3`;
-    const spectrumPath = `${id}/spectrum.bin`;
-    const upload = async (
-      path: string,
-      bytes: Uint8Array,
-      contentType: string,
-    ) => {
-      const key = `audio/${path}`;
-      const { ETag } = await putObject(key, bytes, {
-        contentType,
-        signal,
-        createOnly: true,
-      });
-      if (!ETag) throw new Error("Missing upload ETag.");
-      uploaded.push({ key, etag: ETag });
-    };
+export class InvalidAudio extends Data.TaggedError("InvalidAudio")<{
+  readonly message: string;
+}> {}
 
-    // Conditional creation of the playback file claims this ID.
-    if (await headObject(`audio/${id}/metadata.json`))
-      throw new Error("Recording already exists.");
-    await upload(playbackPath, playback, "audio/mpeg");
-    await upload(spectrumPath, spectrum, "application/octet-stream");
-    await putManifest(id, { ...details, file: "track.mp3" });
-    return id;
-  } catch (error) {
-    await Promise.allSettled(
-      uploaded.map(({ key, etag }) => deleteCreatedObject(key, etag)),
-    );
-    throw error;
-  }
-};
-export const importAudioFromUrl = async (url: string) => {
-  const signal = AbortSignal.timeout(270_000);
-  const directory = await mkdtemp(join(tmpdir(), "desk-audio-"));
-  try {
-    const source = join(directory, "source");
-    await writeFile(source, await downloadBytes(url), { signal });
-    const { common, format } = await parseFile(source, { duration: true });
-    if (!["MPEG", "MPEG-4", "WAVE", "FLAC"].includes(format.container ?? ""))
-      return "Choose an MP3, M4A, WAV, or FLAC recording.";
-    if (!format.duration || format.duration > MAX_AUDIO_SECONDS)
-      return "Audio must be 15 minutes or shorter.";
+const prepareRecording = Effect.fn(function* (url: string) {
+  const bytes = yield* downloadBytes(url);
+  const directory = yield* Effect.acquireRelease(
+    Effect.tryPromise(() => mkdtemp(join(tmpdir(), "desk-audio-"))),
+    (path) =>
+      Effect.tryPromise(() => rm(path, { recursive: true, force: true })).pipe(
+        Effect.catch((error) =>
+          Effect.logError("Could not remove audio workspace.", error),
+        ),
+      ),
+  );
+  const source = join(directory, "source");
+  yield* Effect.tryPromise((signal) => writeFile(source, bytes, { signal }));
+  const { common, format } = yield* Effect.tryPromise(() =>
+    parseFile(source, { duration: true }),
+  );
+  if (!["MPEG", "MPEG-4", "WAVE", "FLAC"].includes(format.container ?? ""))
+    return yield* new InvalidAudio({
+      message: "Choose an MP3, M4A, WAV, or FLAC recording.",
+    });
+  if (!format.duration || format.duration > MAX_AUDIO_SECONDS)
+    return yield* new InvalidAudio({
+      message: "Audio must be 15 minutes or shorter.",
+    });
 
-    const { duration, playback, spectrum } = await transcode(directory, signal);
-    await publishRecording(playback, spectrum, signal, {
+  const { duration, playback, spectrum } = yield* transcode(directory);
+  const s3 = yield* S3;
+  return {
+    playback,
+    spectrum,
+    manifest: {
       title: (
         common.title?.trim() ||
-        titleFromUpload(url) ||
+        titleFromUpload(url, s3.getPublicUrl("uploads/")) ||
         "Untitled recording"
       ).slice(0, 200),
       artist: (common.artist ?? "").slice(0, 200),
       duration,
-    });
-  } catch (error) {
-    if (error instanceof DownloadError) return error.message;
-    if (
-      signal.aborted ||
-      (error instanceof Error && error.name === "TimeoutError")
-    )
-      return "Audio import timed out. Please try again.";
-    console.error("Audio import failed.", error);
-    return "Audio import failed. Check the file or URL and try again.";
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
-};
+      file: "track.mp3",
+    },
+  };
+}, Effect.scoped);
+
+type Recording = Effect.Success<ReturnType<typeof prepareRecording>>;
+
+const stageRecording = Effect.fn(function* ({
+  playback,
+  spectrum,
+  manifest,
+}: Recording) {
+  const s3 = yield* S3;
+  const id = randomUUID();
+  const upload = (file: string, bytes: Uint8Array, contentType: string) => {
+    const key = `audio/${id}/${file}`;
+    // Only undo writes we still own if publication fails.
+    return Effect.acquireRelease(
+      s3.putObject(key, bytes, { contentType, createOnly: true }),
+      ({ ETag }, exit) =>
+        Exit.isFailure(exit) && ETag
+          ? Effect.ignore(s3.deleteCreatedObject(key, ETag))
+          : Effect.void,
+      { interruptible: true },
+    ).pipe(
+      Effect.flatMap(({ ETag }) =>
+        ETag ? Effect.void : Effect.fail(new Error("Missing upload ETag.")),
+      ),
+    );
+  };
+
+  // Conditional creation of the playback file claims this ID.
+  if (yield* s3.headObject(`audio/${id}/metadata.json`))
+    return yield* Effect.fail(new Error("Recording already exists."));
+  yield* upload("track.mp3", playback, "audio/mpeg");
+  yield* upload("spectrum.bin", spectrum, "application/octet-stream");
+  return { id, manifest };
+});
+
+// Keep rollback in scope through the final conditional write. Once it starts,
+// wait for its outcome so interruption cannot delete a published track.
+export const publishRecording = <E, R>(
+  prepare: Effect.Effect<Recording, E, R>,
+) =>
+  Effect.uninterruptibleMask((restore) =>
+    Effect.gen(function* () {
+      const { id, manifest } = yield* restore(
+        prepare.pipe(
+          Effect.flatMap(stageRecording),
+          Effect.timeout("270 seconds"),
+        ),
+      );
+      yield* putManifest(id, manifest);
+      return id;
+    }).pipe(Effect.scoped),
+  );
+
+export const importAudioFromUrl = (url: string) =>
+  publishRecording(prepareRecording(url));

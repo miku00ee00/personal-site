@@ -1,11 +1,15 @@
 import "server-only";
 import { createHash } from "node:crypto";
 
+import * as Clock from "effect/Clock";
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
-import { ENV } from "#env/env.node";
+import { Env } from "#modules/app.layer";
 import { defaultDictionary } from "#modules/dictionary";
 import { ROUTES } from "#modules/routes/routes.const";
 
@@ -14,69 +18,75 @@ const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const ISSUER = "personal-site";
 const AUDIENCE = "dashboard";
 const SUBJECT = "user";
-const SIGNING_KEY = createHash("sha256")
-  .update(`${ISSUER}:auth-session:${ENV.AUTH_TOKEN}`)
-  .digest();
+const signingKey = (token: string) =>
+  createHash("sha256").update(`${ISSUER}:auth-session:${token}`).digest();
 
-export const isValidSession = async () => {
-  const value = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!value) return false;
-  try {
-    await jwtVerify(value, SIGNING_KEY, {
-      algorithms: ["HS256"],
-      issuer: ISSUER,
-      audience: AUDIENCE,
-      subject: SUBJECT,
-      maxTokenAge: SESSION_SECONDS,
-      requiredClaims: ["iat", "exp"],
-    });
-    return true;
-  } catch {
-    return false;
-  }
-};
+// Resolve the cookie store in the current request, never in a shared layer.
+const cookieStore = Effect.promise(() => cookies());
 
-export class AuthError extends Error {
-  constructor() {
-    super(defaultDictionary.sessionExpired);
+export class AuthError extends Data.TaggedError("AuthError") {
+  override get message() {
+    return defaultDictionary.sessionExpired;
   }
 }
 
-export const requireAuth = async (onFailure: "throw" | "redirect") => {
-  if (await isValidSession()) return;
-  if (onFailure === "redirect") redirect(ROUTES.AUTH);
-  throw new AuthError();
-};
+// Reuse verification only within the same server render and token lifetime.
+const verifyToken = cache((value: string, token: string, second: number) =>
+  jwtVerify(value, signingKey(token), {
+    algorithms: ["HS256"],
+    issuer: ISSUER,
+    audience: AUDIENCE,
+    subject: SUBJECT,
+    maxTokenAge: SESSION_SECONDS,
+    requiredClaims: ["iat", "exp"],
+    currentDate: new Date(second * 1000),
+  }),
+);
 
-export const withAuth =
-  <Args extends unknown[], T>(action: (...args: Args) => Promise<T>) =>
-  async (...args: Args) => {
-    await requireAuth("throw");
-    return action(...args);
-  };
+export const isAuthed = Effect.gen(function* () {
+  const store = yield* cookieStore;
+  const value = store.get(SESSION_COOKIE)?.value;
+  if (!value) return false;
+  const env = yield* Env;
+  const now = yield* Clock.currentTimeMillis;
+  return yield* Effect.tryPromise(() =>
+    verifyToken(value, env.AUTH_TOKEN, Math.floor(now / 1000)),
+  ).pipe(Effect.isSuccess);
+});
 
-export const startSession = async () => {
-  const now = new Date();
-  const issuedAt = Math.floor(now.getTime() / 1000);
-  const cookiesStore = await cookies();
-  const jwt = await new SignJWT({})
-    .setProtectedHeader({ alg: "HS256" })
-    .setSubject(SUBJECT)
-    .setIssuer(ISSUER)
-    .setAudience(AUDIENCE)
-    .setIssuedAt(issuedAt)
-    .setExpirationTime(issuedAt + SESSION_SECONDS)
-    .sign(SIGNING_KEY);
+export const requireAuth = isAuthed.pipe(
+  Effect.filterOrFail(Boolean, () => new AuthError()),
+  Effect.asVoid,
+);
 
-  cookiesStore.set(SESSION_COOKIE, jwt, {
+export const requireAuthOrRedirect = requireAuth.pipe(
+  Effect.catchTag("AuthError", () => Effect.sync(() => redirect(ROUTES.AUTH))),
+);
+
+export const startSession = Effect.gen(function* () {
+  const env = yield* Env;
+  const store = yield* cookieStore;
+  const issuedAt = Math.floor((yield* Clock.currentTimeMillis) / 1000);
+  const jwt = yield* Effect.tryPromise(() =>
+    new SignJWT({})
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject(SUBJECT)
+      .setIssuer(ISSUER)
+      .setAudience(AUDIENCE)
+      .setIssuedAt(issuedAt)
+      .setExpirationTime(issuedAt + SESSION_SECONDS)
+      .sign(signingKey(env.AUTH_TOKEN)),
+  );
+  store.set(SESSION_COOKIE, jwt, {
     httpOnly: true,
-    secure: ENV.NODE_ENV === "production",
+    secure: env.NODE_ENV === "production",
     sameSite: "strict",
     path: "/",
     maxAge: SESSION_SECONDS,
   });
-};
+});
 
-export const endSession = async () => {
-  (await cookies()).delete(SESSION_COOKIE);
-};
+export const endSession = Effect.gen(function* () {
+  const store = yield* cookieStore;
+  store.delete(SESSION_COOKIE);
+});

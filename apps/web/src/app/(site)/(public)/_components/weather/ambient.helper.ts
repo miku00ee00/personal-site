@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { Weather } from "../../_helpers/weather.schema";
+import type { Weather } from "../../_helpers/weather.helper";
 
 export const ambientSettings = z.object({
   scene: z.enum([

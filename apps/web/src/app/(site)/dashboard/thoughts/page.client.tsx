@@ -5,12 +5,12 @@ import { ContentList } from "#dashboard/components/content/list/content-list.com
 import { useContentList } from "#dashboard/components/content/list/content-list.hook";
 import { VisibilityControl } from "#dashboard/components/content/visibility-control.component";
 import { Loading } from "#dashboard/components/loading.component";
-import type { ThoughtSummary } from "#modules/content/thought.schema";
+import type { ContentSummary } from "#modules/content/content.schema";
 import type { ThoughtFeedItem } from "#site/components/content/content-feed.type";
 import { ThoughtsFeed } from "#site/components/content/thoughts-feed.component";
 
 import { deleteThought, setThoughtStatus } from "./_actions/thought.actions";
-type ManagedThought = ThoughtSummary & ThoughtFeedItem & { heading: string };
+type ManagedThought = ContentSummary & ThoughtFeedItem & { heading: string };
 const ThoughtEditor = dynamic(
   () => import("./_components/thought-editor.component"),
   {

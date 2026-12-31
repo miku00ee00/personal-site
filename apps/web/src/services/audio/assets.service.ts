@@ -1,39 +1,25 @@
 import "server-only";
-import { cacheTag } from "next/cache";
+import * as Effect from "effect/Effect";
 
-import { withAuth } from "#/services/auth/session.service";
-import { audioIdSchema, type AudioTrack } from "#modules/audio/audio.schema";
-import { CACHE_TAGS } from "#modules/cache";
-import { listObjects } from "#s3/s3.service";
+import { S3 } from "#modules/app.layer";
+import { audioIdSchema } from "#modules/audio/audio.schema";
 
 import { readAsset } from "./manifest.service";
 
-const readAssets = async (ids: readonly string[]) => {
-  const assets: AudioTrack[] = [];
-  for (let i = 0; i < ids.length; i += 6) {
-    const batch = await Promise.all(ids.slice(i, i + 6).map(readAsset));
-    for (const asset of batch) if (asset) assets.push(asset);
-  }
-  return assets;
-};
-const readLibrary = async () => {
+export const queryPlaylist = Effect.gen(function* () {
+  const s3 = yield* S3;
   const ids = new Set<string>();
   let cursor: string | undefined;
   do {
-    const page = await listObjects("audio/", cursor);
+    const page = yield* s3.listObjects("audio/", cursor);
     for (const { Prefix } of page.CommonPrefixes ?? []) {
       const id = Prefix?.match(/^audio\/([^/]+)\/$/)?.[1];
       if (id && audioIdSchema.safeParse(id).success) ids.add(id);
     }
     cursor = page.NextContinuationToken;
   } while (cursor);
-  return readAssets([...ids].sort());
-};
-
-export const listAudioAssets = withAuth(readLibrary);
-
-export const queryPlaylist = async (): Promise<readonly AudioTrack[]> => {
-  "use cache";
-  cacheTag(CACHE_TAGS.audio);
-  return readLibrary();
-};
+  const tracks = yield* Effect.forEach([...ids].sort(), readAsset, {
+    concurrency: 6,
+  });
+  return tracks.filter((track) => track !== null);
+});

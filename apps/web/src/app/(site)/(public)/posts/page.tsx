@@ -1,11 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { desc, eq } from "drizzle-orm";
+import * as Effect from "effect/Effect";
 import { sumBy } from "es-toolkit";
 import { cacheTag } from "next/cache";
 import type { BlogPosting, ItemList, ListItem, WithContext } from "schema-dts";
 
-import { db } from "#db/db.instance";
 import { posts } from "#db/db.table";
+import { Database, runApp } from "#modules/app.layer";
 import { CACHE_TAGS } from "#modules/cache";
 import { ROUTES } from "#modules/routes/routes.const";
 import {
@@ -115,16 +116,19 @@ const queryPosts = async () => {
   cacheTag(CACHE_TAGS.posts);
 
   const { id, title, published_at, character_count, status } = posts;
-  const items = await db
-    .select({ id, title, published_at, character_count })
-    .from(posts)
-    .where(eq(status, "show"))
-    .orderBy(desc(published_at), id);
+  return Effect.gen(function* () {
+    const db = yield* Database;
+    const items = yield* db
+      .select({ id, title, published_at, character_count })
+      .from(posts)
+      .where(eq(status, "show"))
+      .orderBy(desc(published_at), id);
 
-  return {
-    items,
-    characters: sumBy(items, (post) => post.character_count),
-  };
+    return {
+      items,
+      characters: sumBy(items, (post) => post.character_count),
+    };
+  }).pipe(runApp);
 };
 
 export const generateMetadata = async () => {

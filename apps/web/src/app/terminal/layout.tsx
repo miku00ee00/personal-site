@@ -6,7 +6,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { PublicServices } from "#components/public-services.component";
 import { VercelAnalytics } from "#components/vercel-analytics.component";
-import { ENV } from "#env/env.node";
+import { Env, runApp } from "#modules/app.layer";
 import { ROUTES } from "#modules/routes/routes.const";
 import {
   birdIcons,
@@ -51,13 +51,14 @@ export const metadata: Metadata = {
 };
 
 const Screen = async ({ children }: Readonly<{ children: ReactNode }>) => {
+  const { VERCEL } = await Env.pipe(runApp);
   const destination = (await headers()).get("sec-fetch-dest");
   return (
     <main {...stylex.props(styles.terminal)} aria-label="Nest terminal">
       <LayoutServices>
         {destination === "document" && (
           <>
-            {ENV.VERCEL && <VercelAnalytics />}
+            {VERCEL && <VercelAnalytics />}
             <PublicServices />
           </>
         )}

@@ -20,18 +20,3 @@ export type AudioTrack = Readonly<{
   descriptionSrc: string | null;
   spectrumSrc: string;
 }>;
-
-export const sourceContentType = (name: string) => {
-  switch (name.split(".").at(-1)?.toLowerCase() ?? "") {
-    case "wav":
-      return "audio/wav";
-    case "mp3":
-      return "audio/mpeg";
-    case "flac":
-      return "audio/flac";
-    case "m4a":
-      return "audio/mp4";
-    default:
-      throw new Error("Invalid audio extension.");
-  }
-};

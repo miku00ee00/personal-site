@@ -1,11 +1,14 @@
+import { cacheTag } from "next/cache";
 import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
 
 import { queryPlaylist } from "#/services/audio/assets.service";
+import { incrementConfig } from "#/services/config.service";
+import { runApp } from "#modules/app.layer";
+import { CACHE_TAGS } from "#modules/cache";
 import { VISITS } from "#modules/config";
-import { incrementConfig } from "#modules/config/config.service";
 
 import { Playback } from "./playback.component";
 
@@ -15,16 +18,24 @@ const VisitCounter = async () => {
 
   // Register the visit only for a real request, never during prerendering.
   await connection();
-  after(async () => {
-    await incrementConfig(VISITS, 1).catch((error: unknown) =>
-      console.error("Could not count visit.", error),
-    );
-  });
+  after(() =>
+    incrementConfig(VISITS, 1)
+      .pipe(runApp)
+      .catch((error: unknown) =>
+        console.error("Could not count visit.", error),
+      ),
+  );
   return null;
 };
 
+const getPlaylist = async () => {
+  "use cache";
+  cacheTag(CACHE_TAGS.audio);
+  return queryPlaylist.pipe(runApp);
+};
+
 const PublicPlayback = async () => {
-  const tracks = await queryPlaylist().catch(async (error: unknown) => {
+  const tracks = await getPlaylist().catch(async (error: unknown) => {
     unstable_rethrow(error);
     // Keep a temporary storage failure out of the prerendered shell.
     await connection();

@@ -1,22 +1,15 @@
 "use server";
 
+import * as Clock from "effect/Clock";
+import * as Effect from "effect/Effect";
+import { findKey } from "es-toolkit";
 import { cacheLife } from "next/cache";
 import { headers } from "next/headers";
 import { z } from "zod";
 
-import { ENV } from "#env/env.node";
+import { getJson, runApp } from "#modules/app.layer";
 
-import {
-  isCurrent,
-  weatherSchema,
-  type Weather,
-} from "../_helpers/weather.schema";
-
-const coordinate = (value: string | null, limit: number) => {
-  if (!value || !/^-?\d+(?:\.\d+)?$/.test(value)) return null;
-  const degrees = Number(value);
-  return Math.abs(degrees) <= limit ? Math.round(degrees * 4) / 4 : null;
-};
+import { isCurrent, type Weather } from "../_helpers/weather.helper";
 
 // https://open-meteo.com/en/docs#weathervariables
 const codes = {
@@ -29,32 +22,17 @@ const codes = {
   Storm: [95, 96, 97, 99],
 } satisfies Record<Weather["condition"], number[]>;
 
-const forecast = z.object({
-  current: z.object({
-    time: z.int(),
-    weather_code: z.int(),
-    is_day: z.literal([0, 1]),
-  }),
-});
-
-const fetchWeather = async (
-  latitude: number,
-  longitude: number,
-): Promise<Weather | null> => {
-  const url = new URL("https://api.open-meteo.com/v1/forecast");
-  url.searchParams.set("latitude", String(latitude));
-  url.searchParams.set("longitude", String(longitude));
-  url.searchParams.set("current", "weather_code,is_day");
-  url.searchParams.set("timeformat", "unixtime");
-  try {
-    const response = await fetch(url, {
-      redirect: "error",
-      signal: AbortSignal.timeout(3500),
-    });
-    if (!response.ok) return null;
-    const { current } = forecast.parse(await response.json());
-    const condition = weatherSchema.shape.condition.options.find((name) =>
-      codes[name].includes(current.weather_code),
+const forecast = z
+  .object({
+    current: z.object({
+      time: z.int(),
+      weather_code: z.int(),
+      is_day: z.literal([0, 1]),
+    }),
+  })
+  .transform(({ current }): Weather | null => {
+    const condition = findKey(codes, (values) =>
+      values.includes(current.weather_code),
     );
     if (!condition) return null;
     return {
@@ -62,14 +40,26 @@ const fetchWeather = async (
       day: current.is_day === 1,
       observedAt: current.time * 1000,
     };
-  } catch {
-    return null;
-  }
-};
+  });
 
 const queryWeather = async (latitude: number, longitude: number) => {
   "use cache";
-  const weather = await fetchWeather(latitude, longitude);
+  const weather = await getJson(
+    "https://api.open-meteo.com/v1/forecast",
+    {
+      latitude,
+      longitude,
+      current: "weather_code,is_day",
+      timeformat: "unixtime",
+    },
+    { redirect: "error" },
+  ).pipe(
+    Effect.timeout(3500),
+    Effect.map((body) => forecast.safeParse(body).data ?? null),
+    Effect.orElseSucceed(() => null),
+    runApp,
+  );
+
   cacheLife(
     weather
       ? { revalidate: 900, expire: 1200 }
@@ -78,15 +68,29 @@ const queryWeather = async (latitude: number, longitude: number) => {
   return weather;
 };
 
-export const getWeather = async (): Promise<Weather | null> => {
-  if (!ENV.VERCEL || ENV.NODE_ENV !== "production") return null;
-
-  // Discard precision before constructing either the cache key or the request.
-  const request = await headers();
-  const latitude = coordinate(request.get("x-vercel-ip-latitude"), 90);
-  const longitude = coordinate(request.get("x-vercel-ip-longitude"), 180);
-  if (latitude === null || longitude === null) return null;
-
-  const weather = await queryWeather(latitude, longitude);
-  return weather && isCurrent(weather, Date.now()) ? weather : null;
+const normalizeCoordinate = (value: string | null, limit: number) => {
+  if (!value || !/^-?\d+(?:\.\d+)?$/.test(value)) return null;
+  const degrees = Number(value);
+  return Math.abs(degrees) <= limit ? Math.round(degrees * 4) / 4 : null;
 };
+
+export const getWeather = async (): Promise<Weather | null> =>
+  Effect.gen(function* () {
+    const request = yield* Effect.promise(() => headers());
+    const latitude = normalizeCoordinate(
+      request.get("x-vercel-ip-latitude"),
+      90,
+    );
+    const longitude = normalizeCoordinate(
+      request.get("x-vercel-ip-longitude"),
+      180,
+    );
+
+    if (latitude === null || longitude === null) return null;
+    const weather = yield* Effect.promise(() =>
+      queryWeather(latitude, longitude),
+    );
+    return weather && isCurrent(weather, yield* Clock.currentTimeMillis)
+      ? weather
+      : null;
+  }).pipe(runApp);

@@ -1,17 +1,18 @@
-import { setTimeout as delay } from "node:timers/promises";
-
+import * as Effect from "effect/Effect";
 import { NextResponse } from "next/server";
 
-import { ENV } from "#env/env.node";
+import { Env, runApp } from "#modules/app.layer";
 
-export const proxy = async () => {
-  if (!ENV.NEXT_DELAY_MS) return;
+export const proxy = () =>
+  Effect.gen(function* () {
+    const { NEXT_DELAY_MS } = yield* Env;
+    if (!NEXT_DELAY_MS) return;
 
-  await delay(ENV.NEXT_DELAY_MS);
-  const response = NextResponse.next();
-  response.headers.set("Server-Timing", `next-delay;dur=${ENV.NEXT_DELAY_MS}`);
-  return response;
-};
+    yield* Effect.sleep(NEXT_DELAY_MS);
+    const response = NextResponse.next();
+    response.headers.set("Server-Timing", `next-delay;dur=${NEXT_DELAY_MS}`);
+    return response;
+  }).pipe(runApp);
 
 export const config = {
   matcher: [

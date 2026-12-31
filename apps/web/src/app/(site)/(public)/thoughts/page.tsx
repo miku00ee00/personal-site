@@ -1,11 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import { desc, eq } from "drizzle-orm";
+import * as Effect from "effect/Effect";
 import { sumBy } from "es-toolkit";
 import { cacheTag } from "next/cache";
 import type { BlogPosting, ItemList, ListItem, WithContext } from "schema-dts";
 
-import { db } from "#db/db.instance";
 import { thoughts } from "#db/db.table";
+import { Database, runApp } from "#modules/app.layer";
 import { CACHE_TAGS } from "#modules/cache";
 import { ROUTES } from "#modules/routes/routes.const";
 import {
@@ -15,7 +16,6 @@ import {
 } from "#modules/routes/site-metadata.helper";
 import { DocumentView } from "#site/components/blocknote/document-view.component";
 import { ThoughtsFeed } from "#site/components/content/thoughts-feed.component";
-import { renderCachedDocument } from "#site/services/content/document-cache.service";
 
 import { JsonLd } from "../_components/json-ld.component";
 import { ContentShell } from "../_components/layout/content-shell.component";
@@ -30,16 +30,19 @@ const queryThoughts = async () => {
 
   const { id, published_at, content, character_count, excerpt, status } =
     thoughts;
-  const items = await db
-    .select({ id, published_at, content, character_count, excerpt })
-    .from(thoughts)
-    .where(eq(status, "show"))
-    .orderBy(desc(published_at), id);
+  return Effect.gen(function* () {
+    const db = yield* Database;
+    const items = yield* db
+      .select({ id, published_at, content, character_count, excerpt })
+      .from(thoughts)
+      .where(eq(status, "show"))
+      .orderBy(desc(published_at), id);
 
-  return {
-    items,
-    characters: sumBy(items, (item) => item.character_count),
-  };
+    return {
+      items,
+      characters: sumBy(items, (item) => item.character_count),
+    };
+  }).pipe(runApp);
 };
 
 export const generateMetadata = async () => {
@@ -78,17 +81,15 @@ export default async function Page() {
     ),
   } satisfies WithContext<ItemList>;
 
-  const entries = await Promise.all(
-    items.map(async (item) => ({
-      id: item.id,
-      published_at: item.published_at,
-      body: (
-        <div {...stylex.props(styles.body)}>
-          <DocumentView html={await renderCachedDocument(item.content)} />
-        </div>
-      ),
-    })),
-  );
+  const entries = items.map(({ id, published_at, content }) => ({
+    id,
+    published_at,
+    body: (
+      <div {...stylex.props(styles.body)}>
+        <DocumentView content={content} />
+      </div>
+    ),
+  }));
   const total = <strong {...stylex.props(styles.total)}>{items.length}</strong>;
   const characters = (
     <strong {...stylex.props(styles.total)}>{characterCount}</strong>

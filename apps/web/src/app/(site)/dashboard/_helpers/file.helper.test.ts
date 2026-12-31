@@ -6,7 +6,7 @@ import {
   folderPrefix,
   makeFilePath,
 } from "./file.helper";
-import { filePathSchema } from "./file.schema";
+import { filePathSchema, folderMarkerSchema } from "./file.schema";
 
 test("isolates duplicate names and removes path separators", () => {
   const a = makeFilePath("a", "../my file.pdf");
@@ -48,4 +48,12 @@ test("accepts nested S3 keys and rejects folder markers and traversal", () => {
   ]) {
     expect(filePathSchema.safeParse(path).success).toBe(false);
   }
+});
+
+test("folder markers include their slash in the S3 byte limit", () => {
+  const folder = "旅".repeat(341);
+  expect(folderMarkerSchema.parse(folder)).toBe(`${folder}/`);
+  expect(folderMarkerSchema.safeParse(`${folder}a`).success).toBe(false);
+  expect(folderMarkerSchema.safeParse("folder/").success).toBe(false);
+  expect(folderMarkerSchema.safeParse("a\u0001b").success).toBe(false);
 });

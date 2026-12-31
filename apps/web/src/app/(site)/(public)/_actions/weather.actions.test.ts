@@ -1,3 +1,6 @@
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as Layer from "effect/Layer";
+import * as ManagedRuntime from "effect/ManagedRuntime";
 import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 
 const request = new Headers({
@@ -6,17 +9,27 @@ const request = new Headers({
   "x-forwarded-for": "192.0.2.1",
   cookie: "session=private",
 });
-const ENV = { VERCEL: true, NODE_ENV: "production" };
 const headers = vi.fn(async () => request);
 const cacheLife = vi.fn();
 const provider = vi.fn<typeof fetch>();
-vi.doMock("#env/env.node", () => ({ ENV }));
+const app = ManagedRuntime.make(
+  Layer.mergeAll(
+    FetchHttpClient.layer,
+    Layer.succeed(FetchHttpClient.Fetch, provider),
+  ),
+);
+vi.mock("server-only", () => ({}));
+vi.doMock("#modules/app.layer", async () => ({
+  runApp: app.runPromise,
+  getJson: (await import("#modules/http")).getJson,
+}));
 vi.doMock("next/headers", () => ({ headers }));
 vi.doMock("next/cache", () => ({ cacheLife }));
 const { getWeather } = await import("./weather.actions");
 
-afterAll(() => {
-  vi.doUnmock("#env/env.node");
+afterAll(async () => {
+  await app.dispose();
+  vi.doUnmock("#modules/app.layer");
   vi.doUnmock("next/headers");
   vi.doUnmock("next/cache");
 });
@@ -33,26 +46,24 @@ const snow = {
 } as const;
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", provider.mockReset());
+  provider.mockReset();
   vi.setSystemTime(snow.observedAt);
   cacheLife.mockClear();
 });
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.useRealTimers();
-  ENV.VERCEL = true;
-  ENV.NODE_ENV = "production";
 });
 
-test("only accepts location headers on a production deployment", async () => {
-  provider.mockRejectedValue(new Error());
-  ENV.VERCEL = false;
-  expect(await getWeather()).toBeNull();
-  ENV.VERCEL = true;
-  ENV.NODE_ENV = "development";
-  expect(await getWeather()).toBeNull();
-  expect(provider).not.toHaveBeenCalled();
+test("accepts valid location headers without deployment configuration", async () => {
+  headers.mockResolvedValueOnce(
+    new Headers({
+      "x-vercel-ip-latitude": "0",
+      "x-vercel-ip-longitude": "0",
+    }),
+  );
+  provider.mockResolvedValue(Response.json({ current }));
+  expect(await getWeather()).toEqual(snow);
 });
 
 test("requires both valid coordinates before querying weather", async () => {
@@ -92,6 +103,7 @@ test("only sends a quarter-degree cell and returns public conditions", async () 
     timeformat: "unixtime",
   });
   expect([...outgoing.headers]).toEqual([]);
+  expect(outgoing.redirect).toBe("error");
   expect(weather).toEqual(snow);
   expect(cacheLife).toHaveBeenCalledWith({ revalidate: 900, expire: 1200 });
 });
@@ -118,6 +130,7 @@ test("skips unavailable or unrecognized conditions", async () => {
   expect(cacheLife).toHaveBeenCalledWith({ revalidate: 60, expire: 120 });
   for (const response of [
     Response.json({ current }, { status: 429 }),
+    new Response("not JSON"),
     Response.json({ current: { ...current, is_day: null } }),
     Response.json({ current: { ...current, weather_code: 100 } }),
   ]) {
@@ -137,4 +150,17 @@ test("expires stale readings and rejects large clock skew", async () => {
     vi.setSystemTime(snow.observedAt + age);
     expect(await getWeather()).toEqual(expected);
   }
+});
+
+test("aborts a stalled response body and briefly caches the fallback", async () => {
+  vi.useFakeTimers();
+  provider.mockResolvedValue(new Response(new ReadableStream()));
+  const weather = getWeather();
+  await vi.advanceTimersByTimeAsync(3499);
+  const signal = provider.mock.calls[0][1]?.signal;
+  expect(signal?.aborted).toBe(false);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(await weather).toBeNull();
+  expect(signal?.aborted).toBe(true);
+  expect(cacheLife).toHaveBeenCalledWith({ revalidate: 60, expire: 120 });
 });

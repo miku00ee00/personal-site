@@ -1,34 +1,42 @@
 import { readFile } from "node:fs/promises";
+import { env } from "node:process";
 import { isDeepStrictEqual } from "node:util";
+
+import * as Effect from "effect/Effect";
 
 import {
   readManifest,
   putManifest,
   readAsset,
 } from "#/services/audio/manifest.service";
-import { sourceContentType } from "#modules/audio/audio.schema";
-import { headObject, putObject } from "#s3/s3.service";
+import { Env, S3 } from "#modules/app.layer";
 
-export const uploadMissing = async (
+export const uploadMissing = Effect.fn(function* (
   key: string,
   contentType: string,
-  load: () => Promise<Uint8Array>,
-) => {
-  const existing = await headObject(key);
+  load: Effect.Effect<Uint8Array, Error>,
+) {
+  const s3 = yield* S3;
+  const existing = yield* s3.headObject(key);
   if (existing) {
-    if (!existing.ContentLength) throw new Error(`Empty object: ${key}`);
+    if (!existing.ContentLength)
+      return yield* Effect.fail(new Error(`Empty object: ${key}`));
     return;
   }
-  await putObject(key, await load(), {
+  yield* s3.putObject(key, yield* load, {
     contentType,
     createOnly: true,
   });
   console.log(`Uploaded ${key}`);
-};
+});
 
 const builtIn = (key: string, contentType: string) =>
-  uploadMissing(key, contentType, () =>
-    readFile(new URL(`../apps/web/storage/${key}`, import.meta.url)),
+  uploadMissing(
+    key,
+    contentType,
+    Effect.tryPromise(() =>
+      readFile(new URL(`../apps/web/storage/${key}`, import.meta.url)),
+    ),
   );
 
 const builtInTracks = [
@@ -48,18 +56,27 @@ const builtInTracks = [
   },
 ] as const;
 
-export const syncAudio = async () => {
+export const syncAudio = Effect.gen(function* () {
   for (const { id, file, ...info } of builtInTracks) {
     const manifest = { file, ...info };
-    const existing = await readManifest(id);
+    const existing = yield* readManifest(id);
     if (existing !== null && !isDeepStrictEqual(existing, manifest))
-      throw new Error(`Conflicting manifest: ${id}`);
-    await builtIn(`audio/${id}/${file}`, sourceContentType(file));
-    await builtIn(`audio/${id}/spectrum.bin`, "application/octet-stream");
-    await builtIn(`audio/${id}/description.vtt`, "text/vtt");
-    if (!existing) await putManifest(id, manifest);
-    if (!(await readAsset(id))) throw new Error(`Incomplete recording: ${id}`);
+      return yield* Effect.fail(new Error(`Conflicting manifest: ${id}`));
+    yield* builtIn(
+      `audio/${id}/${file}`,
+      file === "track.wav" ? "audio/wav" : "audio/mpeg",
+    );
+    yield* builtIn(`audio/${id}/spectrum.bin`, "application/octet-stream");
+    yield* builtIn(`audio/${id}/description.vtt`, "text/vtt");
+    if (!existing) yield* putManifest(id, manifest);
+    if (!(yield* readAsset(id)))
+      return yield* Effect.fail(new Error(`Incomplete recording: ${id}`));
   }
-};
+});
 
-if (import.meta.main) await syncAudio();
+if (import.meta.main)
+  await syncAudio.pipe(
+    Effect.provide(S3.layer),
+    Effect.provide(Env.layer(env)),
+    Effect.runPromise,
+  );

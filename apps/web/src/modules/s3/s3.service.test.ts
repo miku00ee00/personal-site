@@ -1,31 +1,104 @@
-import { expect, test, vi } from "vitest";
+import {
+  type HeadObjectCommand,
+  type HeadObjectCommandOutput,
+  S3Client,
+  S3ServiceException,
+} from "@aws-sdk/client-s3";
+import * as Effect from "effect/Effect";
+import { afterEach, expect, test, vi } from "vitest";
 
-test("signs uploads for the browser while keeping server requests internal", async () => {
-  const endpoint = "https://worktree.s3.localhost";
-  vi.doMock("server-only", () => ({}));
-  vi.doMock("#env/env.node", () => ({
-    ENV: {
-      S3_ENDPOINT: "http://storage:8333",
-      S3_PRESIGN_ENDPOINT: endpoint,
-      S3_BUCKET: "bucket",
-      S3_REGION: "us-east-1",
-      S3_FORCE_PATH_STYLE: true,
-      S3_ACCESS_KEY_ID: "test",
-      S3_SECRET_ACCESS_KEY: "test",
-    },
-  }));
-  try {
-    const { getSignedUploadUrl } = await import("./s3.service");
-    const { s3 } = await import("./s3.instance");
-    const url = new URL(await getSignedUploadUrl("a file", 12, "text/plain"));
-    expect(url.origin).toBe(endpoint);
-    expect(url.pathname).toBe("/bucket/a%20file");
-    expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toContain(
-      "host",
+import { Env } from "#env/env.layer";
+import { envSchema } from "#env/env.schema";
+
+import { S3 } from "./s3.service";
+
+vi.mock("server-only", () => ({}));
+
+// Select the SDK's Promise overload for Vitest.
+const clientPrototype: {
+  send(command: HeadObjectCommand): Promise<HeadObjectCommandOutput>;
+} = S3Client.prototype;
+
+const settings = {
+  DATABASE_URL: "postgresql://localhost/test",
+  S3_ENDPOINT: "http://storage:8333",
+  S3_PRESIGN_ENDPOINT: "https://worktree.s3.localhost",
+  S3_BUCKET: "bucket",
+  S3_REGION: "us-east-1",
+  S3_FORCE_PATH_STYLE: "true",
+  S3_ACCESS_KEY_ID: "test",
+  S3_SECRET_ACCESS_KEY: "test",
+  S3_PUBLIC_URL: "https://objects.s3.localhost/bucket",
+  AUTH_TOKEN: "test",
+  NEXT_PUBLIC_APP_TIMEZONE: "UTC",
+};
+const env = envSchema.parse(settings);
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+test("signs for the browser while sending requests to the internal endpoint", async () => {
+  const destroy = vi.spyOn(S3Client.prototype, "destroy");
+  const send = vi
+    .spyOn(clientPrototype, "send")
+    .mockResolvedValue({ $metadata: {} });
+  const program = Effect.gen(function* () {
+    const s3 = yield* S3;
+    const url = new URL(
+      yield* s3.getSignedUploadUrl("a file", 12, "text/plain"),
     );
-    expect((await s3.config.endpoint?.())?.hostname).toBe("storage");
-  } finally {
-    vi.doUnmock("#env/env.node");
-    vi.doUnmock("server-only");
-  }
+    expect(url.origin).toBe(settings.S3_PRESIGN_ENDPOINT);
+    expect(url.pathname).toBe("/bucket/a%20file");
+    expect(url.searchParams.get("X-Amz-Expires")).toBe("900");
+    expect(url.searchParams.get("X-Amz-SignedHeaders")?.split(";")).toEqual(
+      expect.arrayContaining(["host", "content-type", "if-none-match"]),
+    );
+    expect(s3.getPublicUrl("a/b #%.txt")).toBe(
+      `${settings.S3_PUBLIC_URL}/a/b%20%23%25.txt`,
+    );
+    const head = s3.headObject("a file");
+    expect(send).not.toHaveBeenCalled();
+    yield* head;
+    expect(destroy).not.toHaveBeenCalled();
+  });
+  await program.pipe(
+    Effect.provide(S3.layer),
+    Effect.provideService(Env, env),
+    Effect.runPromise,
+  );
+  const client = send.mock.contexts[0];
+  expect(client).toBeInstanceOf(S3Client);
+  if (client instanceof S3Client)
+    expect((await client.config.endpoint?.())?.hostname).toBe("storage");
+  expect(destroy).toHaveBeenCalledTimes(2);
+});
+
+test("releases a shared client once and only treats a missing object as absent", async () => {
+  const destroy = vi.spyOn(S3Client.prototype, "destroy");
+  const unavailable = new Error("Unavailable");
+  const send = vi
+    .spyOn(clientPrototype, "send")
+    .mockRejectedValueOnce(
+      new S3ServiceException({
+        name: "NotFound",
+        $fault: "client",
+        $metadata: { httpStatusCode: 404 },
+      }),
+    )
+    .mockRejectedValueOnce(unavailable);
+  const program = Effect.gen(function* () {
+    const s3 = yield* S3;
+    expect(yield* s3.headObject("missing")).toBeNull();
+    return yield* s3.headObject("other");
+  });
+  await expect(
+    program.pipe(
+      Effect.provide(S3.layer),
+      Effect.provideService(Env, { ...env, S3_PRESIGN_ENDPOINT: undefined }),
+      Effect.runPromise,
+    ),
+  ).rejects.toBe(unavailable);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(destroy).toHaveBeenCalledTimes(1);
 });

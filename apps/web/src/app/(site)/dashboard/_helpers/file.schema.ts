@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+const fitsKey = (key: string) => new TextEncoder().encode(key).length <= 1024;
+
 export const filePathSchema = z
   .string()
   .min(1)
@@ -8,9 +10,12 @@ export const filePathSchema = z
     (path) =>
       !/[\\\p{Cc}]/u.test(path) &&
       path.split("/").every((part) => part && part !== "." && part !== "..") &&
-      new TextEncoder().encode(path).length <= 1024,
+      fitsKey(path),
     "Invalid file path.",
   );
+export const folderMarkerSchema = filePathSchema
+  .transform((path) => `${path}/`)
+  .refine(fitsKey, "Invalid folder path.");
 export const folderSchema = z.union([z.literal(""), filePathSchema]);
 
 export type StoredFile = Readonly<{

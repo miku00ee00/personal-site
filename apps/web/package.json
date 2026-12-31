@@ -29,6 +29,7 @@
     "browser-image-compression": "catalog:",
     "dayjs": "catalog:",
     "drizzle-orm": "catalog:",
+    "effect": "catalog:",
     "es-toolkit": "catalog:",
     "fflate": "catalog:",
     "ffmpeg-static": "catalog:",

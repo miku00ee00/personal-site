@@ -1,9 +1,9 @@
-import type { ENV } from "#env/env.node";
+import type { ServerEnv } from "#modules/app.layer";
 
 import type { Dataset } from "./content";
 
 type Target = Pick<
-  typeof ENV,
+  ServerEnv,
   | "VERCEL"
   | "DATABASE_URL"
   | "S3_ENDPOINT"

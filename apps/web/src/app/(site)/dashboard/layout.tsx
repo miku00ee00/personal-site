@@ -1,8 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 import type { Metadata, Viewport } from "next";
 
-import { CONFIG_KEYS } from "#modules/config";
-import { queryConfig } from "#modules/config/config.service";
+import { getSite } from "#app/_queries";
 import { ModalProvider } from "#site/components/ui/modal/modal-provider.component";
 import { media } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
@@ -19,7 +18,7 @@ export const instant = false;
 export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const site = await queryConfig(CONFIG_KEYS.SITE);
+  const site = await getSite();
   return {
     robots: { index: false },
     description: site.description,

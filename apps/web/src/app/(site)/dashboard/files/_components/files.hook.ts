@@ -20,7 +20,7 @@ export const useFiles = (path: string, items: readonly StoredFile[]) => {
     startTransition(async () => {
       try {
         const folderPath = `${folderPrefix(path)}${folder}`;
-        await createFolder(`${folderPath}/`);
+        await createFolder(folderPath);
         done();
         router.push(
           `${ROUTES.DASHBOARD.FILES}?${new URLSearchParams({ folder: folderPath })}`,

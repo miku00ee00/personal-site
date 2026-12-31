@@ -1,35 +1,34 @@
-import "server-only";
 import { desc, eq } from "drizzle-orm";
-import { cacheTag } from "next/cache";
+import "server-only";
+import * as Effect from "effect/Effect";
 
-import { db } from "#db/db.instance";
+import { queryConfig } from "#/services/config.service";
 import { posts } from "#db/db.table";
-import { CACHE_TAGS } from "#modules/cache";
+import { Database } from "#modules/app.layer";
 import { SITE } from "#modules/config";
-import { queryConfig } from "#modules/config/config.service";
 import { renderPostFeed } from "#modules/content/rss.helper";
 import { ROUTES } from "#modules/routes/routes.const";
 import { siteOrigin, siteUrl } from "#modules/routes/site-metadata.helper";
 
-export const queryFeed = async () => {
-  "use cache";
-  cacheTag(CACHE_TAGS.posts, CACHE_TAGS.config(SITE));
+export const queryFeed = Effect.gen(function* () {
   const { id, title, published_at, excerpt, status } = posts;
-  const [site, items] = await Promise.all([
-    queryConfig(SITE),
-    db
-      .select({ id, title, published_at, excerpt })
-      .from(posts)
-      .where(eq(status, "show"))
-      .orderBy(desc(published_at), id),
-  ]);
+  const db = yield* Database;
+  const [site, items] = yield* Effect.all(
+    [
+      queryConfig(SITE),
+      db
+        .select({ id, title, published_at, excerpt })
+        .from(posts)
+        .where(eq(status, "show"))
+        .orderBy(desc(published_at), id),
+    ],
+    { concurrency: 2 },
+  );
   return renderPostFeed(items, siteOrigin, site.title);
-};
+});
 
-export const queryLlms = async () => {
-  "use cache";
-  cacheTag(CACHE_TAGS.config(SITE));
-  const meta = await queryConfig(SITE);
+export const queryLlms = Effect.gen(function* () {
+  const meta = yield* queryConfig(SITE);
   return [
     `# ${meta.title}`,
     "",
@@ -42,14 +41,12 @@ export const queryLlms = async () => {
     `- [RSS](${siteUrl(ROUTES.RSS)}): All public posts with excerpts and publication dates.`,
     "",
   ].join("\n");
-};
+});
 
-export const querySitemap = async () => {
-  "use cache";
-  cacheTag(CACHE_TAGS.posts);
-
+export const querySitemap = Effect.gen(function* () {
   const { id, published_at, status } = posts;
-  const items = await db
+  const db = yield* Database;
+  const items = yield* db
     .select({ id })
     .from(posts)
     .where(eq(status, "show"))
@@ -61,4 +58,4 @@ export const querySitemap = async () => {
     ROUTES.TERMINAL,
     ...items.map(({ id }) => ROUTES.POST(id)),
   ].map((path) => ({ url: siteUrl(path) }));
-};
+});

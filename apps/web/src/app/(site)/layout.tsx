@@ -2,7 +2,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Suspense, type ReactNode } from "react";
 
 import { VercelAnalytics } from "#components/vercel-analytics.component";
-import { ENV } from "#env/env.node";
+import { Env, runApp } from "#modules/app.layer";
 import { birdIcons } from "#modules/routes/site-metadata.helper";
 import { ThemeScript } from "#site/components/theme/theme-script.component";
 import { ImageViewer } from "#site/components/ui/image/image-viewer.component";
@@ -33,9 +33,10 @@ const styles = stylex.create({
   body: { margin: 0 },
 });
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
+  const { VERCEL } = await Env.pipe(runApp);
   return (
     <html lang="en" suppressHydrationWarning {...stylex.props(styles.document)}>
       <head>
@@ -45,7 +46,7 @@ export default function RootLayout({
         {...stylex.props(styles.body)}
         style={{ anchorName: MODAL_ANCHOR.BODY }}
       >
-        {ENV.VERCEL && (
+        {VERCEL && (
           <Suspense fallback={null}>
             <VercelAnalytics />
           </Suspense>

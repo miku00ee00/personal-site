@@ -10,6 +10,7 @@ const httpUrl = z
 export const envSchema = z.object({
   VERCEL: z.stringbool().default(false),
   NEXT_DELAY_MS: delayMs,
+  DB_MAX_CONNECTIONS: z.coerce.number().int().positive().default(3),
   DB_DELAY_MS: delayMs,
   DATABASE_URL: z.url(),
   S3_ENDPOINT: httpUrl,

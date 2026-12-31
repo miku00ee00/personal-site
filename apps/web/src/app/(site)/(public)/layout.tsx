@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 
+import { getSite } from "#app/_queries";
 import { PublicServices } from "#components/public-services.component";
 import {
   feedAlternates,
@@ -9,13 +10,12 @@ import {
 
 import { RingCursor } from "./_components/layout/ring-cursor.component";
 import { PageTransition } from "./_components/page-transition/page-transition.component";
-import { querySiteSummary } from "./_services/site.service";
 import { PublicShell } from "./layout.client";
 
 import "lenis/dist/lenis.css";
 
 export const generateMetadata = async (): Promise<Metadata> => {
-  const site = await querySiteSummary();
+  const site = await getSite();
   return {
     metadataBase: new URL(siteOrigin),
     title: site.title,
@@ -32,7 +32,7 @@ const detectHistoryRestore = `if (performance.getEntriesByType("navigation")[0]?
 export default async function SiteLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  const site = await querySiteSummary();
+  const site = await getSite();
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: detectHistoryRestore }} />

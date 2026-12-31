@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import type { Weather } from "../../_helpers/weather.schema";
+import type { Weather } from "../../_helpers/weather.helper";
 import { ambientSettings, ambientTheme, defaults } from "./ambient.helper";
 
 const clear: Weather = {
