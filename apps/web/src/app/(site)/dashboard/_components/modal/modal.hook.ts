@@ -11,13 +11,17 @@ import {
 
 import { getDocument, onDocumentEvent } from "#modules/browser";
 
-import { MODAL_ANCHOR, MODAL_BOUNDARY } from "./modal.const";
-import type {
-  Options,
-  ModalId,
-  ModalEntry,
-  ModalContextType,
-} from "./modal.type";
+type ModalEntry = {
+  id: string;
+  pathname: string;
+  content: ReactNode;
+  returnFocus: Element | null;
+};
+
+type ModalContextType = {
+  open: (content: ReactNode) => void;
+  close: () => void;
+};
 
 export const ModalContext = createContext<ModalContextType | null>(null);
 ModalContext.displayName = "ModalContext";
@@ -26,51 +30,21 @@ export function useModalStack() {
   const pathname = usePathname();
   const instanceId = useId();
   const nextModal = useRef(0);
-  const defaultOptionsRef = useRef<Options>({
-    boundary: MODAL_BOUNDARY.VIEWPORT,
-    positionAnchor: MODAL_ANCHOR.BODY,
-  });
-  const previousPathname = useRef(pathname);
   const [modals, setModals] = useState<ModalEntry[]>([]);
-  const open = (content: ReactNode, options?: Partial<Options>) => {
-    const page = getDocument();
-    const resolvedOptions = {
-      ...defaultOptionsRef.current,
-      ...options,
-    };
-    if (resolvedOptions.boundary === MODAL_BOUNDARY.VIEWPORT) {
-      page
-        .querySelectorAll<HTMLElement>(":popover-open")
-        .forEach((popover) => popover.hidePopover());
-    }
-    const id = `${instanceId}-modal-${++nextModal.current}`;
-    const returnFocus = page.activeElement;
-    setModals((currentModals) => [
-      ...currentModals,
-      {
-        id,
-        content,
-        options: resolvedOptions,
-        returnFocus,
-      },
-    ]);
-    return id;
-  };
-  const close = useCallback((id?: ModalId) => {
-    setModals((currentModals) => {
-      if (id) {
-        return currentModals.filter((modal) => modal.id !== id);
-      }
-      return currentModals.slice(0, -1);
-    });
-  }, []);
-  const closeAll = useCallback(() => {
-    setModals([]);
-  }, []);
-  const setDefaultOptions = (options: Options) => {
-    defaultOptionsRef.current = options;
-  };
   const activeModal = modals.at(-1);
+  if (activeModal && activeModal.pathname !== pathname) setModals([]);
+
+  const open = (content: ReactNode) => {
+    const id = `${instanceId}-modal-${++nextModal.current}`;
+    const returnFocus = getDocument().activeElement;
+    setModals((current) => [
+      ...current,
+      { id, pathname, content, returnFocus },
+    ]);
+  };
+  const close = useCallback(() => {
+    setModals((current) => current.slice(0, -1));
+  }, []);
   useEffect(() => {
     if (!activeModal) return;
     const page = getDocument();
@@ -93,7 +67,7 @@ export function useModalStack() {
       if (event.defaultPrevented || page.querySelector("dialog:modal")) return;
       if (event.key === "Escape") {
         event.preventDefault();
-        close(activeModal.id);
+        close();
         return;
       }
       if (event.key !== "Tab") return;
@@ -124,17 +98,5 @@ export function useModalStack() {
         activeModal.returnFocus.focus();
     };
   }, [close, activeModal]);
-  useEffect(() => {
-    if (previousPathname.current === pathname) return;
-    previousPathname.current = pathname;
-    closeAll();
-  }, [closeAll, pathname]);
-  const value = {
-    open,
-    close,
-    closeAll,
-    setDefaultOptions,
-    isOpen: modals.length > 0,
-  };
-  return { modals, close, value };
+  return { modals, close, value: { open, close } };
 }

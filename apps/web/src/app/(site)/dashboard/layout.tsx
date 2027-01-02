@@ -4,12 +4,12 @@ import type { Metadata, Viewport } from "next";
 import { requireAuthOrRedirect } from "#/services/auth/session.service";
 import { getSite } from "#app/_queries";
 import { runApp } from "#modules/app.layer";
-import { ModalProvider } from "#site/components/ui/modal/modal-provider.component";
 import { media } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
+import { ModalProvider } from "./_components/modal/modal-provider.component";
 import { Nav } from "./_components/navigation/nav.component";
-import { NavigationProvider, ModalOptions } from "./layout.client";
+import { NavigationProvider } from "./layout.client";
 
 export const instant = false;
 
@@ -43,7 +43,6 @@ export default async function Layout({
   return (
     <div {...stylex.props(styles.layout)}>
       <ModalProvider>
-        <ModalOptions />
         <NavigationProvider>
           <Nav />
           {children}

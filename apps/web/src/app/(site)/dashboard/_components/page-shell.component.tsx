@@ -3,10 +3,10 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentPropsWithoutRef } from "react";
 
-import { MODAL_ANCHOR } from "#site/components/ui/modal/modal.const";
 import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
+import { dashboardAnchor } from "./modal/modal.const";
 import { Stack } from "./stack.component";
 const styles = stylex.create({
   root: {
@@ -66,7 +66,7 @@ export function PageShell({
       y
       {...props}
       style={{
-        anchorName: MODAL_ANCHOR.DASHBOARD,
+        anchorName: dashboardAnchor,
       }}
       xstyle={[styles.root, xstyle]}
     >

@@ -23,23 +23,17 @@ export function useContentEditor({
   save: (input: ContentInput) => Promise<{ error?: string; id?: string }>;
   onSaved: () => void;
 }) {
-  const [state, setState] = useState<EditorState>({ type: "loading" });
+  const [state, setState] = useState<EditorState>(() =>
+    id ? { type: "loading" } : { type: "ready", form: create() },
+  );
   const [error, setError] = useState("");
   const fields = useRef<HTMLDivElement>(null);
   const [uploads, setUploads] = useState(0);
   const [pending, startTransition] = useTransition();
-  const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (!id || state.type !== "loading") return;
     let active = true;
-    setState({ type: "loading" });
     const load = async () => {
-      if (!id) {
-        setState({
-          type: "ready",
-          form: create(),
-        });
-        return;
-      }
       try {
         const form = await query(id);
         if (!active) return;
@@ -60,7 +54,7 @@ export function useContentEditor({
     return () => {
       active = false;
     };
-  }, [create, query, id, retry]);
+  }, [id, query, state.type]);
   const update = (patch: Partial<ContentInput>) =>
     setState((previous) =>
       previous.type === "ready"
@@ -105,6 +99,6 @@ export function useContentEditor({
     pending,
     update,
     save,
-    retry: () => setRetry((value) => value + 1),
+    retry: () => setState({ type: "loading" }),
   };
 }

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { startTransition, useEffect, useOptimistic, useRef } from "react";
 import { toast } from "sonner";
 
+import { ModalContext } from "#dashboard/components/modal/modal.hook";
 import { useRequiredContext } from "#hooks/required-context.hook";
 import { getWindow, onWindowEvent } from "#modules/browser";
 import type {
@@ -9,7 +10,6 @@ import type {
   Status,
   StatusChange,
 } from "#modules/content/content.schema";
-import { ModalContext } from "#site/components/ui/modal/modal.hook";
 
 import type { EditorProps } from "../editor/content-editor.hook";
 import { ContentActions } from "./content-actions.component";
@@ -42,7 +42,7 @@ export function useContentList({
     };
   }, []);
   const edit = (id?: string) => {
-    open(<Editor id={id} onClose={() => close()} />);
+    open(<Editor id={id} onClose={close} />);
   };
   const remove = ({ id }: ContentSummary) => {
     if (

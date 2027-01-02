@@ -33,8 +33,7 @@ export const createBirdGame = async (
   signal?.throwIfAborted();
   const game = new wasm.Snake(width, height, random());
   game.auto = auto;
-  let palette = options.palette;
-  const board = createBoard(ctx, game, wasm, drawBird, palette);
+  const board = createBoard(ctx, game, wasm, drawBird, options.palette);
   const page = canvas.ownerDocument;
   let visible = true;
   let running = true;
@@ -102,11 +101,6 @@ export const createBirdGame = async (
   sync();
   return {
     ...controller,
-    setPalette: (next?: BirdPalette) => {
-      if (disposed || palette === next) return;
-      palette = next;
-      board.setPalette(next);
-    },
     get status() {
       return controller.status;
     },

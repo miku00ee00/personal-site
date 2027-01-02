@@ -83,7 +83,7 @@ export const createBoard = (
   drawBird: DrawBird,
   palette?: BirdPalette,
 ) => {
-  let colors = { ...defaultPalette, ...palette };
+  const colors = { ...defaultPalette, ...palette };
   const { canvas } = ctx;
   const { width, height } = game;
   const sheet = canvas.ownerDocument.createElement("canvas");
@@ -203,10 +203,5 @@ export const createBoard = (
     elapsed = 0;
     animate(0, true);
   };
-  const setPalette = (next?: BirdPalette) => {
-    colors = { ...defaultPalette, ...next };
-    paintSprites(sheet, colors);
-    draw();
-  };
-  return { resize, draw, animate, reset, setPalette };
+  return { resize, draw, animate, reset };
 };

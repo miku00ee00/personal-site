@@ -6,7 +6,6 @@ import { Env, runApp } from "#modules/app.layer";
 import { birdIcons } from "#modules/routes/site-metadata.helper";
 import { ThemeScript } from "#site/components/theme/theme-script.component";
 import { ImageViewer } from "#site/components/ui/image/image-viewer.component";
-import { MODAL_ANCHOR } from "#site/components/ui/modal/modal.const";
 import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
@@ -42,10 +41,7 @@ export default async function RootLayout({
       <head>
         <ThemeScript />
       </head>
-      <body
-        {...stylex.props(styles.body)}
-        style={{ anchorName: MODAL_ANCHOR.BODY }}
-      >
+      <body {...stylex.props(styles.body)}>
         {VERCEL && (
           <Suspense fallback={null}>
             <VercelAnalytics />

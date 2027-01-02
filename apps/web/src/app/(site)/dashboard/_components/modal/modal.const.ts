@@ -1,0 +1,1 @@
+export const dashboardAnchor = "--dashboard";

@@ -199,18 +199,6 @@ const BirdSession = ({
     return () => abort.abort();
   }, [width, height]);
 
-  useEffect(() => {
-    game?.setAuto(auto);
-  }, [game, auto]);
-
-  useEffect(() => {
-    game?.setSpeed(speed);
-  }, [game, speed]);
-
-  useEffect(() => {
-    game?.setPalette(palette);
-  }, [game, palette]);
-
   const { auto: isAuto, paused, over } = status ?? {};
   const buttons = useMemo(
     () =>

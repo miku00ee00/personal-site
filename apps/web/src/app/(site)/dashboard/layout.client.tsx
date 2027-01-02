@@ -1,13 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
-
-import { useRequiredContext } from "#hooks/required-context.hook";
-import {
-  MODAL_ANCHOR,
-  MODAL_BOUNDARY,
-} from "#site/components/ui/modal/modal.const";
-import { ModalContext } from "#site/components/ui/modal/modal.hook";
+import { useRef, type ReactNode } from "react";
 
 import {
   DashboardNavigationContext,
@@ -30,21 +23,4 @@ export function NavigationProvider({
       {children}
     </DashboardNavigationContext>
   );
-}
-
-export function ModalOptions() {
-  const { setDefaultOptions } = useRequiredContext(ModalContext);
-  useEffect(() => {
-    setDefaultOptions({
-      boundary: MODAL_BOUNDARY.ANCHOR,
-      positionAnchor: MODAL_ANCHOR.DASHBOARD,
-    });
-    return () => {
-      setDefaultOptions({
-        boundary: MODAL_BOUNDARY.VIEWPORT,
-        positionAnchor: MODAL_ANCHOR.BODY,
-      });
-    };
-  }, [setDefaultOptions]);
-  return null;
 }

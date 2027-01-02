@@ -9,26 +9,19 @@ import type { ReactNode } from "react";
 import { color } from "#site/design/tokens/color.stylex";
 import { layer } from "#site/design/tokens/layout.stylex";
 
-import { MODAL_BOUNDARY } from "./modal.const";
+import { dashboardAnchor } from "./modal.const";
 import { ModalContext, useModalStack } from "./modal.hook";
+
 const styles = stylex.create({
   overlay: {
     position: "fixed",
     backgroundColor: color.overlay,
     backdropFilter: "blur(8px)",
     outlineStyle: "none",
-  },
-  anchored: {
     top: "anchor(top)",
     right: "anchor(right)",
     bottom: "anchor(bottom)",
     left: "anchor(left)",
-  },
-  viewport: {
-    top: "0px",
-    right: "0px",
-    bottom: "0px",
-    left: "0px",
   },
   surface: {
     display: "flex",
@@ -48,7 +41,6 @@ export function ModalProvider({ children }: { children: ReactNode }) {
       <AnimatePresence>
         {modals.map((modal, index) => {
           const isTop = index === modals.length - 1;
-          const { boundary, positionAnchor, containerStyles } = modal.options;
           return (
             <motion.div
               key={modal.id}
@@ -67,10 +59,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
               }}
               style={{
                 pointerEvents: isTop ? "auto" : "none",
-                positionAnchor:
-                  boundary === MODAL_BOUNDARY.ANCHOR
-                    ? positionAnchor
-                    : undefined,
+                positionAnchor: dashboardAnchor,
                 zIndex: `calc(${layer.modal} + ${index * 2})`,
               }}
               data-modal-layer={modal.id}
@@ -79,12 +68,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
               aria-label="Dialog"
               tabIndex={-1}
               aria-hidden={!isTop}
-              {...stylex.props([
-                styles.overlay,
-                boundary === MODAL_BOUNDARY.ANCHOR
-                  ? styles.anchored
-                  : styles.viewport,
-              ])}
+              {...stylex.props(styles.overlay)}
             >
               <motion.div
                 onClick={(event) => {
@@ -110,7 +94,7 @@ export function ModalProvider({ children }: { children: ReactNode }) {
                   duration: 0.2,
                   ease: "easeOut",
                 }}
-                {...stylex.props([styles.surface, containerStyles])}
+                {...stylex.props(styles.surface)}
               >
                 {modal.content}
               </motion.div>

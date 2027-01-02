@@ -35,9 +35,8 @@ export function useMenu(pathname: string) {
 
   useEffect(() => {
     setPanel(null);
-    clearTimeout(timer.current);
+    return () => clearTimeout(timer.current);
   }, [pathname]);
-  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     const query = getWindow().matchMedia(tabletQuery);
     const update = () => {
