@@ -1,9 +1,10 @@
 import * as stylex from "@stylexjs/stylex";
-import { Provider } from "jotai/react";
+import { Provider as JotaiProvider } from "jotai/react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { Suspense, type ReactNode } from "react";
 
+import { getAuthStatus } from "#app/terminal/_queries";
 import { PublicServices } from "#components/public-services.component";
 import { VercelAnalytics } from "#components/vercel-analytics.component";
 import { Env, runApp } from "#modules/app.layer";
@@ -13,6 +14,7 @@ import {
   pageAlternates,
   siteOrigin,
 } from "#modules/routes/site-metadata.helper";
+import { AuthProvider } from "#terminal/components/auth-provider.component";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
 
 import { LayoutServices, LayoutViewport } from "./layout.client";
@@ -50,6 +52,12 @@ export const metadata: Metadata = {
   icons: birdIcons("headphones"),
 };
 
+const Providers = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <JotaiProvider>
+    <AuthProvider authenticated={getAuthStatus()}>{children}</AuthProvider>
+  </JotaiProvider>
+);
+
 const Screen = async ({ children }: Readonly<{ children: ReactNode }>) => {
   const { VERCEL } = await Env.pipe(runApp);
   const destination = (await headers()).get("sec-fetch-dest");
@@ -76,15 +84,13 @@ export default function Layout({
   return (
     <html lang="en">
       <body>
-        <Provider>
-          <Suspense
-            fallback={
-              <div {...stylex.props(styles.terminal)} aria-busy="true" />
-            }
-          >
+        <Suspense
+          fallback={<div {...stylex.props(styles.terminal)} aria-busy="true" />}
+        >
+          <Providers>
             <Screen>{children}</Screen>
-          </Suspense>
-        </Provider>
+          </Providers>
+        </Suspense>
       </body>
     </html>
   );

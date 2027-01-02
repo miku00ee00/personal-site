@@ -1,9 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
-import { useAtomValue } from "jotai";
 import { Maximize2, Minimize2, Power } from "lucide-react";
 
 import { sendToDesk, shutdown } from "#terminal/browser/desk.browser";
-import { deskAtom } from "#terminal/components/navigation/navigation.atom";
+import { useAuthenticated } from "#terminal/components/auth-provider.component";
+import { useDesk } from "#terminal/components/navigation/frame.hook";
 import { common } from "#terminal/design/common.style";
 import {
   ansi,
@@ -28,16 +28,15 @@ const styles = stylex.create({
 
 export const Header = ({
   title,
-  authenticated,
   home = false,
   onShutdown = shutdown,
 }: Readonly<{
   title: string;
-  authenticated: boolean;
   home?: boolean;
   onShutdown?: () => void;
 }>) => {
-  const desk = useAtomValue(deskAtom);
+  const authenticated = useAuthenticated();
+  const desk = useDesk();
   const enlarged = desk?.enlarged;
   const { playback, music } = useMusic();
   return (

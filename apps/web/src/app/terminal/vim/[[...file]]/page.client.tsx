@@ -8,17 +8,13 @@ import type { FileContent } from "#terminal/helpers/files.helper";
 
 import { Editor } from "../_components/editor.component";
 
-const Vim = ({
-  authenticated,
-  file,
-}: Readonly<{ authenticated: boolean; file?: FileContent }>) => {
+const Vim = ({ file }: Readonly<{ file?: FileContent }>) => {
   const { bfcacheId } = useRouter();
   const terminal = useTerminalNavigation();
   const preferences = usePreferences();
   return (
     <Editor
       key={bfcacheId}
-      authenticated={authenticated}
       file={file?.kind === "local" ? preferences : file}
       exit={() => terminal.close(file?.key)}
     />

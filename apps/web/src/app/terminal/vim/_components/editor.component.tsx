@@ -72,7 +72,6 @@ const styles = stylex.create({
 });
 
 type Props = Readonly<{
-  authenticated: boolean;
   file?: TextFile;
   exit: () => void;
 }>;
@@ -84,7 +83,7 @@ const arrows = new Map([
   ["ArrowDown", "j"],
 ]);
 
-export const Editor = ({ authenticated, file, exit }: Props) => {
+export const Editor = ({ file, exit }: Props) => {
   const [confirming, setConfirming] = useState<"exit" | "shutdown">();
   const shuttingDown = confirming === "shutdown";
   const question = shuttingDown
@@ -475,7 +474,6 @@ export const Editor = ({ authenticated, file, exit }: Props) => {
   return (
     <>
       <Header
-        authenticated={authenticated}
         title={file?.key ? `vim ${file.key}` : "vim"}
         onShutdown={() => (dirty ? setConfirming("shutdown") : shutdown())}
       />

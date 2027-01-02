@@ -3,6 +3,7 @@
 import { REPOSITORY_URL } from "#modules/routes/routes.const";
 import { paths, resolveFile } from "#modules/routes/terminal/location.helper";
 import { cat } from "#terminal/actions/file.actions";
+import { useAuthenticated } from "#terminal/components/auth-provider.component";
 import { Header } from "#terminal/components/header/header.component";
 import { useProgramLocation } from "#terminal/components/navigation/navigation.hook";
 import { usePreferenceText } from "#terminal/components/workspace/preferences.hook";
@@ -22,16 +23,15 @@ import { CommandLine } from "./_components/command-line.component";
 import type { FileSystem } from "./_components/filesystem.helper";
 
 const Bash = ({
-  authenticated,
   fs,
   stats,
   site,
 }: Readonly<{
-  authenticated: boolean;
   fs: FileSystem;
   stats: Statistics;
   site: { author: string; title: string; readme: string };
 }>) => {
+  const authenticated = useAuthenticated();
   const { cwd } = useProgramLocation("bash");
   const preferences = usePreferenceText();
   const { likes, visits } = useCounters(stats);
@@ -47,7 +47,7 @@ const Bash = ({
   };
   return (
     <>
-      <Header authenticated={authenticated} home title="bash" />
+      <Header home title="bash" />
       <CommandLine
         context={{
           authenticated,

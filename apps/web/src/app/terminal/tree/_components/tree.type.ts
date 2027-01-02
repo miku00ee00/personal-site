@@ -9,7 +9,6 @@ import type {
 } from "#terminal/helpers/filesystem.type";
 
 type TreeContext = Readonly<{
-  authenticated: boolean;
   stats: Statistics;
 }>;
 

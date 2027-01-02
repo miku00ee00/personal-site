@@ -12,18 +12,17 @@ import { Reader } from "../_components/reader.component";
 type Props = Readonly<{
   path: string;
   name: string;
-  authenticated: boolean;
   children: ReactNode;
 }>;
 
 export const Preferences = () => <p>{usePreferenceText()}</p>;
 
-const Less = ({ path, name, authenticated, children }: Props) => {
+const Less = ({ path, name, children }: Props) => {
   const { bfcacheId } = useRouter();
   const terminal = useTerminalNavigation();
   return (
     <>
-      <Header authenticated={authenticated} title={`less ${name}`} />
+      <Header title={`less ${name}`} />
       <Reader key={bfcacheId} close={() => terminal.close(path)}>
         {children}
       </Reader>

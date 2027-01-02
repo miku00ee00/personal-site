@@ -85,13 +85,13 @@ const Tree = (props: TreeProps) => {
   if (playing)
     return (
       <>
-        <Header authenticated={props.authenticated} home title="bird" />
+        <Header home title="bird" />
         <TreeGame exit={() => setPlaying(false)} />
       </>
     );
   return (
     <>
-      <Header authenticated={props.authenticated} home title="tree" />
+      <Header home title="tree" />
       <div {...stylex.props(common.column)}>
         <DirectoryTree {...props} expanded={expanded} controls={controls} />
         <footer {...stylex.props(common.row, styles.footer)}>

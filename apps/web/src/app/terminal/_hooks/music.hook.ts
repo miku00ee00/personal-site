@@ -1,11 +1,9 @@
-import { useAtomValue } from "jotai";
-
 import { usePlayback } from "#hooks/audio/playback.hook";
 import { sendToDesk } from "#terminal/browser/desk.browser";
-import { deskAtom } from "#terminal/components/navigation/navigation.atom";
+import { useDesk } from "#terminal/components/navigation/frame.hook";
 
 export const useMusic = () => {
-  const desk = useAtomValue(deskAtom);
+  const desk = useDesk();
   const local = usePlayback();
   const playback = desk
     ? desk.player

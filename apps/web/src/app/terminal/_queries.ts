@@ -8,8 +8,10 @@ import {
   resolveSitemap,
 } from "next/dist/build/webpack/loaders/metadata/resolve-route-data";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { z } from "zod";
 
+import { isAuthed } from "#/services/auth/session.service";
 import { queryConfig } from "#/services/config.service";
 import { getSite, getFeed, getLlms, getSitemap } from "#app/_queries";
 import { runApp } from "#modules/app.layer";
@@ -36,6 +38,8 @@ import {
 } from "#terminal/helpers/files.helper";
 import { queryDirectory } from "#terminal/services/directory.service";
 import { queryTerminalDocument } from "#terminal/services/document.service";
+
+export const getAuthStatus = cache(() => isAuthed.pipe(runApp));
 
 export const getDirectory = async () => {
   "use cache";
@@ -66,10 +70,7 @@ export const queryShellSettings = Effect.gen(function* () {
   };
 });
 
-export const readFile = Effect.fn(function* (
-  path: string,
-  authenticated: boolean,
-) {
+export const readFile = Effect.fn(function* (path: string) {
   const resource = resolveFile(path);
   if (!resource) notFound();
   if (resource.type === "local") return localFile(resource.path);
@@ -86,12 +87,12 @@ export const readFile = Effect.fn(function* (
     case paths.readme:
     case paths.env: {
       const { author, title, readme } = yield* queryShellSettings;
-      return path === paths.readme
-        ? { ...textFile(path, readme), author }
-        : textFile(
-            path,
-            environmentText(publicEnvironment(author, authenticated, title)),
-          );
+      if (path === paths.readme) return { ...textFile(path, readme), author };
+      const authenticated = yield* Effect.promise(() => getAuthStatus());
+      return textFile(
+        path,
+        environmentText(publicEnvironment(author, authenticated, title)),
+      );
     }
     case paths.likes:
       return textFile(
