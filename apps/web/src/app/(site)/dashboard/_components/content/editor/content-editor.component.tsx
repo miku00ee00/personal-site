@@ -1,6 +1,8 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 import { Save } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 
 import { Button } from "#site/components/ui/button.component";
 import { color } from "#site/design/tokens/color.stylex";
@@ -9,10 +11,17 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import { Loading } from "../../loading.component";
 import { VisibilityControl } from "../visibility-control.component";
-import { BlockEditor } from "./block-editor/block-editor.component";
 import { CloseButton } from "./close-button.component";
-import type { useContentEditor } from "./content-editor.hook";
+import { useContentEditor, type EditorProps } from "./content-editor.hook";
 import { PublishTime } from "./publish-time.component";
+
+const BlockEditor = dynamic(
+  () =>
+    import("./block-editor/block-editor.component").then(
+      ({ BlockEditor }) => BlockEditor,
+    ),
+  { ssr: false, loading: () => <Loading /> },
+);
 
 const styles = stylex.create({
   title: {
@@ -22,8 +31,8 @@ const styles = stylex.create({
     overflowWrap: "anywhere",
   },
   editor: {
-    width: "100%",
-    height: "100%",
+    flex: "1",
+    minWidth: 0,
     display: "flex",
     flexDirection: "column",
     backgroundColor: color.surface,
@@ -31,6 +40,7 @@ const styles = stylex.create({
     minHeight: 0,
   },
   header: {
+    flexShrink: 0,
     display: { default: "flex", [media.phone]: "grid" },
     gridTemplateColumns: "1fr auto auto",
     justifyContent: "space-between",
@@ -78,44 +88,34 @@ const styles = stylex.create({
   error: { color: color.dangerText },
 });
 
-export function ContentEditor({
-  title,
-  editor,
-  onClose,
-  scrollStyle,
-  fixedStyle,
-  loadingStyle,
-}: Readonly<{
-  title: string;
-  editor: ReturnType<typeof useContentEditor>;
-  onClose: () => void;
-  scrollStyle?: stylex.StyleXStyles;
-  fixedStyle?: stylex.StyleXStyles;
-  loadingStyle?: stylex.StyleXStyles;
-}>) {
+export const ContentEditor = (props: EditorProps) => {
+  // A fresh navigation starts a new draft. Back/forward can restore the previous one.
+  const { bfcacheId } = useRouter();
+  return <EditorForm key={bfcacheId} {...props} />;
+};
+
+const EditorForm = (props: EditorProps) => {
+  const editor = useContentEditor(props);
   return (
     <section {...stylex.props(styles.editor)} aria-label="Content editor">
-      <header {...stylex.props(styles.header, fixedStyle)}>
-        <h2 {...stylex.props(styles.title)}>{title}</h2>
+      <header {...stylex.props(styles.header)}>
+        <h2 {...stylex.props(styles.title)}>{props.title}</h2>
         <div {...stylex.props(styles.toolbar)}>
-          {editor.state.type === "ready" && (
-            <div {...stylex.props(styles.metadata)}>
-              <PublishTime
-                value={editor.state.form.published_at}
-                onChange={(published_at) => editor.update({ published_at })}
-              />
-              <VisibilityControl
-                value={editor.state.form.status}
-                onChange={(status) => editor.update({ status })}
-              />
-            </div>
-          )}
-
+          <div {...stylex.props(styles.metadata)} inert={editor.pending}>
+            <PublishTime
+              value={editor.form.published_at}
+              onChange={(published_at) => editor.update({ published_at })}
+            />
+            <VisibilityControl
+              value={editor.form.status}
+              onChange={(status) => editor.update({ status })}
+            />
+          </div>
           <Button
             xstyle={styles.save}
             onClick={editor.save}
             loading={editor.pending}
-            disabled={editor.state.type !== "ready" || editor.uploads > 0}
+            disabled={editor.uploads > 0}
           >
             <Save size={17} aria-hidden />
             {editor.uploads ? "Uploading…" : "Save"}
@@ -123,35 +123,26 @@ export function ContentEditor({
           <CloseButton
             xstyle={styles.close}
             aria-label="Close editor"
-            onClick={onClose}
+            onClick={editor.close}
             disabled={editor.pending || editor.uploads > 0}
           />
         </div>
       </header>
-      <div {...stylex.props(styles.scroll, scrollStyle)}>
-        {editor.state.type === "loading" && <Loading xstyle={loadingStyle} />}
-        {editor.state.type === "error" && (
-          <div role="alert">
-            <p>{editor.state.message}</p>
-            <Button onClick={editor.retry}>Retry</Button>
-          </div>
-        )}
-        {editor.state.type === "ready" && (
-          <div ref={editor.fields} {...stylex.props(styles.fields, fixedStyle)}>
-            {editor.error && (
-              <p role="alert" {...stylex.props(styles.error)}>
-                {editor.error}
-              </p>
-            )}
-            <BlockEditor
-              initialContent={editor.state.form.content}
-              editable={!editor.pending}
-              onChange={(content) => editor.update({ content })}
-              onUploadChange={editor.changeUploads}
-            />
-          </div>
-        )}
+      <div {...stylex.props(styles.scroll)}>
+        <div ref={editor.fields} {...stylex.props(styles.fields)}>
+          {editor.error && (
+            <p role="alert" {...stylex.props(styles.error)}>
+              {editor.error}
+            </p>
+          )}
+          <BlockEditor
+            initialContent={editor.form.content}
+            editable={!editor.pending}
+            onChange={(content) => editor.update({ content })}
+            onUploadChange={editor.changeUploads}
+          />
+        </div>
       </div>
     </section>
   );
-}
+};

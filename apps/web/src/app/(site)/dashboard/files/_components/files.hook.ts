@@ -1,5 +1,5 @@
 import { useRouter } from "next/navigation";
-import { useOptimistic, useRef, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { createFolder, deleteObject } from "#dashboard/actions/s3.actions";
@@ -9,19 +9,17 @@ import type { StoredFile } from "#dashboard/helpers/file.schema";
 import { getWindow } from "#modules/browser";
 import { ROUTES } from "#modules/routes/routes.const";
 
-export const useFiles = (path: string, items: readonly StoredFile[]) => {
-  const [visible, hide] = useOptimistic(items, (current, key: string) =>
-    current.filter((file) => file.path !== key),
-  );
+export const useFiles = (path: string) => {
+  const [removing, hide] = useOptimistic<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const router = useRouter();
-  const input = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
-  const create = (folder: string, done: () => void) => {
+  const create = (folder: string) => {
     startTransition(async () => {
       try {
         const folderPath = `${folderPrefix(path)}${folder}`;
         await createFolder(folderPath);
-        done();
+        setCreating(false);
         router.push(
           `${ROUTES.DASHBOARD.FILES}?${new URLSearchParams({ folder: folderPath })}`,
         );
@@ -46,7 +44,7 @@ export const useFiles = (path: string, items: readonly StoredFile[]) => {
       router.refresh();
     });
   };
-  const remove = (file: StoredFile) => {
+  const remove = (file: Pick<StoredFile, "name" | "path">) => {
     if (
       !getWindow().confirm(
         `Delete "${file.name}"? Content that uses this file will lose access to it.`,
@@ -63,5 +61,5 @@ export const useFiles = (path: string, items: readonly StoredFile[]) => {
       }
     });
   };
-  return { input, pending, create, remove, upload, visible };
+  return { creating, setCreating, pending, create, remove, upload, removing };
 };

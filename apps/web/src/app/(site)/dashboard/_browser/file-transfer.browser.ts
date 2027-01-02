@@ -57,7 +57,10 @@ export const uploadBlockFile = async (input: File) => {
 };
 
 // Browsers ignore the download attribute on cross-origin object URLs.
-export const downloadFile = async ({ url, name }: StoredFile) => {
+export const downloadFile = async ({
+  url,
+  name,
+}: Pick<StoredFile, "url" | "name">) => {
   const response = await fetch(url, { credentials: "omit" });
   if (!response.ok) throw new Error("Download failed.");
   const link = getDocument().createElement("a");

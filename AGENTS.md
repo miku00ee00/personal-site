@@ -77,8 +77,8 @@ Reserve `src/types/` for ambient declarations.
 
 ## Access and publishing
 
-- Check sessions at request entry points. Use `isAuthed` for optional sessions,
-  `requireAuth` for admin actions and `requireAuthOrRedirect` for dashboard pages.
+- Check dashboard requests in [Proxy](./apps/web/src/proxy.ts) with `isAuthed`.
+  Use `isAuthed` for optional sessions and `requireAuth` for admin actions.
   Run protected work with `Effect.andThen` after the check. Keep ownership
   checks in business logic.
   Terminal clients may call only terminal actions and shared auth actions.

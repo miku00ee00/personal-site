@@ -1,26 +1,30 @@
 import * as stylex from "@stylexjs/stylex";
 import { SquarePen, Trash2 } from "lucide-react";
+import Link from "next/link";
 
 import { IconButton } from "#site/components/ui/icon-button.component";
+import { Magnetic } from "#site/components/ui/magnetic.component";
 
 import { listStyles as styles } from "./content-list.style";
 export function ContentActions({
   pending,
-  onEdit,
+  href,
   onDelete,
-}: Readonly<{ pending: boolean; onEdit: () => void; onDelete: () => void }>) {
+}: Readonly<{ pending: boolean; href: string; onDelete: () => void }>) {
   return (
     <div {...stylex.props(styles.actions)}>
-      <IconButton
+      <Link
+        href={href}
+        prefetch={false}
         aria-label="Edit"
         title="Edit"
-        size="sm"
-        disabled={pending}
-        onClick={onEdit}
-        xstyle={styles.iconButton}
+        inert={pending}
+        {...stylex.props(styles.iconButton)}
       >
-        <SquarePen size={18} />
-      </IconButton>
+        <Magnetic compact>
+          <SquarePen size={18} />
+        </Magnetic>
+      </Link>
       <IconButton
         aria-label="Delete"
         title="Delete"

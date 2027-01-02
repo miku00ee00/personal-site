@@ -1,10 +1,24 @@
 import * as Effect from "effect/Effect";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
+import { isAuthed } from "#/services/auth/session.service";
 import { Env, runApp } from "#modules/app.layer";
+import { ROUTES } from "#modules/routes/routes.const";
 
-export const proxy = () =>
+export const proxy = (request: NextRequest) =>
   Effect.gen(function* () {
+    const { pathname } = request.nextUrl;
+    if (pathname.startsWith(ROUTES.DASHBOARD_ROOT)) {
+      const signedIn = yield* isAuthed;
+      if (!signedIn || pathname === ROUTES.DASHBOARD_ROOT) {
+        const destination = signedIn ? ROUTES.DASHBOARD.POSTS : ROUTES.AUTH;
+        return NextResponse.redirect(new URL(destination, request.url), {
+          status: request.method === "POST" ? 303 : 307,
+          headers: { "Cache-Control": "private, no-store" },
+        });
+      }
+    }
+
     const { NEXT_DELAY_MS } = yield* Env;
     if (!NEXT_DELAY_MS) return;
 
@@ -16,6 +30,7 @@ export const proxy = () =>
 
 export const config = {
   matcher: [
+    "/dashboard/:path*",
     {
       source: "/((?!_next/|_vercel/|api/|.*\\.[^/]+$).*)",
       has: [

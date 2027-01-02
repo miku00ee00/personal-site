@@ -13,6 +13,7 @@ export const feedStyles = stylex.create({
     marginTop: space.lg,
   },
   thought: {
+    display: { default: "block", ":has([data-deleting])": "none" },
     paddingBlock: space.md,
     borderBottomWidth: { default: 1, ":last-child": 0 },
     borderBottomStyle: "solid",

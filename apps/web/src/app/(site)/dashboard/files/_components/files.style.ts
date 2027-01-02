@@ -53,7 +53,10 @@ export const styles = stylex.create({
     gap: "20px",
     alignItems: "start",
   },
-  card: { minWidth: 0 },
+  card: {
+    minWidth: 0,
+    display: { default: "block", ":has([data-deleting])": "none" },
+  },
   previewFrame: { position: "relative" },
   preview: {
     display: "flex",

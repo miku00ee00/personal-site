@@ -326,23 +326,46 @@ describe("dashboard authentication", () => {
     expect(await isAuthed.pipe(runApp)).toBe(true);
   });
 
-  test("requireAuthOrRedirect redirects before reads and leaves business errors alone", async () => {
-    const { AuthError, requireAuthOrRedirect } =
-      await import("#/services/auth/session.service");
-    const read = vi.fn(() => "dashboard data");
-    const guarded = requireAuthOrRedirect.pipe(
-      Effect.andThen(Effect.sync(read)),
-    );
-    await expect(guarded.pipe(runApp)).rejects.toThrow("NEXT_REDIRECT");
-    expect(read).not.toHaveBeenCalled();
+  test("the proxy protects dashboard routes on every host and redirects the root once", async () => {
+    const { NextRequest } = await import("next/server");
+    const { unstable_doesMiddlewareMatch } =
+      await import("next/experimental/testing/server");
+    const { config, proxy } = await import("#/proxy");
+    const origin = "https://example.org";
+    const matches = (path: string) =>
+      unstable_doesMiddlewareMatch({
+        config,
+        url: `${origin}${path}`,
+        headers: { host: "example.org" },
+      });
+    const request = (path: string, method = "GET") =>
+      proxy(new NextRequest(`${origin}${path}`, { method }));
 
+    for (const path of [
+      "/dashboard",
+      "/dashboard/posts",
+      "/dashboard/thoughts/new",
+      "/dashboard/posts/123/edit",
+      "/dashboard/files?folder=audio",
+    ]) {
+      expect(matches(path)).toBe(true);
+      const response = await request(path);
+      expect(response?.status).toBe(307);
+      expect(response?.headers.get("location")).toBe(`${origin}/auth`);
+    }
+    expect((await request("/dashboard/posts", "POST"))?.status).toBe(303);
+    for (const path of ["/auth", "/dashboard-preview", "/posts"]) {
+      expect(matches(path)).toBe(false);
+    }
     await signIn();
-    expect(await guarded.pipe(runApp)).toBe("dashboard data");
-    expect(read).toHaveBeenCalledTimes(1);
-    const failure = new AuthError();
-    await expect(
-      requireAuthOrRedirect.pipe(Effect.andThen(Effect.fail(failure)), runApp),
-    ).rejects.toBe(failure);
+    expect((await request("/dashboard"))?.headers.get("location")).toBe(
+      `${origin}/dashboard/posts`,
+    );
+    expect(await request("/dashboard/posts")).toBeUndefined();
+    sessionCookie().value = "invalid";
+    expect(
+      (await request("/dashboard/thoughts"))?.headers.get("location"),
+    ).toBe(`${origin}/auth`);
   });
 
   test("logout clears the session before redirecting", async () => {
@@ -431,11 +454,9 @@ describe("dashboard authentication", () => {
       () => revokePasskey("invalid"),
       () => saveConfigs({ site: {} }),
       () => loadLinkMetadata(""),
-      () => post.queryPost(target.id),
       () => post.savePost({ ...target, content: [] }),
       () => post.deletePost(target.id),
       () => post.setPostStatus(target),
-      () => thought.queryThought(target.id),
       () => thought.saveThought({ ...target, content: [] }),
       () => thought.deleteThought(target.id),
       () => thought.setThoughtStatus(target),

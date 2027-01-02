@@ -7,6 +7,5 @@ export type ThoughtFeedItem = Readonly<{
 }>;
 export type ContentFeedProps<Item extends ThoughtFeedItem> = Readonly<{
   items: readonly Item[];
-  visibility?: (item: Item) => ReactNode;
   actions?: (item: Item) => ReactNode;
 }>;

@@ -1,22 +1,21 @@
 import * as stylex from "@stylexjs/stylex";
 import { Link, Plus, Upload } from "lucide-react";
-import { use, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-import { useRequiredContext } from "#hooks/required-context.hook";
+import type { AudioTrack } from "#modules/audio/audio.schema";
 import { formatPlaybackTime } from "#modules/audio/playback.helper";
 import { Button } from "#site/components/ui/button.component";
 
 import { editorStyles as styles } from "../homepage-editor.style";
 import { PaperField } from "../paper-field.component";
 import type { useAudioLibrary } from "./audio-library.hook";
-import { PlaylistContext } from "./playlist-context.const";
 import { RecordPreview } from "./preview.component";
 
 type Props = Readonly<{
+  assets: readonly AudioTrack[];
   library: ReturnType<typeof useAudioLibrary>;
 }>;
-export function RecordEditor({ library }: Props) {
-  const assets = use(useRequiredContext(PlaylistContext));
+export function RecordEditor({ library, assets }: Props) {
   const [url, setUrl] = useState("");
   const [selected, setSelected] = useState("");
   const current = assets.find((track) => track.id === selected) ?? assets.at(0);

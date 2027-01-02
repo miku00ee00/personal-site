@@ -1,78 +1,68 @@
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
 
+import { getDocument, onDocumentEvent } from "#modules/browser";
 import type { ContentInput } from "#modules/content/content.schema";
 
 import { withImageSizes } from "./image-sizes.browser";
 
-type EditorState =
-  | { type: "loading" }
-  | { type: "error"; message: string }
-  | { type: "ready"; form: ContentInput };
-export type EditorProps = { id?: string; onClose: () => void };
-export function useContentEditor({
-  id,
-  create,
-  query,
-  save: saveForm,
-  onSaved,
-}: {
-  id?: string;
-  create: () => ContentInput;
-  query: (id: string) => Promise<ContentInput | undefined>;
-  save: (input: ContentInput) => Promise<{ error?: string; id?: string }>;
-  onSaved: () => void;
-}) {
-  const [state, setState] = useState<EditorState>(() =>
-    id ? { type: "loading" } : { type: "ready", form: create() },
-  );
+export type EditorProps = Readonly<{
+  title: string;
+  listHref: string;
+  initial: ContentInput;
+  saveAction: (input: ContentInput) => Promise<{ error?: string; id?: string }>;
+}>;
+
+export const useContentEditor = ({
+  initial,
+  listHref,
+  saveAction,
+}: EditorProps) => {
+  const router = useRouter();
+  const [draft, setDraft] = useState<ContentInput | null>(null);
+  const form = draft ?? initial;
   const [error, setError] = useState("");
   const fields = useRef<HTMLDivElement>(null);
   const [uploads, setUploads] = useState(0);
   const [pending, startTransition] = useTransition();
-  useEffect(() => {
-    if (!id || state.type !== "loading") return;
-    let active = true;
-    const load = async () => {
-      try {
-        const form = await query(id);
-        if (!active) return;
-        setState(
-          form
-            ? { type: "ready", form }
-            : { type: "error", message: "This content no longer exists." },
-        );
-      } catch {
-        if (active)
-          setState({
-            type: "error",
-            message: "Could not load content. Please try again.",
-          });
-      }
-    };
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [id, query, state.type]);
+  const busy = pending || uploads > 0;
+  const close = () => {
+    if (!busy) router.replace(listHref);
+  };
+  const escape = useEffectEvent(close);
+  useEffect(
+    () =>
+      onDocumentEvent("keydown", (event) => {
+        if (
+          event.key !== "Escape" ||
+          event.defaultPrevented ||
+          getDocument().querySelector("dialog:modal")
+        )
+          return;
+        event.preventDefault();
+        escape();
+      }),
+    [],
+  );
+
   const update = (patch: Partial<ContentInput>) =>
-    setState((previous) =>
-      previous.type === "ready"
-        ? { type: "ready", form: { ...previous.form, ...patch } }
-        : previous,
-    );
+    setDraft((previous) => ({ ...(previous ?? initial), ...patch }));
   const changeUploads = (delta: number) =>
     setUploads((previous) => Math.max(0, previous + delta));
   const save = () => {
-    if (state.type !== "ready" || uploads || pending) return;
+    if (busy) return;
     setError("");
     startTransition(async () => {
       try {
-        const content = await withImageSizes(
-          state.form.content,
-          fields.current,
-        );
-        const result = await saveForm({ ...state.form, content });
+        const content = await withImageSizes(form.content, fields.current);
+        const result = await saveAction({ ...form, content });
         if (result.error) {
           setError(result.error);
           return;
@@ -82,7 +72,7 @@ export function useContentEditor({
           return;
         }
         toast.success("Content saved.");
-        onSaved();
+        router.replace(listHref);
       } catch {
         toast.error(
           "Could not save. Your changes are still here. Please try again.",
@@ -91,7 +81,7 @@ export function useContentEditor({
     });
   };
   return {
-    state,
+    form,
     fields,
     error,
     uploads,
@@ -99,6 +89,6 @@ export function useContentEditor({
     pending,
     update,
     save,
-    retry: () => setState({ type: "loading" }),
+    close,
   };
-}
+};

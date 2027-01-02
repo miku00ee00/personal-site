@@ -22,6 +22,10 @@ export const ROUTES = {
     HOME: "/dashboard/home",
     FILES: "/dashboard/files",
     POSTS: "/dashboard/posts",
+    NEW_POST: "/dashboard/posts/new",
+    EDIT_POST: (id: string) => `/dashboard/posts/${id}/edit`,
     THOUGHTS: "/dashboard/thoughts",
+    NEW_THOUGHT: "/dashboard/thoughts/new",
+    EDIT_THOUGHT: (id: string) => `/dashboard/thoughts/${id}/edit`,
   },
 } as const;

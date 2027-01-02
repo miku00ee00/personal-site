@@ -6,12 +6,10 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import { jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { cache } from "react";
 
 import { Env } from "#modules/app.layer";
 import { defaultDictionary } from "#modules/dictionary";
-import { ROUTES } from "#modules/routes/routes.const";
 
 const SESSION_COOKIE = "auth_session";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
@@ -57,10 +55,6 @@ export const isAuthed = Effect.gen(function* () {
 export const requireAuth = isAuthed.pipe(
   Effect.filterOrFail(Boolean, () => new AuthError()),
   Effect.asVoid,
-);
-
-export const requireAuthOrRedirect = requireAuth.pipe(
-  Effect.catchTag("AuthError", () => Effect.sync(() => redirect(ROUTES.AUTH))),
 );
 
 export const startSession = Effect.gen(function* () {

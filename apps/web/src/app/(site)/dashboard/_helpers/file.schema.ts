@@ -38,9 +38,3 @@ export type StoredFile = Readonly<{
   size: number;
   lastModified: string;
 }>;
-export type FileListing = Readonly<{
-  folder: string;
-  folders: readonly string[];
-  items: readonly StoredFile[];
-  next?: string;
-}>;

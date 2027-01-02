@@ -130,6 +130,8 @@ Playback uses Web Audio for live visualization.
 
 ## Privacy
 
+- Route all dashboard requests, including prefetches, through Next.js Proxy.
+  Do not cache dashboard responses in a shared CDN.
 - Rotating `AUTH_TOKEN` invalidates sessions and leaves the passkey active.
   Development logs can contain the token. Redact them before sharing.
 - Anyone with an object URL can read the file, including draft uploads,

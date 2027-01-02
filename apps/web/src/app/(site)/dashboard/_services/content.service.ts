@@ -27,7 +27,8 @@ const invalidate = (table: Table, id: string) => {
 
 export const queryContent = Effect.fn(function* (table: Table, key: string) {
   const { id, content, status, published_at } = table;
-  const value = yield* Effect.try(() => z.uuid().parse(key));
+  const value = z.uuid().safeParse(key).data;
+  if (!value) return;
   const db = yield* Database;
   const rows = yield* db
     .select({ id, content, status, published_at })

@@ -29,7 +29,3 @@ export const contentSaveSchema = contentInputSchema.transform((input) => {
 
 // The editor needs validated blocks before the save transform adds summaries.
 export type ContentInput = z.output<typeof contentInputSchema>;
-export type ContentSummary = Pick<
-  Required<ContentInput>,
-  "id" | "status" | "published_at"
->;

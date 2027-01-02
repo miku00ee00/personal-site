@@ -50,15 +50,6 @@ const nextConfig: NextConfig = {
   experimental: { turbopackRustReactCompiler: true },
   // An idle DevTools badge inside the desk iframe covers the editor controls.
   devIndicators: false,
-  redirects() {
-    return [
-      {
-        source: "/dashboard",
-        destination: "/dashboard/posts",
-        permanent: false,
-      },
-    ];
-  },
 };
 
 export default withStyleX({ rsOptions })(nextConfig);

@@ -16,6 +16,16 @@ export const listStyles = stylex.create({
     borderTopStyle: "solid",
     borderTopColor: color.line,
   },
+  create: {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: space.xs,
+    height: "40px",
+    paddingInline: space.md,
+    color: { default: color.accentText, ":hover": color.accentHover },
+    fontSize: font.control,
+    fontWeight: font.medium,
+  },
   post: {
     display: "grid",
     gridTemplateColumns: {
@@ -47,6 +57,7 @@ export const listStyles = stylex.create({
   postTitle: {
     minWidth: 0,
     gridColumn: { default: "auto", [media.phone]: "1 / -1" },
+    alignContent: "center",
     minHeight: shape.touch,
     padding: 0,
     fontSize: font.bodySize,

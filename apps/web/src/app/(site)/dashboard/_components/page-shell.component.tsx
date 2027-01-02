@@ -1,12 +1,9 @@
-"use client";
-
 import * as stylex from "@stylexjs/stylex";
-import type { ComponentPropsWithoutRef } from "react";
+import type { ReactNode } from "react";
 
 import { color } from "#site/design/tokens/color.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
-import { dashboardAnchor } from "./modal/modal.const";
 import { Stack } from "./stack.component";
 const styles = stylex.create({
   root: {
@@ -48,35 +45,20 @@ const styles = stylex.create({
     overflow: "auto",
   },
 });
-interface Props extends ComponentPropsWithoutRef<"div"> {
-  children: React.ReactNode;
-  actions?: React.ReactNode;
-  xstyle?: stylex.StyleXStyles;
+type Props = Readonly<{
   title: string;
-}
-export function PageShell({
-  children,
-  xstyle,
-  title,
-  actions,
-  ...props
-}: Props) {
-  return (
-    <Stack
-      y
-      {...props}
-      style={{
-        anchorName: dashboardAnchor,
-      }}
-      xstyle={[styles.root, xstyle]}
-    >
-      <Stack x xstyle={styles.header}>
-        <h2 {...stylex.props(styles.heading)}>{title}</h2>
-        {actions && <div>{actions}</div>}
-      </Stack>
-      <Stack y xstyle={styles.content}>
-        {children}
-      </Stack>
+  actions: ReactNode;
+  children: ReactNode;
+}>;
+
+export const PageShell = ({ title, actions, children }: Props) => (
+  <Stack y xstyle={styles.root}>
+    <Stack x xstyle={styles.header}>
+      <h2 {...stylex.props(styles.heading)}>{title}</h2>
+      <div>{actions}</div>
     </Stack>
-  );
-}
+    <Stack y xstyle={styles.content}>
+      {children}
+    </Stack>
+  </Stack>
+);
