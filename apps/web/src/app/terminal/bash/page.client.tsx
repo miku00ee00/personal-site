@@ -1,9 +1,10 @@
 "use client";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { REPOSITORY_URL } from "#modules/routes/routes.const";
 import { paths, resolveFile } from "#modules/routes/terminal/location.helper";
 import { cat } from "#terminal/actions/file.actions";
-import { useAuthenticated } from "#terminal/components/auth-provider.component";
+import { AuthContext } from "#terminal/components/auth-context.const";
 import { Header } from "#terminal/components/header/header.component";
 import { useProgramLocation } from "#terminal/components/navigation/navigation.hook";
 import { usePreferenceText } from "#terminal/components/workspace/preferences.hook";
@@ -31,7 +32,7 @@ const Bash = ({
   stats: Statistics;
   site: { author: string; title: string; readme: string };
 }>) => {
-  const authenticated = useAuthenticated();
+  const authenticated = useRequiredContext(AuthContext);
   const { cwd } = useProgramLocation("bash");
   const preferences = usePreferenceText();
   const { likes, visits } = useCounters(stats);

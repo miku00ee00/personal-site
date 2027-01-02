@@ -5,9 +5,10 @@ import { useAtomValue } from "jotai";
 import { useRouter } from "next/navigation";
 import { useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { onWindowEvent } from "#modules/browser";
 import { parseTerminalHash } from "#modules/routes/terminal/location.helper";
-import { useAuthenticated } from "#terminal/components/auth-provider.component";
+import { AuthContext } from "#terminal/components/auth-context.const";
 import { Prompt } from "#terminal/components/header/prompt.component";
 import { deskAtom } from "#terminal/components/navigation/navigation.atom";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
@@ -56,7 +57,7 @@ const timing = [
 ];
 
 const Startup = () => {
-  const authenticated = useAuthenticated();
+  const authenticated = useRequiredContext(AuthContext);
   const terminal = useTerminalNavigation();
   const finish = () => terminal.tree([]);
   const log = useRef<HTMLButtonElement>(null);

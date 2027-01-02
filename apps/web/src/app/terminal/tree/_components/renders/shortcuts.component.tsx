@@ -1,7 +1,8 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { useAuthenticated } from "#terminal/components/auth-provider.component";
+import { useRequiredContext } from "#hooks/required-context.hook";
+import { AuthContext } from "#terminal/components/auth-context.const";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
 import { common } from "#terminal/design/common.style";
 
@@ -60,4 +61,8 @@ export const Auth = (props: ShortcutProps) => {
 };
 
 export const Dashboard = (props: ShortcutProps) =>
-  useAuthenticated() ? <Shortcut {...props} /> : <Auth {...props} />;
+  useRequiredContext(AuthContext) ? (
+    <Shortcut {...props} />
+  ) : (
+    <Auth {...props} />
+  );

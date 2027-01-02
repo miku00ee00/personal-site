@@ -1,12 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import { useMemo } from "react";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { common } from "#terminal/design/common.style";
 import {
   ansi,
   terminalMedia as media,
 } from "#terminal/design/tokens/terminal.stylex";
 
+import { DirectoryContext } from "./directory-context.const";
 import { renders } from "./renders";
 import { directoryRows, summary } from "./rows.helper";
 import { useTreeKeys } from "./tree-keys.hook";
@@ -39,12 +41,8 @@ const Node = (props: NodeProps) => {
   );
 };
 
-export const DirectoryTree = ({
-  files,
-  expanded,
-  controls,
-  ...context
-}: DirectoryTreeProps) => {
+export const DirectoryTree = ({ expanded, controls }: DirectoryTreeProps) => {
+  const { files } = useRequiredContext(DirectoryContext);
   const rows = useMemo(() => directoryRows(files, expanded), [files, expanded]);
   const { nav, register, select } = useTreeKeys(rows, controls);
   return (
@@ -66,7 +64,6 @@ export const DirectoryTree = ({
                 {prefix}
               </span>
               <Node
-                {...context}
                 node={node}
                 ref={register(node.key)}
                 expanded={open}

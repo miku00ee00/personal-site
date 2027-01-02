@@ -20,7 +20,6 @@ import { terminalMedia as media } from "#terminal/design/tokens/terminal.stylex"
 import { useShortcuts } from "#terminal/hooks/shortcuts.hook";
 
 import { DirectoryTree } from "./_components/directory-tree.component";
-import type { TreeProps } from "./_components/tree.type";
 
 const BirdGame = dynamic(
   () => import("#terminal/components/bird/bird-game.component"),
@@ -64,7 +63,7 @@ const TreeGame = ({ exit }: { exit: () => void }) => {
   );
 };
 
-const Tree = (props: TreeProps) => {
+const Tree = () => {
   const terminal = useTerminalNavigation();
   const { expanded } = useProgramLocation("tree");
   const desk = useAtomValue(deskAtom);
@@ -93,7 +92,7 @@ const Tree = (props: TreeProps) => {
     <>
       <Header home title="tree" />
       <div {...stylex.props(common.column)}>
-        <DirectoryTree {...props} expanded={expanded} controls={controls} />
+        <DirectoryTree expanded={expanded} controls={controls} />
         <footer {...stylex.props(common.row, styles.footer)}>
           <span {...stylex.props(common.inverse, styles.tree)}>TREE</span>
           <span {...stylex.props(common.dim, styles.hideTiny)}>↑↓ Move</span>

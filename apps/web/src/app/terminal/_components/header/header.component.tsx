@@ -1,8 +1,9 @@
 import * as stylex from "@stylexjs/stylex";
 import { Maximize2, Minimize2, Power } from "lucide-react";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { sendToDesk, shutdown } from "#terminal/browser/desk.browser";
-import { useAuthenticated } from "#terminal/components/auth-provider.component";
+import { AuthContext } from "#terminal/components/auth-context.const";
 import { useDesk } from "#terminal/components/navigation/frame.hook";
 import { common } from "#terminal/design/common.style";
 import {
@@ -35,7 +36,7 @@ export const Header = ({
   home?: boolean;
   onShutdown?: () => void;
 }>) => {
-  const authenticated = useAuthenticated();
+  const authenticated = useRequiredContext(AuthContext);
   const desk = useDesk();
   const enlarged = desk?.enlarged;
   const { playback, music } = useMusic();

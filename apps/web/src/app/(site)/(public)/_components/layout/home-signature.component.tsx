@@ -1,7 +1,9 @@
 "use client";
 import * as stylex from "@stylexjs/stylex";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { REPOSITORY_URL, ROUTES } from "#modules/routes/routes.const";
+import { SiteContext } from "#site/components/site-context.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { color } from "#site/design/tokens/color.stylex";
 import { media, shape, space } from "#site/design/tokens/layout.stylex";
@@ -10,7 +12,6 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { signature } from "../../_design/object-feedback.stylex";
-import { useSite } from "../site-provider.component";
 import { PublicLink } from "./public-link.component";
 import { useSignatureSize } from "./signature-size.hook";
 
@@ -133,7 +134,7 @@ const styles = stylex.create({
   },
 });
 export function HomeSignature({ current }: Readonly<{ current: boolean }>) {
-  const { name: author } = useSite();
+  const { name: author } = useRequiredContext(SiteContext);
   const size = useSignatureSize();
 
   return (

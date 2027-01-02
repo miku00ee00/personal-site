@@ -2,11 +2,13 @@ import * as stylex from "@stylexjs/stylex";
 import { delay, noop } from "es-toolkit";
 import { useEffect, useRef, useState } from "react";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { getWindow } from "#modules/browser";
 import { common, spinner } from "#terminal/design/common.style";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
 import { useCounters } from "#terminal/hooks/counters.hook";
 
+import { DirectoryContext } from "../directory-context.const";
 import type { FileProps } from "../tree.type";
 import { File } from "./row.component";
 import { row } from "./row.style";
@@ -161,7 +163,8 @@ const LikeButton = ({
 };
 
 export const Likes = (props: FileProps) => {
-  const { likes, loading, addLike } = useCounters(props.stats);
+  const { stats } = useRequiredContext(DirectoryContext);
+  const { likes, loading, addLike } = useCounters(stats);
   const [baseline] = useState(likes);
   const count = useAnimatedCount(likes, loading);
   // The visual offset of 50 is never a batch of real likes.
@@ -177,7 +180,8 @@ export const Likes = (props: FileProps) => {
 };
 
 export const Visits = (props: FileProps) => {
-  const { visits, loading } = useCounters(props.stats);
+  const { stats } = useRequiredContext(DirectoryContext);
+  const { visits, loading } = useCounters(stats);
   const count = useAnimatedCount(visits, loading);
   return (
     <File {...props} busy={count.loading} detail={<Counter {...count} />} />

@@ -14,7 +14,7 @@ import {
   pageAlternates,
   siteOrigin,
 } from "#modules/routes/site-metadata.helper";
-import { AuthProvider } from "#terminal/components/auth-provider.component";
+import { AuthContext } from "#terminal/components/auth-context.const";
 import { ansi } from "#terminal/design/tokens/terminal.stylex";
 
 import { LayoutServices, LayoutViewport } from "./layout.client";
@@ -52,9 +52,9 @@ export const metadata: Metadata = {
   icons: birdIcons("headphones"),
 };
 
-const Providers = ({ children }: Readonly<{ children: ReactNode }>) => (
+const Providers = async ({ children }: Readonly<{ children: ReactNode }>) => (
   <JotaiProvider>
-    <AuthProvider authenticated={getAuthStatus()}>{children}</AuthProvider>
+    <AuthContext value={await getAuthStatus()}>{children}</AuthContext>
   </JotaiProvider>
 );
 

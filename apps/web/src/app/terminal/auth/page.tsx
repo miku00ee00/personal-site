@@ -23,8 +23,9 @@ import {
   beginPasskeyLogin,
   logout,
 } from "#/actions/auth.actions";
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { onWindowEvent } from "#modules/browser";
-import { useAuthenticated } from "#terminal/components/auth-provider.component";
+import { AuthContext } from "#terminal/components/auth-context.const";
 import { Header } from "#terminal/components/header/header.component";
 import { passkeyLoginAtom } from "#terminal/components/navigation/navigation.atom";
 import { useTerminalNavigation } from "#terminal/components/navigation/navigation.hook";
@@ -57,7 +58,7 @@ const styles = stylex.create({
 });
 
 const LoginForm = () => {
-  const authenticated = useAuthenticated();
+  const authenticated = useRequiredContext(AuthContext);
   const terminal = useTerminalNavigation();
   const [passkey, setPasskey] = useAtom(passkeyLoginAtom);
   const [password, setPassword] = useState(false);

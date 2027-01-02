@@ -4,6 +4,8 @@ import * as motion from "framer-motion/m";
 import { useAtom } from "jotai";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
+
 import { ReadingLight } from "./_components/desk/desk-lamp.component";
 import { RetroComputer } from "./_components/display/retro-computer.component";
 import { terminalPanelOpenAtom } from "./_components/display/terminal-panel.atom";
@@ -13,7 +15,7 @@ import { Nav } from "./_components/layout/nav.component";
 import { usePageScroll } from "./_components/layout/page-scroll.hook";
 import { shell } from "./_components/layout/public-shell.style";
 import { ViewportOverlayContext } from "./_components/layout/viewport-overlay.component";
-import { usePublicNavigation } from "./_components/page-transition/page-transition.component";
+import { PublicNavigationContext } from "./_components/page-transition/page-transition.component";
 import { NavRecord } from "./_components/record-player/nav-record.component";
 import { Ambient } from "./_components/weather/ambient.component";
 import { AppearancePanel } from "./_components/weather/appearance-panel.component";
@@ -22,7 +24,9 @@ import { foundation } from "./_design/foundation.style";
 import { publicInk } from "./_design/materials.stylex";
 
 export function PublicShell({ children }: Readonly<{ children: ReactNode }>) {
-  const { pathname, entryDuration, content, active } = usePublicNavigation();
+  const { pathname, entryDuration, content, active } = useRequiredContext(
+    PublicNavigationContext,
+  );
   const home = pathname === "/";
   const menu = useMenu(pathname);
   const appearance = useWeatherAppearance();

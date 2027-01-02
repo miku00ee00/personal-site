@@ -1,5 +1,7 @@
 import * as stylex from "@stylexjs/stylex";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
+import { SiteContext } from "#site/components/site-context.const";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 import { SocialIcon } from "#site/components/ui/social-icon.component";
 import { color } from "#site/design/tokens/color.stylex";
@@ -8,7 +10,6 @@ import { motionToken } from "#site/design/tokens/motion.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
-import { useSite } from "../site-provider.component";
 
 const styles = stylex.create({
   root: {
@@ -37,7 +38,7 @@ const styles = stylex.create({
   },
 });
 export function SocialLinks() {
-  const { links } = useSite();
+  const { links } = useRequiredContext(SiteContext);
   return (
     <div
       data-social-links=""

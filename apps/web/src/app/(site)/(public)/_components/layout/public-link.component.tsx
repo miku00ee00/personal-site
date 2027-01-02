@@ -2,7 +2,9 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-import { usePublicNavigation } from "../page-transition/page-transition.component";
+import { useRequiredContext } from "#hooks/required-context.hook";
+
+import { PublicNavigationContext } from "../page-transition/page-transition.component";
 
 export function PublicLink({
   href,
@@ -10,7 +12,7 @@ export function PublicLink({
   ...props
 }: Omit<ComponentProps<typeof Link>, "href" | "onNavigate" | "prefetch"> &
   Readonly<{ href: string }>) {
-  const { navigate } = usePublicNavigation();
+  const { navigate } = useRequiredContext(PublicNavigationContext);
   return (
     <Link
       {...props}

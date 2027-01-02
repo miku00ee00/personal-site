@@ -1,32 +1,22 @@
 "use client";
 
-import {
-  createContext,
-  use,
-  useLayoutEffect,
-  useRef,
-  type ReactNode,
-} from "react";
+import { createContext, useLayoutEffect, useRef, type ReactNode } from "react";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { lockScrolling } from "#site/browser/scroll-lock.browser";
+import { SiteContext } from "#site/components/site-context.const";
 
-import { useSite } from "../site-provider.component";
 import { Curtain } from "./curtain.component";
 import { usePageTransition } from "./page-transition.hook";
 
 type Navigation = ReturnType<typeof usePageTransition>["navigation"];
-const NavigationContext = createContext<Navigation | null>(null);
-
-export const usePublicNavigation = () => {
-  const navigation = use(NavigationContext);
-  if (!navigation) throw new Error("Public navigation requires PageTransition");
-  return navigation;
-};
+export const PublicNavigationContext = createContext<Navigation | null>(null);
+PublicNavigationContext.displayName = "PublicNavigationContext";
 
 export const PageTransition = ({
   children,
 }: Readonly<{ children: ReactNode }>) => {
-  const { title } = useSite();
+  const { title } = useRequiredContext(SiteContext);
   const content = useRef<HTMLDivElement>(null);
   const curtain = useRef<HTMLDialogElement>(null);
   const { navigation, transition, complete } = usePageTransition(
@@ -57,7 +47,7 @@ export const PageTransition = ({
   }, [active]);
 
   return (
-    <NavigationContext value={navigation}>
+    <PublicNavigationContext value={navigation}>
       {children}
       {transition && (
         <Curtain
@@ -66,6 +56,6 @@ export const PageTransition = ({
           onComplete={complete}
         />
       )}
-    </NavigationContext>
+    </PublicNavigationContext>
   );
 };

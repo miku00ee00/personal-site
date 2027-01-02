@@ -43,7 +43,7 @@ const styles = stylex.create({
 export function ModalProvider({ children }: { children: ReactNode }) {
   const { modals, close, value } = useModalStack();
   return (
-    <ModalContext.Provider value={value}>
+    <ModalContext value={value}>
       {children}
       <AnimatePresence>
         {modals.map((modal, index) => {
@@ -118,6 +118,6 @@ export function ModalProvider({ children }: { children: ReactNode }) {
           );
         })}
       </AnimatePresence>
-    </ModalContext.Provider>
+    </ModalContext>
   );
 }

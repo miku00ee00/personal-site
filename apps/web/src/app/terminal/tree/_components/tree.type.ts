@@ -5,14 +5,7 @@ import type {
   Entry,
   FileEntry,
   LinkEntry,
-  Statistics,
 } from "#terminal/helpers/filesystem.type";
-
-type TreeContext = Readonly<{
-  stats: Statistics;
-}>;
-
-export type TreeProps = TreeContext & Readonly<{ files: readonly Entry[] }>;
 
 export type TreeControls = Readonly<{
   initialKey: string;
@@ -23,20 +16,18 @@ export type TreeControls = Readonly<{
   back?: () => void;
 }>;
 
-export type DirectoryTreeProps = TreeProps &
-  Readonly<{
-    expanded: readonly string[];
-    controls: TreeControls;
-  }>;
+export type DirectoryTreeProps = Readonly<{
+  expanded: readonly string[];
+  controls: TreeControls;
+}>;
 
-export type NodeProps<T extends Entry = Entry> = TreeContext &
-  Readonly<{
-    node: T;
-    ref: RefCallback<HTMLElement>;
-    expanded: boolean;
-    toggle: TreeControls["toggle"];
-    play: TreeControls["play"];
-  }>;
+export type NodeProps<T extends Entry = Entry> = Readonly<{
+  node: T;
+  ref: RefCallback<HTMLElement>;
+  expanded: boolean;
+  toggle: TreeControls["toggle"];
+  play: TreeControls["play"];
+}>;
 
 export type FileProps = NodeProps<FileEntry>;
 export type DirectoryProps = NodeProps<DirectoryEntry>;

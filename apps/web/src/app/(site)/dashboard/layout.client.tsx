@@ -2,16 +2,17 @@
 
 import { useCallback, useEffect, useRef, type ReactNode } from "react";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import {
   MODAL_ANCHOR,
   MODAL_BOUNDARY,
 } from "#site/components/ui/modal/modal.const";
-import { useModal } from "#site/components/ui/modal/modal.hook";
+import { ModalContext } from "#site/components/ui/modal/modal.hook";
 
 import {
-  NavigationContext,
+  DashboardNavigationContext,
   type NavigationGuard,
-} from "./_hooks/navigation.hook";
+} from "./_components/navigation/navigation-context.const";
 
 export function NavigationProvider({
   children,
@@ -25,14 +26,14 @@ export function NavigationProvider({
     };
   }, []);
   return (
-    <NavigationContext value={{ allowNavigation, registerGuard }}>
+    <DashboardNavigationContext value={{ allowNavigation, registerGuard }}>
       {children}
-    </NavigationContext>
+    </DashboardNavigationContext>
   );
 }
 
 export function ModalOptions() {
-  const { setDefaultOptions } = useModal();
+  const { setDefaultOptions } = useRequiredContext(ModalContext);
   useEffect(() => {
     setDefaultOptions({
       boundary: MODAL_BOUNDARY.ANCHOR,

@@ -1,12 +1,14 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import { useSite } from "../site-provider.component";
+import { useRequiredContext } from "#hooks/required-context.hook";
+import { SiteContext } from "#site/components/site-context.const";
+
 import { desk } from "./reading-desk.style";
 import { SocialLinks } from "./social-links.component";
 
 export function Intro({ description }: Readonly<{ description?: ReactNode }>) {
-  const site = useSite();
+  const site = useRequiredContext(SiteContext);
   return (
     <section aria-label="Introduction" {...stylex.props(desk.intro)}>
       <p {...stylex.props(desk.eyebrow)}>

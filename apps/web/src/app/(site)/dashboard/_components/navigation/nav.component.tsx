@@ -11,13 +11,14 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { useNavigation } from "#dashboard/hooks/navigation.hook";
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { ROUTES } from "#modules/routes/routes.const";
 import { ThemeToggle } from "#site/components/theme/theme-toggle.component";
 import { Magnetic } from "#site/components/ui/magnetic.component";
 
 import { LogoutButton } from "./logout-button.component";
 import { styles } from "./nav.style";
+import { DashboardNavigationContext } from "./navigation-context.const";
 import { PasskeyButton } from "./passkey-button.component";
 
 const navItems = [
@@ -29,7 +30,7 @@ const navItems = [
 
 export function Nav() {
   const pathname = usePathname();
-  const { allowNavigation } = useNavigation();
+  const { allowNavigation } = useRequiredContext(DashboardNavigationContext);
   return (
     <aside {...stylex.props(styles.sidebar)}>
       <div {...stylex.props(styles.header)}>

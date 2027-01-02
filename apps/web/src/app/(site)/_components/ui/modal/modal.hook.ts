@@ -1,7 +1,6 @@
 import { usePathname } from "next/navigation";
 import {
   createContext,
-  use,
   useCallback,
   useEffect,
   useId,
@@ -22,14 +21,7 @@ import type {
 } from "./modal.type";
 
 export const ModalContext = createContext<ModalContextType | null>(null);
-
-export const useModal = () => {
-  const context = use(ModalContext);
-  if (!context) {
-    throw new Error("useModal must be used within a ModalProvider");
-  }
-  return context;
-};
+ModalContext.displayName = "ModalContext";
 
 export function useModalStack() {
   const pathname = usePathname();

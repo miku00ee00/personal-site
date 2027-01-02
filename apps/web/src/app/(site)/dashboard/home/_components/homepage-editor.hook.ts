@@ -2,20 +2,23 @@ import { isEqual } from "es-toolkit";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { useNavigation } from "#dashboard/hooks/navigation.hook";
+import { DashboardNavigationContext } from "#dashboard/components/navigation/navigation-context.const";
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { getWindow, getDocument, onWindowEvent } from "#modules/browser";
 import { siteSchema, type SiteConfig } from "#modules/config";
+import { SiteContext } from "#site/components/site-context.const";
 
 import { saveConfigs } from "../_actions/config.actions";
 import { useAudioLibrary } from "./record/audio-library.hook";
 
-export const useHomepageEditor = (initial: SiteConfig) => {
+export const useHomepageEditor = () => {
+  const initial = useRequiredContext(SiteContext);
   const [snapshot, setSnapshot] = useState(initial);
   const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const library = useAudioLibrary();
   const [pending, startTransition] = useTransition();
-  const { registerGuard } = useNavigation();
+  const { registerGuard } = useRequiredContext(DashboardNavigationContext);
   const acceptedNavigation = useRef(false);
   const dirty = !isEqual(draft, snapshot);
   const busy = pending || library.busy;

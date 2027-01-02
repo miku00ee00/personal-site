@@ -2,13 +2,14 @@ import type { ComponentType } from "react";
 import { startTransition, useEffect, useOptimistic, useRef } from "react";
 import { toast } from "sonner";
 
+import { useRequiredContext } from "#hooks/required-context.hook";
 import { getWindow, onWindowEvent } from "#modules/browser";
 import type {
   ContentSummary,
   Status,
   StatusChange,
 } from "#modules/content/content.schema";
-import { useModal } from "#site/components/ui/modal/modal.hook";
+import { ModalContext } from "#site/components/ui/modal/modal.hook";
 
 import type { EditorProps } from "../editor/content-editor.hook";
 import { ContentActions } from "./content-actions.component";
@@ -26,7 +27,7 @@ export function useContentList({
   remove: (id: string) => Promise<void>;
   setStatus: (input: StatusChange) => Promise<boolean>;
 }) {
-  const { open, close } = useModal();
+  const { open, close } = useRequiredContext(ModalContext);
   const [changes, apply] = useOptimistic(unchanged, (current, change: Change) =>
     new Map(current).set(change.id, change),
   );

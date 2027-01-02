@@ -2,10 +2,10 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { ExternalLink, RotateCcw, Save } from "lucide-react";
+import { Suspense } from "react";
 
+import { Loading } from "#dashboard/components/loading.component";
 import { PageShell } from "#dashboard/components/page-shell.component";
-import type { AudioTrack } from "#modules/audio/audio.schema";
-import { type SiteConfig } from "#modules/config";
 import { ROUTES } from "#modules/routes/routes.const";
 import { Button } from "#site/components/ui/button.component";
 
@@ -15,14 +15,8 @@ import { PaperField } from "./_components/paper-field.component";
 import { ProfileFields } from "./_components/profile-fields.component";
 import { RecordEditor } from "./_components/record/editor.component";
 
-export default function HomepageEditor({
-  initial,
-  assets,
-}: Readonly<{
-  initial: SiteConfig;
-  assets: readonly AudioTrack[];
-}>) {
-  const editor = useHomepageEditor(initial);
+export default function HomepageEditor() {
+  const editor = useHomepageEditor();
   const site = editor.draft;
   return (
     <PageShell
@@ -97,7 +91,9 @@ export default function HomepageEditor({
         </fieldset>
         <fieldset disabled={editor.pending} {...stylex.props(styles.section)}>
           <legend {...stylex.props(styles.heading)}>Music</legend>
-          <RecordEditor assets={assets} library={editor.library} />
+          <Suspense fallback={<Loading compact />}>
+            <RecordEditor library={editor.library} />
+          </Suspense>
         </fieldset>
       </form>
     </PageShell>
