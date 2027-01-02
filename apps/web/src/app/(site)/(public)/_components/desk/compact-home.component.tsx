@@ -3,7 +3,6 @@ import * as stylex from "@stylexjs/stylex";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import type { SiteConfig } from "#modules/config";
 import { color } from "#site/design/tokens/color.stylex";
 import { shape, space } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
@@ -11,6 +10,7 @@ import { font } from "#site/design/tokens/typography.stylex";
 import { foundation } from "../../_design/foundation.style";
 import { deskMedia } from "../../_design/layout.stylex";
 import { objectShadow } from "../../_design/materials.stylex";
+import { useSite } from "../site-provider.component";
 import { Intro } from "./intro.component";
 import { desk } from "./reading-desk.style";
 
@@ -109,7 +109,8 @@ const styles = stylex.create({
   },
   prose: { lineHeight: 1.7, whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
 });
-export function CompactHome({ site }: Readonly<{ site: SiteConfig }>) {
+export function CompactHome() {
+  const site = useSite();
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const introduction = useRef<HTMLDivElement>(null);
@@ -157,7 +158,6 @@ export function CompactHome({ site }: Readonly<{ site: SiteConfig }>) {
             {...stylex.props(condensed && styles.concealed)}
           >
             <Intro
-              site={site}
               description={
                 <p ref={body} {...stylex.props(desk.body, styles.summary)}>
                   {site.introduction}
@@ -197,7 +197,7 @@ export function CompactHome({ site }: Readonly<{ site: SiteConfig }>) {
             </button>
           </div>
           {condensed ? (
-            <Intro site={site} />
+            <Intro />
           ) : (
             <p {...stylex.props(styles.prose)}>{site.introduction}</p>
           )}

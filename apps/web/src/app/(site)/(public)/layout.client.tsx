@@ -21,10 +21,7 @@ import { useWeatherAppearance } from "./_components/weather/weather.hook";
 import { foundation } from "./_design/foundation.style";
 import { publicInk } from "./_design/materials.stylex";
 
-export function PublicShell({
-  author,
-  children,
-}: Readonly<{ author: string; children: ReactNode }>) {
+export function PublicShell({ children }: Readonly<{ children: ReactNode }>) {
   const { pathname, entryDuration, content, active } = usePublicNavigation();
   const home = pathname === "/";
   const menu = useMenu(pathname);
@@ -72,7 +69,7 @@ export function PublicShell({
                 menu.expanded && shell.headerMenu,
               )}
             >
-              <HomeSignature author={author} current={home} />
+              <HomeSignature current={home} />
               <NavRecord home={home} menu={menu} />
               <Nav pathname={pathname} menu={menu} />
               <AppearancePanel menu={menu} scene={appearance.scene} />

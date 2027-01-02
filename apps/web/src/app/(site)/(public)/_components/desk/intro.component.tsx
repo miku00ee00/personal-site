@@ -1,15 +1,12 @@
 import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
-import type { SiteConfig } from "#modules/config";
-
+import { useSite } from "../site-provider.component";
 import { desk } from "./reading-desk.style";
 import { SocialLinks } from "./social-links.component";
 
-export function Intro({
-  site,
-  description,
-}: Readonly<{ site: SiteConfig; description?: ReactNode }>) {
+export function Intro({ description }: Readonly<{ description?: ReactNode }>) {
+  const site = useSite();
   return (
     <section aria-label="Introduction" {...stylex.props(desk.intro)}>
       <p {...stylex.props(desk.eyebrow)}>
@@ -23,7 +20,7 @@ export function Intro({
       </h1>
       <p {...stylex.props(desk.role)}>{site.role}</p>
       {description ?? <p {...stylex.props(desk.body)}>{site.introduction}</p>}
-      <SocialLinks links={site.links} />
+      <SocialLinks />
     </section>
   );
 }

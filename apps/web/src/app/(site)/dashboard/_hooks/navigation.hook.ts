@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { createContext, use } from "react";
 
 export type NavigationGuard = () => boolean;
 type Navigation = Readonly<{
@@ -9,7 +9,7 @@ type Navigation = Readonly<{
 export const NavigationContext = createContext<Navigation | null>(null);
 
 export const useNavigation = () => {
-  const value = useContext(NavigationContext);
+  const value = use(NavigationContext);
   if (!value) throw new Error("Dashboard navigation requires its provider.");
   return value;
 };

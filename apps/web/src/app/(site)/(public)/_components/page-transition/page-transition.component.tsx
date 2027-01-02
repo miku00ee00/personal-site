@@ -2,7 +2,7 @@
 
 import {
   createContext,
-  useContext,
+  use,
   useLayoutEffect,
   useRef,
   type ReactNode,
@@ -10,6 +10,7 @@ import {
 
 import { lockScrolling } from "#site/browser/scroll-lock.browser";
 
+import { useSite } from "../site-provider.component";
 import { Curtain } from "./curtain.component";
 import { usePageTransition } from "./page-transition.hook";
 
@@ -17,15 +18,15 @@ type Navigation = ReturnType<typeof usePageTransition>["navigation"];
 const NavigationContext = createContext<Navigation | null>(null);
 
 export const usePublicNavigation = () => {
-  const navigation = useContext(NavigationContext);
+  const navigation = use(NavigationContext);
   if (!navigation) throw new Error("Public navigation requires PageTransition");
   return navigation;
 };
 
 export const PageTransition = ({
-  title,
   children,
-}: Readonly<{ title: string; children: ReactNode }>) => {
+}: Readonly<{ children: ReactNode }>) => {
+  const { title } = useSite();
   const content = useRef<HTMLDivElement>(null);
   const curtain = useRef<HTMLDialogElement>(null);
   const { navigation, transition, complete } = usePageTransition(

@@ -45,7 +45,7 @@ export default async function Page() {
   return (
     <>
       <JsonLd data={website} />
-      <ReadingDesk site={site} />
+      <ReadingDesk />
     </>
   );
 }

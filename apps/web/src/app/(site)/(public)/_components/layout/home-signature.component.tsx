@@ -10,6 +10,7 @@ import { font } from "#site/design/tokens/typography.stylex";
 
 import { foundation } from "../../_design/foundation.style";
 import { signature } from "../../_design/object-feedback.stylex";
+import { useSite } from "../site-provider.component";
 import { PublicLink } from "./public-link.component";
 import { useSignatureSize } from "./signature-size.hook";
 
@@ -131,10 +132,8 @@ const styles = stylex.create({
     },
   },
 });
-export function HomeSignature({
-  author,
-  current,
-}: Readonly<{ author: string; current: boolean }>) {
+export function HomeSignature({ current }: Readonly<{ current: boolean }>) {
+  const { name: author } = useSite();
   const size = useSignatureSize();
 
   return (

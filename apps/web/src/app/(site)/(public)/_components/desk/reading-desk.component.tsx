@@ -3,7 +3,6 @@ import * as stylex from "@stylexjs/stylex";
 import { useAtom } from "jotai";
 
 import { lampOnAtom } from "#atoms/desk/lamp.atom";
-import type { SiteConfig } from "#modules/config";
 
 import { useWideDesk } from "../../_hooks/wide-desk.hook";
 import { RetroComputer } from "../display/retro-computer.component";
@@ -19,7 +18,7 @@ import { Letter } from "./letter.component";
 import { Pencil } from "./pencil.component";
 import { desk } from "./reading-desk.style";
 
-export function ReadingDesk({ site }: Readonly<{ site: SiteConfig }>) {
+export function ReadingDesk() {
   const [lampOn, setLampOn] = useAtom(lampOnAtom);
   const wide = useWideDesk();
 
@@ -27,11 +26,11 @@ export function ReadingDesk({ site }: Readonly<{ site: SiteConfig }>) {
     <div {...stylex.props(desk.scene, !lampOn && lampOff)}>
       <div data-desk-glow="" {...stylex.props(desk.glow)} aria-hidden="true" />
       <div {...stylex.props(desk.grid)} data-desk-scene>
-        {wide !== true && <CompactHome site={site} />}
+        {wide !== true && <CompactHome />}
         {wide !== false && (
           <>
             <DeskItemFrame type="intro">
-              <Intro site={site} />
+              <Intro />
             </DeskItemFrame>
             <DeskItemFrame type="books">
               <BookStack />

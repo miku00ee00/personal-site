@@ -10,6 +10,7 @@ import {
 
 import { RingCursor } from "./_components/layout/ring-cursor.component";
 import { PageTransition } from "./_components/page-transition/page-transition.component";
+import { SiteProvider } from "./_components/site-provider.component";
 import { PublicShell } from "./layout.client";
 
 import "lenis/dist/lenis.css";
@@ -29,19 +30,24 @@ const detectHistoryRestore = `if (performance.getEntriesByType("navigation")[0]?
   document.documentElement.setAttribute("data-history-restore", "");
 }`;
 
-export default async function SiteLayout({
+const Providers = ({ children }: Readonly<{ children: ReactNode }>) => (
+  <SiteProvider site={getSite()}>{children}</SiteProvider>
+);
+
+export default function SiteLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
-  const site = await getSite();
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: detectHistoryRestore }} />
       <PublicServices />
       <RingCursor />
       <Suspense fallback={null}>
-        <PageTransition title={site.title}>
-          <PublicShell author={site.name}>{children}</PublicShell>
-        </PageTransition>
+        <Providers>
+          <PageTransition>
+            <PublicShell>{children}</PublicShell>
+          </PageTransition>
+        </Providers>
       </Suspense>
     </>
   );
