@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import { headers } from "next/headers";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
@@ -25,9 +26,15 @@ const VisitCounter = async () => {
   return null;
 };
 
+const getPlaylist = async () => {
+  "use cache";
+  cacheLife({ revalidate: 60, expire: 5 * 60 });
+  return queryPlaylist.pipe(runApp);
+};
+
 const PublicPlayback = async () => {
   await connection();
-  const tracks = await queryPlaylist.pipe(runApp).catch((error: unknown) => {
+  const tracks = await getPlaylist().catch((error: unknown) => {
     console.error("Could not load the public playlist.", error);
     return [];
   });

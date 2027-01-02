@@ -72,7 +72,7 @@ const styles = stylex.create({
   },
 });
 
-const LoginForm = () => {
+export default function LoginForm() {
   const router = useRouter();
   const [visible, setVisible] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -155,6 +155,4 @@ const LoginForm = () => {
       </div>
     </form>
   );
-};
-
-export default LoginForm;
+}

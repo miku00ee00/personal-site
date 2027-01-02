@@ -1,17 +1,15 @@
 import * as stylex from "@stylexjs/stylex";
 import type { Metadata, Viewport } from "next";
 
+import { requireAuthOrRedirect } from "#/services/auth/session.service";
 import { getSite } from "#app/_queries";
+import { runApp } from "#modules/app.layer";
 import { ModalProvider } from "#site/components/ui/modal/modal-provider.component";
 import { media } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import { Nav } from "./_components/navigation/nav.component";
 import { NavigationProvider, ModalOptions } from "./layout.client";
-
-interface LayoutProps {
-  children: React.ReactNode;
-}
 
 export const instant = false;
 
@@ -35,7 +33,13 @@ const styles = stylex.create({
   },
 });
 
-const DashboardLayout = ({ children }: Readonly<LayoutProps>) => {
+export default async function Layout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  await requireAuthOrRedirect.pipe(runApp);
+
   return (
     <div {...stylex.props(styles.layout)}>
       <ModalProvider>
@@ -47,6 +51,4 @@ const DashboardLayout = ({ children }: Readonly<LayoutProps>) => {
       </ModalProvider>
     </div>
   );
-};
-
-export default DashboardLayout;
+}

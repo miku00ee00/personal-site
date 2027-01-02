@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
 
 import { isAuthed } from "#/services/auth/session.service";
 import { runApp } from "#modules/app.layer";
@@ -15,6 +14,8 @@ import { media, shape, space } from "#site/design/tokens/layout.stylex";
 import { font } from "#site/design/tokens/typography.stylex";
 
 import LoginForm from "./page.client";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -66,8 +67,9 @@ const styles = stylex.create({
   },
 });
 
-const SignInPage = async () => {
+export default async function Page() {
   if (await isAuthed.pipe(runApp)) redirect(ROUTES.DASHBOARD.POSTS);
+
   return (
     <div {...stylex.props(styles.layout)}>
       <header {...stylex.props(styles.toolbar)}>
@@ -84,13 +86,5 @@ const SignInPage = async () => {
         <LoginForm />
       </main>
     </div>
-  );
-};
-
-export default function Page() {
-  return (
-    <Suspense fallback={null}>
-      <SignInPage />
-    </Suspense>
   );
 }

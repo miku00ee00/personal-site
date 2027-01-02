@@ -123,8 +123,9 @@ FLAC). Direct URLs must allow cross-origin reads. The browser uploads the
 original to `audio/<id>.<ext>` using the same signed PUT as other files.
 Only objects with valid `x-amz-meta-recording` metadata appear in the playlist.
 The header holds base64url-encoded UTF-8 JSON with `title`, `artist` and
-numeric `duration` in seconds. The public player and admin library read the
-playlist directly from S3. Reload the page to see changes.
+numeric `duration` in seconds. The admin library reads S3 on every request.
+The public player refreshes its cached playlist on the first request after one
+minute. Entries expire after five minutes. Reload an open player to see changes.
 Playback uses Web Audio for live visualization.
 
 ## Privacy
