@@ -4,7 +4,6 @@ import { ChevronRight, X } from "lucide-react";
 import {
   useId,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -225,7 +224,7 @@ const CompactContents = ({
 export const ArticleToc = ({
   headings,
 }: Readonly<{ headings: readonly ArticleHeading[] }>) => {
-  const chapters = useMemo(() => buildOutline(headings), [headings]);
+  const chapters = buildOutline(headings);
   const { current, last, wide } = useArticleToc(headings);
   if (!wide)
     return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { useRequiredContext } from "#hooks/required-context.hook";
 import {
@@ -18,13 +18,13 @@ export function NavigationProvider({
   children,
 }: Readonly<{ children: ReactNode }>) {
   const guard = useRef<NavigationGuard | null>(null);
-  const allowNavigation = useCallback(() => guard.current?.() ?? true, []);
-  const registerGuard = useCallback((next: NavigationGuard) => {
+  const allowNavigation = () => guard.current?.() ?? true;
+  const registerGuard = (next: NavigationGuard) => {
     guard.current = next;
     return () => {
       if (guard.current === next) guard.current = null;
     };
-  }, []);
+  };
   return (
     <DashboardNavigationContext value={{ allowNavigation, registerGuard }}>
       {children}

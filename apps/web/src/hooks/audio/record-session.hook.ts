@@ -79,7 +79,7 @@ export function useRecordSession(
   const setReady = useCallback((value: boolean) => {
     ready.current = value;
   }, []);
-  const getPendingPosition = useCallback(() => pendingPosition.current, []);
+  const getPendingPosition = () => pendingPosition.current;
   const setPendingPosition = useCallback((value: number | null) => {
     pendingPosition.current = value;
   }, []);

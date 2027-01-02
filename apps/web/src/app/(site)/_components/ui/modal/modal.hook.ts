@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -33,33 +32,30 @@ export function useModalStack() {
   });
   const previousPathname = useRef(pathname);
   const [modals, setModals] = useState<ModalEntry[]>([]);
-  const open = useCallback(
-    (content: ReactNode, options?: Partial<Options>) => {
-      const page = getDocument();
-      const resolvedOptions = {
-        ...defaultOptionsRef.current,
-        ...options,
-      };
-      if (resolvedOptions.boundary === MODAL_BOUNDARY.VIEWPORT) {
-        page
-          .querySelectorAll<HTMLElement>(":popover-open")
-          .forEach((popover) => popover.hidePopover());
-      }
-      const id = `${instanceId}-modal-${++nextModal.current}`;
-      const returnFocus = page.activeElement;
-      setModals((currentModals) => [
-        ...currentModals,
-        {
-          id,
-          content,
-          options: resolvedOptions,
-          returnFocus,
-        },
-      ]);
-      return id;
-    },
-    [instanceId],
-  );
+  const open = (content: ReactNode, options?: Partial<Options>) => {
+    const page = getDocument();
+    const resolvedOptions = {
+      ...defaultOptionsRef.current,
+      ...options,
+    };
+    if (resolvedOptions.boundary === MODAL_BOUNDARY.VIEWPORT) {
+      page
+        .querySelectorAll<HTMLElement>(":popover-open")
+        .forEach((popover) => popover.hidePopover());
+    }
+    const id = `${instanceId}-modal-${++nextModal.current}`;
+    const returnFocus = page.activeElement;
+    setModals((currentModals) => [
+      ...currentModals,
+      {
+        id,
+        content,
+        options: resolvedOptions,
+        returnFocus,
+      },
+    ]);
+    return id;
+  };
   const close = useCallback((id?: ModalId) => {
     setModals((currentModals) => {
       if (id) {
@@ -71,9 +67,9 @@ export function useModalStack() {
   const closeAll = useCallback(() => {
     setModals([]);
   }, []);
-  const setDefaultOptions = useCallback((options: Options) => {
+  const setDefaultOptions = (options: Options) => {
     defaultOptionsRef.current = options;
-  }, []);
+  };
   const activeModal = modals.at(-1);
   useEffect(() => {
     if (!activeModal) return;
@@ -133,15 +129,12 @@ export function useModalStack() {
     previousPathname.current = pathname;
     closeAll();
   }, [closeAll, pathname]);
-  const value = useMemo(
-    () => ({
-      open,
-      close,
-      closeAll,
-      setDefaultOptions,
-      isOpen: modals.length > 0,
-    }),
-    [close, closeAll, modals.length, open, setDefaultOptions],
-  );
+  const value = {
+    open,
+    close,
+    closeAll,
+    setDefaultOptions,
+    isOpen: modals.length > 0,
+  };
   return { modals, close, value };
 }

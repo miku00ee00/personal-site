@@ -2,7 +2,7 @@
 
 import * as stylex from "@stylexjs/stylex";
 import { ImageOff } from "lucide-react";
-import { useCallback, useState, type ComponentPropsWithoutRef } from "react";
+import { useState, type ComponentPropsWithoutRef } from "react";
 
 import { imageFrame } from "#modules/content/document.helper";
 import { defaultDictionary } from "#modules/dictionary";
@@ -182,9 +182,9 @@ function ImagePreview({
   overlay,
 }: PreviewProps) {
   const [status, setStatus] = useState<ImageStatus>(src ? "loading" : "error");
-  const syncCompletedImage = useCallback((image: HTMLImageElement | null) => {
+  const syncCompletedImage = (image: HTMLImageElement | null) => {
     if (image?.complete) setStatus(image.naturalWidth > 0 ? "cached" : "error");
-  }, []);
+  };
   const isFluid = variant === "fluid";
   const failed = status === "error";
   const showPlaceholder = status === "loading" || failed;

@@ -1,10 +1,5 @@
 import { useSetAtom, useStore } from "jotai";
-import {
-  useCallback,
-  useLayoutEffect,
-  useEffectEvent,
-  useSyncExternalStore,
-} from "react";
+import { useLayoutEffect, useEffectEvent, useSyncExternalStore } from "react";
 
 import { getWindow, onWindowEvent } from "#modules/browser";
 import { deskMessage } from "#modules/routes/terminal/frame-messages.schema";
@@ -17,10 +12,7 @@ import { useReplaceLocation } from "./navigation.hook";
 // The desk may reply before a streamed terminal header hydrates.
 export const useDesk = () => {
   const store = useStore();
-  const subscribe = useCallback(
-    (notify: () => void) => store.sub(deskAtom, notify),
-    [store],
-  );
+  const subscribe = (notify: () => void) => store.sub(deskAtom, notify);
   return useSyncExternalStore(
     subscribe,
     () => store.get(deskAtom),

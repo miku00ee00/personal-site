@@ -1,6 +1,6 @@
 import { useStore, useSetAtom } from "jotai";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLayoutEffect, useMemo } from "react";
+import { useLayoutEffect } from "react";
 
 import { getWindow } from "#modules/browser";
 import {
@@ -23,10 +23,7 @@ import {
 
 export const useProgramLocation = (program: "tree" | "bash") => {
   const params = useSearchParams();
-  const current = useMemo(
-    () => parseTerminalPath(program, params),
-    [program, params],
-  );
+  const current = parseTerminalPath(program, params);
   const remember = useSetAtom(rememberLocationAtom);
   useLayoutEffect(() => {
     remember(current);

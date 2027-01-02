@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import type { ContentInput } from "#modules/content/content.schema";
@@ -61,19 +61,14 @@ export function useContentEditor({
       active = false;
     };
   }, [create, query, id, retry]);
-  const update = useCallback(
-    (patch: Partial<ContentInput>) =>
-      setState((previous) =>
-        previous.type === "ready"
-          ? { type: "ready", form: { ...previous.form, ...patch } }
-          : previous,
-      ),
-    [],
-  );
-  const changeUploads = useCallback(
-    (delta: number) => setUploads((previous) => Math.max(0, previous + delta)),
-    [],
-  );
+  const update = (patch: Partial<ContentInput>) =>
+    setState((previous) =>
+      previous.type === "ready"
+        ? { type: "ready", form: { ...previous.form, ...patch } }
+        : previous,
+    );
+  const changeUploads = (delta: number) =>
+    setUploads((previous) => Math.max(0, previous + delta));
   const save = () => {
     if (state.type !== "ready" || uploads || pending) return;
     setError("");

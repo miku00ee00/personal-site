@@ -1,5 +1,4 @@
 import * as stylex from "@stylexjs/stylex";
-import { useMemo } from "react";
 
 import { useRequiredContext } from "#hooks/required-context.hook";
 import { common } from "#terminal/design/common.style";
@@ -43,7 +42,7 @@ const Node = (props: NodeProps) => {
 
 export const DirectoryTree = ({ expanded, controls }: DirectoryTreeProps) => {
   const { files } = useRequiredContext(DirectoryContext);
-  const rows = useMemo(() => directoryRows(files, expanded), [files, expanded]);
+  const rows = directoryRows(files, expanded);
   const { nav, register, select } = useTreeKeys(rows, controls);
   return (
     <nav
