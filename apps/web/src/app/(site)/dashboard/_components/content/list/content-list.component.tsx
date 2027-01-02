@@ -22,7 +22,7 @@ export function ContentList({
     <PageShell
       title={title}
       actions={
-        <Link href={href} prefetch={false} {...stylex.props(styles.create)}>
+        <Link href={href} {...stylex.props(styles.create)}>
           <Magnetic compact>
             <Plus size={18} aria-hidden />
             {createLabel}

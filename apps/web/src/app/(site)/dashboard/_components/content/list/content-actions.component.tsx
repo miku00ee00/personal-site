@@ -15,7 +15,6 @@ export function ContentActions({
     <div {...stylex.props(styles.actions)}>
       <Link
         href={href}
-        prefetch={false}
         aria-label="Edit"
         title="Edit"
         inert={pending}

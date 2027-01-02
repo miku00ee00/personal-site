@@ -1,1 +1,1 @@
-export { Loading as default } from "./_components/loading.component";
+export { Loading as default } from "#dashboard/components/loading.component";

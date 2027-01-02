@@ -30,7 +30,6 @@ export const PostRow = ({ id, title, status, children }: Props) => {
     <li {...stylex.props(styles.post)}>
       <Link
         href={href}
-        prefetch={false}
         title={title}
         inert={pending}
         {...stylex.props(styles.postTitle)}
